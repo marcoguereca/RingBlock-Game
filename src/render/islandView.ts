@@ -31,7 +31,7 @@ export const STATIONS: readonly StationInfo[] = [
   { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
   // Su objeto es el ring del centro del estadio, con cuatro postes de los colores de cada robot.
   { id: 'royale', name: 'Battle Royale', at: [0, 3], prop: [0, 0.7], tag: [0, 0.4, 4.2] },
-  { id: 'garaje', name: 'Taller', at: [-2, 3], prop: [-2, 2] },
+  { id: 'garaje', name: 'Taller', at: [-3, 3], prop: [-3.6, 2] },
   { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
 ];
 
