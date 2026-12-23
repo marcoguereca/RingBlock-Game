@@ -34,6 +34,17 @@ export function faceTowards(from: { x: number; y: number }, to: { x: number; y: 
   return dy >= 0 ? 'down' : 'up';
 }
 
+/** Con 3 o 4 robots: las salidas del mapa, repartidas al azar. */
+export function shuffledStarts(arena: Arena, seed: number): Spawn[] {
+  const rand = createSeededRandom(seed);
+  const starts = arena.starts.map((s) => ({ ...s }));
+  for (let i = starts.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [starts[i], starts[j]] = [starts[j], starts[i]];
+  }
+  return starts;
+}
+
 export function randomSpawns(arena: Arena, seed: number): [Spawn, Spawn] {
   const rand = createSeededRandom(seed);
   const left = spawnCells(arena, 0);

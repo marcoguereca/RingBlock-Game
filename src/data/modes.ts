@@ -4,6 +4,16 @@ import type { ModeConfig } from '../rules/types';
 
 const ROUND = 45 * 30;
 
+/** Sobrecalentamiento (solo en los modos con `heat`): el calor va de 0 (frío) a 1. */
+export const HEAT = {
+  /** Lo que sube cada embestida: tres seguidas llegan al máximo. */
+  perDash: 0.45,
+  /** Lo que baja en cada paso: de 1 a 0 en 8 segundos. */
+  coolPerTick: 1 / 240,
+  /** Con calor máximo te empujan hasta 60 % más lejos. */
+  pushBonus: 0.6,
+};
+
 export const MODES: Record<ModeConfig['id'], ModeConfig> = {
   arcade: {
     id: 'arcade',
@@ -18,6 +28,7 @@ export const MODES: Record<ModeConfig['id'], ModeConfig> = {
     shrinkEveryTicks: 3 * 30, // una capa cada 3 s
     shrinkWarnTicks: 30, // parpadea 1 s antes de caer
     hazards: true, // cada ambiente trae su peligro
+    heat: true,
   },
   pro: {
     id: 'pro',
@@ -32,6 +43,7 @@ export const MODES: Record<ModeConfig['id'], ModeConfig> = {
     shrinkEveryTicks: 0,
     shrinkWarnTicks: 0,
     hazards: false, // en Clásico solo cambia el paisaje
+    heat: false,
   },
 };
 

@@ -1,6 +1,6 @@
 # Etapa 16: Battle Royale y sobrecalentamiento (versión 1.4)
 
-**Estado:** aprobado por Marco (2026-12-23), sin publicar. La etapa 15 (en línea) queda para después.
+**Estado:** en construcción (2026-12-23), sin publicar. Marco pidió que quede listo para jugarse en línea después; que el calor suba al embestir (y no al recibir golpes) es la recomendación de Claude, se puede cambiar. La etapa 15 (en línea) queda para después.
 
 ## Para qué
 Peleas de todos contra todos, contra varias computadoras, preparadas para que en el futuro cada robot
