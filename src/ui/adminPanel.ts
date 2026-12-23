@@ -1,0 +1,112 @@
+import { ENVIRONMENTS, type EnvironmentId } from '../data/environments';
+import { RIVALS } from '../data/tournament';
+
+// Panel de admin (solo para probar): desbloquear todo el torneo, reiniciarlo, elegir el lugar de
+// 1 y 2 jugadores e ir directo a pelear contra un rival. Aparece al programar (npm run dev) o con
+// ?admin=1 en la dirección. No contiene reglas: solo llama a las acciones que le da el juego.
+
+export interface AdminActions {
+  /** Cuántos rivales van vencidos (0 a 5). */
+  beaten(): number;
+  setBeaten(n: number): void;
+  /** Lugar obligado en 1 y 2 jugadores; null = el normal. */
+  environment(): EnvironmentId | null;
+  setEnvironment(id: EnvironmentId | null): void;
+  /** Abre la pantalla de elegir robot contra ese rival del torneo. */
+  fightRival(index: number): void;
+}
+
+export class AdminPanel {
+  private readonly button: HTMLButtonElement;
+  private readonly panel: HTMLElement;
+  private readonly status: HTMLElement;
+  private readonly envButtons: HTMLButtonElement[] = [];
+
+  constructor(root: Document, private readonly actions: AdminActions) {
+    this.button = root.createElement('button');
+    this.button.id = 'admin-button';
+    this.button.type = 'button';
+    this.button.textContent = 'Admin';
+    this.button.addEventListener('click', () => this.toggle());
+
+    this.panel = root.createElement('section');
+    this.panel.id = 'admin-panel';
+    this.panel.hidden = true;
+    this.panel.setAttribute('aria-label', 'Panel de admin');
+    this.panel.innerHTML = `
+      <header><b>Admin</b><span>solo para probar</span><button type="button" data-close aria-label="Cerrar">✕</button></header>
+      <h3>Torneo</h3>
+      <p data-status></p>
+      <div class="row">
+        <button type="button" data-unlock>Desbloquear todo</button>
+        <button type="button" data-reset>Reiniciar progreso</button>
+      </div>
+      <h3>Lugar en 1 y 2 jugadores</h3>
+      <div class="row" data-envs></div>
+      <h3>Pelear ya (torneo)</h3>
+      <div class="row" data-rivals></div>
+      <small>Los peligros solo salen en Arcade (interruptor de arriba).</small>`;
+    root.getElementById('app')!.append(this.button, this.panel);
+    this.status = this.panel.querySelector('[data-status]')!;
+
+    const q = <T extends Element>(sel: string) => this.panel.querySelector<T>(sel)!;
+    q<HTMLButtonElement>('[data-close]').addEventListener('click', () => this.close());
+    q<HTMLButtonElement>('[data-unlock]').addEventListener('click', () => {
+      actions.setBeaten(RIVALS.length);
+      this.refresh();
+    });
+    q<HTMLButtonElement>('[data-reset]').addEventListener('click', () => {
+      actions.setBeaten(0);
+      this.refresh();
+    });
+
+    const envs: (EnvironmentId | null)[] = [null, ...(Object.keys(ENVIRONMENTS) as EnvironmentId[]).filter((id) => id !== 'mar')];
+    for (const id of envs) {
+      const b = root.createElement('button');
+      b.type = 'button';
+      b.textContent = id ? ENVIRONMENTS[id].name : 'Normal (mar)';
+      b.dataset.env = id ?? '';
+      b.addEventListener('click', () => {
+        actions.setEnvironment(id);
+        this.refresh();
+      });
+      this.envButtons.push(b);
+      q('[data-envs]').append(b);
+    }
+
+    RIVALS.forEach((r, i) => {
+      const b = root.createElement('button');
+      b.type = 'button';
+      b.textContent = `${r.name} · ${ENVIRONMENTS[r.environment].name}`;
+      b.addEventListener('click', () => {
+        if (actions.beaten() < i) actions.setBeaten(i); // para poder pelear contra él
+        this.close();
+        actions.fightRival(i);
+      });
+      q('[data-rivals]').append(b);
+    });
+  }
+
+  get isOpen(): boolean {
+    return !this.panel.hidden;
+  }
+
+  toggle(): void {
+    if (this.isOpen) this.close();
+    else {
+      this.refresh();
+      this.panel.hidden = false;
+    }
+  }
+
+  close(): void {
+    this.panel.hidden = true;
+  }
+
+  private refresh(): void {
+    const n = this.actions.beaten();
+    this.status.textContent = n >= RIVALS.length ? `Todo desbloqueado: ${n} de ${RIVALS.length} rivales y todas las pinturas.` : `${n} de ${RIVALS.length} rivales vencidos.`;
+    const env = this.actions.environment();
+    for (const b of this.envButtons) b.classList.toggle('on', (b.dataset.env || null) === env);
+  }
+}

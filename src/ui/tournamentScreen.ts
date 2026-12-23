@@ -1,5 +1,6 @@
 import { PAINTS, paintSwatch } from '../data/paints';
 import { ROBOTS } from '../data/robots';
+import { ENVIRONMENTS } from '../data/environments';
 import { RIVALS } from '../data/tournament';
 import { isChampion, type Progress } from '../save/progress';
 
@@ -66,10 +67,13 @@ export class TournamentScreen {
     const r = RIVALS[i];
     const state = i < p.beaten ? 'beaten' : i === p.beaten ? 'current' : 'locked';
     const known = state !== 'locked';
+    const place = r.comingSoon ? `${r.comingSoon} (pronto; hoy en el mar)` : ENVIRONMENTS[r.environment].name;
     const $ = (id: string) => this.root.getElementById(id)!;
     $('tour-num').textContent = `Rival ${i + 1} de ${RIVALS.length}${state === 'beaten' ? ' · ✓ Vencido' : state === 'current' ? ' · Te toca' : ''}`;
     $('tour-name').textContent = known ? r.name : '???';
-    $('tour-desc').textContent = known ? `${ROBOTS[r.robot].name} · ${r.blurb}` : 'Escondido en la niebla: vence al rival anterior.';
+    $('tour-desc').textContent = known
+      ? `${ROBOTS[r.robot].name} · ${place} · ${r.blurb}`
+      : `Escondido en la niebla · ${place} · Vence al rival anterior.`;
     const sw = paintSwatch(r.robot, r.paint);
     $('tour-prize').innerHTML = known
       ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${state === 'beaten' ? 'Ganaste' : 'Premio'}: pintura ${PAINTS[r.paint].name}`

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RING_CLASICO } from '../data/arenas';
+import { ENVIRONMENTS, type EnvironmentId } from '../data/environments';
 import { MODES } from '../data/modes';
 import { ROBOTS, type RobotId } from '../data/robots';
 import { TICK_RATE } from '../data/timing';
@@ -7,7 +8,9 @@ import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
-import { SeaView } from '../render/seaView';
+import { SeaView, WATER } from '../render/seaView';
+import { Scenery } from '../render/scenery';
+import { HazardView } from '../render/hazardView';
 import { PreviewView } from '../render/previewView';
 import { Effects } from '../render/effects';
 import { Sfx } from '../audio/sfx';
@@ -35,6 +38,7 @@ import type { RobotPaints } from '../ui/selectScreen';
 import { setCpuOpponent } from '../ui/hud';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
+import { AdminPanel } from '../ui/adminPanel';
 import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
@@ -58,6 +62,14 @@ export class Game {
   private readonly arena = parseArena(RING_CLASICO);
   private readonly arenaView: ArenaView;
   private readonly sea: SeaView;
+  /** Paisaje del ambiente: agua, cielo, luces y decoración. */
+  private readonly scenery: Scenery;
+  /** Sombra y tallo del peligro "cosas que caen". */
+  private readonly hazardView = new HazardView();
+  /** Ambiente de la pelea actual (en el torneo, el del rival). */
+  private env: EnvironmentId = 'mar';
+  /** Solo pruebas: obliga un ambiente en 1 y 2 jugadores. */
+  private forcedEnv: EnvironmentId | null = null;
   private readonly controls: ControlsPanel;
   private readonly menu: Menu;
   private readonly select: SelectScreen;
@@ -131,7 +143,8 @@ export class Game {
     // Cielo y lejanía color papel, como un grabado antiguo: el mar se pierde en el papel.
     this.scene.background = new THREE.Color(0xefe4cc);
     this.scene.fog = new THREE.Fog(0xefe4cc, 34, 64);
-    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x2c4670, 1.35));
+    const hemi = new THREE.HemisphereLight(0xfff6e6, 0x2c4670, 1.35);
+    this.scene.add(hemi);
     const sun = (this.sun = new THREE.DirectionalLight(0xfff1dc, 2.2));
     sun.position.set(-6, 12, 7);
     sun.castShadow = true;
@@ -143,6 +156,8 @@ export class Game {
     // Sin hueco bajo el ring: así el torneo (islitas sueltas) también tiene agua alrededor.
     this.sea = new SeaView(WATER_Y, 0);
     this.scene.add(this.sea.group);
+    this.scenery = new Scenery(this.scene, this.sea, hemi, sun, WATER_Y);
+    this.scene.add(this.hazardView.group);
     this.scene.add(this.effects.mesh);
     this.island.group.visible = false;
     this.tourView.group.visible = false;
@@ -264,6 +279,8 @@ export class Game {
     // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
     // para que el juego publicado no los tenga a la mano.
     if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
+    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1.
+    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('admin') === '1') this.installAdmin();
   }
 
   start(): void {
@@ -330,6 +347,8 @@ export class Game {
     this.islandUi.hide();
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) this.picks[1] = rival.robot;
+    // En el torneo se pelea en el lugar del rival. En 1 y 2 jugadores, por ahora, en el mar (etapa 10: al azar).
+    this.setEnvironment(rival ? rival.environment : (this.forcedEnv ?? 'mar'));
     const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
     const p2 = rival ? all(rival.paint) : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
     this.setPicks(this.picks, [this.progress.paints[this.picks[0]], p2[this.picks[1]]]);
@@ -339,7 +358,7 @@ export class Game {
       paints: [this.progress.paints, p2],
       unlocked: unlockedPaints(this.progress),
       cpuLabel: rival
-        ? `Rival ${this.tourIndex! + 1} · ${rival.name}`
+        ? `Rival ${this.tourIndex! + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
         : this.opponent.kind === 'cpu'
           ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
           : null,
@@ -348,8 +367,18 @@ export class Game {
     this.input.clear();
   }
 
+  /** Cambia el lugar de la pelea: paisaje, peligro (solo Arcade) y aviso. */
+  private setEnvironment(id: EnvironmentId): void {
+    this.env = id;
+    const env = ENVIRONMENTS[id];
+    this.scenery.set(env.scenery);
+    this.effects.splashColors = this.scenery.splashColors;
+    this.hud.setTip(env.tip);
+  }
+
   /** Taller-isla: tu robot entre las 5 estaciones (versión 1.1, etapa 8). */
   private showIsland(): void {
+    this.scenery.set('mar'); // el taller y el torneo siempre están en el mar
     this.select.hide();
     this.tournament.hide();
     this.menu.hide();
@@ -455,6 +484,10 @@ export class Game {
     this.menu.hide();
     this.islandUi.hide();
     this.screen = 'tour';
+    this.scenery.set('mar');
+    // Sobre el mapa: sin el torii grande ni la neblina, y el agua tranquila para que se lea la costa.
+    this.sea.decor.visible = false;
+    this.sea.setPalette({ ...WATER.mar, pale: WATER.mar.light, foam: WATER.mar.pale, waves: 0.35 });
     document.getElementById('match-over')!.hidden = true;
     this.tourView.build(this.progress);
     this.tournament.show(this.progress, mode === 'pro' ? 'Pro' : 'Arcade', focus);
@@ -530,7 +563,7 @@ export class Game {
 
   private newBout(mode: ModeId): void {
     const stats = Array.from({ length: PLAYERS }, (_, i) => deriveStats(ROBOTS[this.picks[i]].parts));
-    this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed());
+    this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed(), ENVIRONMENTS[this.env].hazard);
     this.makeBrain();
     this.input.clear();
     this.accumulator = 0;
@@ -646,6 +679,30 @@ export class Game {
       case 'collapse':
         this.sfx.collapse();
         break;
+      case 'hazardWarn':
+        this.sfx.creak();
+        break;
+      case 'hazardStrike': {
+        const arena = this.bout.match.arena;
+        if (e.kind === 'falling') {
+          // El tallo pega: hojas y astillas a lo largo de la fila.
+          for (const c of e.cells) {
+            const w = toWorld(arena, c.x, c.y);
+            this.effects.burst(w.x, 0.3, w.z, [0x9fbf4f, 0xe0c45a], 6);
+          }
+          this.sfx.thud();
+        } else {
+          for (const c of e.cells) {
+            const w = toWorld(arena, c.x, c.y);
+            this.effects.burst(w.x, 0, w.z, [0xffc65a, 0xff5a12], 8, 4);
+          }
+          this.sfx.sizzle();
+        }
+        break;
+      }
+      case 'stunned':
+        this.sfx.bump();
+        break;
       case 'shrinkWarning':
         this.sfx.alarm();
         break;
@@ -670,7 +727,7 @@ export class Game {
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
     // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.45 : 1.7) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.9 : 1.18) : 1;
+    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.9 : 1.18) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
     resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
@@ -689,8 +746,12 @@ export class Game {
     this.syncViews();
     const match = this.bout.match;
     const alpha = this.paused ? 0 : this.accumulator / TICK;
-    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt);
+    const hz = this.bout.hazard;
+    const vanishing = hz.def?.kind === 'vanishing';
+    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt, { hot: vanishing ? hz.warning : [], gone: hz.gone });
+    this.hazardView.update(hz, match.arena, this.bout.clock, this.bout.phase === 'fighting' ? alpha : 0);
     this.sea.update(animDt);
+    this.scenery.update(animDt, this.elapsed);
     match.robots.forEach((r, i) => this.views[i].update(match, r, alpha, this.elapsed));
     this.robotEffects(match, animDt);
     const selecting = this.screen === 'select';
@@ -700,6 +761,7 @@ export class Game {
     const inRing = !inIsland && !inTour;
     this.arenaView.group.visible = inRing;
     this.effects.mesh.visible = inRing;
+    this.hazardView.group.visible &&= inRing && !selecting;
     this.island.group.visible = inIsland;
     this.tourView.group.visible = inTour;
     if (inIsland) this.island.update(animDt);
@@ -761,6 +823,8 @@ export class Game {
       screen: this.screen,
       paused: this.userPaused,
       mode: b.mode.id,
+      environment: this.env,
+      hazard: { kind: b.hazard.def?.kind ?? null, warning: b.hazard.warning.length, gone: b.hazard.gone.length },
       phase: b.match.phase,
       winner: b.match.winner,
       bout: {
@@ -788,6 +852,33 @@ export class Game {
         dpr: this.renderer.getPixelRatio(),
       },
     };
+  }
+
+  /** Cambia cuántos rivales van vencidos (admin y pruebas) y actualiza lo que se ve. */
+  private setBeaten(beaten: number): void {
+    this.progress = loadProgressFrom({ ...this.progress, beaten });
+    saveProgress(browserStorage(), this.progress);
+    if (this.screen === 'island' || this.screen === 'menu') {
+      this.island.setRobot(this.picks[0], this.progress.paints[this.picks[0]]);
+      this.updateStationCard();
+    }
+    if (this.screen === 'tour') this.showTournament(this.pendingMode);
+  }
+
+  private installAdmin(): void {
+    new AdminPanel(document, {
+      beaten: () => this.progress.beaten,
+      setBeaten: (n) => this.setBeaten(n),
+      environment: () => this.forcedEnv,
+      setEnvironment: (id) => {
+        this.forcedEnv = id;
+      },
+      fightRival: (i) => {
+        this.settingsPanel.close();
+        this.menu.hide();
+        this.startTournamentRival(i);
+      },
+    });
   }
 
   private installDebugHooks(): void {
@@ -828,14 +919,19 @@ export class Game {
       },
       setProgress: (beaten: number) => {
         // Para pruebas: cuántos rivales del torneo van vencidos (se guarda en el navegador).
-        this.progress = loadProgressFrom({ ...this.progress, beaten });
-        saveProgress(browserStorage(), this.progress);
+        this.setBeaten(beaten);
         return { beaten: this.progress.beaten };
       },
       startRival: (index: number) => {
         // Para pruebas: abre la pantalla de elegir robot contra el rival `index` del torneo.
         this.startTournamentRival(index);
         return { tourIndex: this.tourIndex };
+      },
+      setEnvironment: (id: string | null) => {
+        // Para pruebas: lugar de la pelea en 1 y 2 jugadores (y en la próxima partida). null = el normal.
+        this.forcedEnv = id && id in ENVIRONMENTS ? (id as EnvironmentId) : null;
+        this.setEnvironment(this.forcedEnv ?? 'mar');
+        return { environment: this.env };
       },
       setRobots: (ids: string[]) => {
         // Para pruebas: fija los robots y empieza la partida de nuevo con el mismo modo.

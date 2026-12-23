@@ -26,7 +26,7 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 
 | Estación | Qué hace |
 |---|---|
-| **Torneo** | Abre la cadena de islitas de los 5 rivales |
+| **Torneo** | Abre el mapa de Japón con los 5 rivales; cada uno está en el lugar donde pelea |
 | **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
 | **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
 | **Garaje** | Próximamente: pinturas y cuchillas laterales |
@@ -42,8 +42,23 @@ Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú*
 
 ## Torneo
 
-Cinco rivales en escalera: **Rivet → Gasket → Skid → Jolt → Boulder**, cada uno en su islita. Los
+Cinco rivales en escalera: **Koi (pez) → Tanuki (mapache) → Kitsune (zorro) → Saru (mono de las nieves) → Ryu (dragón)**, cada uno en su lugar del mapa de Japón. Los
 vencidos llevan ✓ y banderín, el que sigue brilla y los demás están escondidos en la niebla. Con
 `←` `→` (o tocando una islita) eliges rival y con **¡Pelear!** (o `Enter`) peleas. Solo peleas contra
 el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
 pintura**. El avance se guarda en el navegador (en cada dirección por separado).
+
+Cada rival pelea en **su lugar**: Tanuki en el bosque de bambú y Ryu en el volcán (los demás,
+por ahora, en el mar con torii). En **Arcade** esos lugares tienen peligros que siempre avisan:
+
+- **Bosque de bambú:** si ves una sombra con borde amarillo y un tallo dorado tambaleándose,
+  quítate: el que se quede debajo queda aturdido un segundo.
+- **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
+
+En **Pro** no hay peligros: solo cambia el paisaje.
+
+## Panel de admin (para probar)
+
+Al programar (`npm run dev`) o agregando `?admin=1` a la dirección aparece un botón **Admin** abajo a
+la izquierda del taller. Sirve para desbloquear todo el torneo (y todas las pinturas), reiniciar el
+progreso, elegir el lugar de 1 y 2 jugadores y pelear de inmediato contra cualquier rival.

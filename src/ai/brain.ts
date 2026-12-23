@@ -1,7 +1,7 @@
 import { isTile } from '../rules/arena';
 import { createSeededRandom } from '../rules/random';
 import { isEdge } from '../rules/spawn';
-import { DIR_VECTORS, NO_INTENT, type Arena, type Dir, type Intent, type MatchState, type RobotState } from '../rules/types';
+import { DIR_VECTORS, NO_INTENT, type Arena, type Cell, type Dir, type Intent, type MatchState, type RobotState } from '../rules/types';
 
 // Cerebro de la computadora. Solo LEE el estado de la pelea y devuelve una intención, igual que el
 // teclado: no mueve robots ni hace trampa. Sin 3D, sin reloj y con azar de semilla, para que se
@@ -78,15 +78,24 @@ export function think(brain: AiBrain, state: MatchState): Intent {
     return press(OPP[me.teeterDir]);
   }
 
+  const arena = state.arena;
+  const danger = state.danger;
+
+  // Peligro del ambiente: si estoy en una casilla avisada, salirme (los cuidadosos casi siempre).
+  if (danger.length && onCell(danger, me) && rng() < 0.35 + 0.6 * knobs.edgeCaution) {
+    const away = DIRS.filter((d) => safeStep(arena, me, d, foe, 0, danger));
+    const any = away.length ? away : DIRS.filter((d) => safeStep(arena, me, d, foe, 1, danger));
+    if (any.length) return press(any[Math.floor(rng() * any.length)]);
+  }
+
   // Error: una dirección cualquiera.
   if (rng() < knobs.mistakeRate) return press(DIRS[Math.floor(rng() * 4)]);
 
-  const arena = state.arena;
   const line = lineTo(me, foe);
 
   // Esquivar: el rival está cargando y me apunta.
   if (foe.mode === 'charging' && foe.chargeHeld && lineTo(foe, me) === foe.facing && rng() < knobs.dodge) {
-    const side = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1));
+    const side = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger));
     if (side.length) return press(side[Math.floor(rng() * side.length)]);
   }
 
@@ -94,15 +103,15 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   const threat = lineTo(foe, me);
   if (threat && distance(me, foe) <= foe.stats.dashRange + state.mode.dashRangeExtra + 1 && edgeBehind(arena, me, threat, 3)) {
     if (rng() < knobs.edgeCaution * 0.9) {
-      const side = PERP[threat].filter((d) => safeStep(arena, me, d, foe, 0));
-      const any = side.length ? side : PERP[threat].filter((d) => safeStep(arena, me, d, foe, 1));
+      const side = PERP[threat].filter((d) => safeStep(arena, me, d, foe, 0, danger));
+      const any = side.length ? side : PERP[threat].filter((d) => safeStep(arena, me, d, foe, 1, danger));
       if (any.length) return press(any[Math.floor(rng() * any.length)]);
     }
   }
 
   // Orilla: si estoy en la orilla y el rival está cerca, alejarme hacia el centro.
   if (isEdge(arena, me.x, me.y) && rng() < knobs.edgeCaution) {
-    const inward = towardCenter(arena, me).filter((d) => safeStep(arena, me, d, foe, 0));
+    const inward = towardCenter(arena, me).filter((d) => safeStep(arena, me, d, foe, 0, danger));
     if (inward.length && distance(me, foe) > 1) return press(inward[0]);
   }
 
@@ -127,7 +136,7 @@ export function think(brain: AiBrain, state: MatchState): Intent {
 
   // Acercarse a la casilla "de atrás" del rival (del lado del centro), para empujarlo hacia afuera.
   const target = behind(arena, foe);
-  const options = DIRS.filter((d) => safeStep(arena, me, d, foe, knobs.edgeCaution > rng() ? 0 : 1)).sort(
+  const options = DIRS.filter((d) => safeStep(arena, me, d, foe, knobs.edgeCaution > rng() ? 0 : 1, danger)).sort(
     (a, b) => distAfter(me, a, target) - distAfter(me, b, target),
   );
   if (options.length) return press(options[0]);
@@ -159,6 +168,10 @@ function keepCharging(brain: AiBrain, state: MatchState, me: RobotState, foe: Ro
 
 // --- Ayudas de casillas ------------------------------------------------------------------------
 
+function onCell(cells: readonly Cell[], p: { x: number; y: number }): boolean {
+  return cells.some((c) => c.x === p.x && c.y === p.y);
+}
+
 function press(dir: Dir): Intent {
   return { move: dir, movePressed: true, charge: false };
 }
@@ -175,12 +188,13 @@ function lineTo(a: { x: number; y: number }, b: { x: number; y: number }): Dir |
 }
 
 /** ¿Puedo dar un paso en esa dirección sin salirme (y, si avoidEdge, sin quedar en la orilla)? */
-function safeStep(arena: Arena, me: RobotState, d: Dir, foe: RobotState, edgeOk: number): boolean {
+function safeStep(arena: Arena, me: RobotState, d: Dir, foe: RobotState, edgeOk: number, danger: readonly Cell[] = []): boolean {
   const v = DIR_VECTORS[d];
   const x = me.x + v.dx;
   const y = me.y + v.dy;
   if (!isTile(arena, x, y)) return false;
   if (x === foe.x && y === foe.y) return false;
+  if (danger.length && onCell(danger, { x, y })) return false;
   return edgeOk > 0 || !isEdge(arena, x, y);
 }
 

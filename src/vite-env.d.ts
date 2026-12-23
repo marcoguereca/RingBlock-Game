@@ -6,6 +6,9 @@ interface ThreeGameDiagnostics {
   screen: string;
   paused: boolean;
   mode: string;
+  /** Lugar de la pelea (mar, bambu, volcan...). */
+  environment: string;
+  hazard: { kind: string | null; warning: number; gone: number };
   phase: string;
   winner: number | null;
   bout: {
@@ -32,6 +35,8 @@ interface ThreeGameTestHooks {
   setOpponent(level: string | null): unknown;
   setProgress(beaten: number): unknown;
   startRival(index: number): unknown;
+  /** Lugar de la pelea en 1 y 2 jugadores ('mar' | 'bambu' | 'volcan'); null = el normal. */
+  setEnvironment(id: string | null): { environment: string };
   setPausedForScreenshot(paused: boolean): void | Promise<void>;
   /** Avanza N cuadros de 1/60 s de forma sincrónica. */
   advanceFrames(frames: number): void;

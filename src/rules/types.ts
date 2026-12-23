@@ -68,6 +68,8 @@ export interface ModeConfig {
   shrinkEveryTicks: number;
   /** Cuánto parpadea la orilla antes de caerse. */
   shrinkWarnTicks: number;
+  /** Arcade: el ambiente trae su peligro (tallos, lava...). Pro: solo cambia el paisaje. */
+  hazards: boolean;
 }
 
 export type RobotMode =
@@ -78,6 +80,7 @@ export type RobotMode =
   | 'dashing'
   | 'recovering' // tras una embestida
   | 'pushed'
+  | 'stunned' // le cayó algo encima (peligro del ambiente)
   | 'teetering'
   | 'falling'
   | 'out';
@@ -128,6 +131,13 @@ export interface MatchState {
   arena: Arena;
   mode: ModeConfig;
   robots: RobotState[];
+  /** Casillas avisadas por el peligro del ambiente (la computadora las evita). Vacío sin peligro. */
+  danger: Cell[];
+}
+
+export interface Cell {
+  x: number;
+  y: number;
 }
 
 export type GameEvent =
@@ -141,4 +151,9 @@ export type GameEvent =
   | { type: 'saved'; robot: number }
   | { type: 'fall'; robot: number }
   | { type: 'roundOver'; winner: number }
-  | { type: 'collapse'; cells: { x: number; y: number }[] };
+  | { type: 'collapse'; cells: { x: number; y: number }[] }
+  | { type: 'stunned'; robot: number }
+  /** Peligro del ambiente: aviso (sombra o brillo), golpe y casillas que vuelven. */
+  | { type: 'hazardWarn'; kind: 'falling' | 'vanishing'; cells: Cell[] }
+  | { type: 'hazardStrike'; kind: 'falling' | 'vanishing'; cells: Cell[] }
+  | { type: 'hazardRestore'; cells: Cell[] };

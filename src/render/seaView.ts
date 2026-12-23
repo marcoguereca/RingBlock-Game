@@ -4,12 +4,28 @@ import * as THREE from 'three';
 // escalones, crestas de espuma color papel, rocas y un torii rojo sobre el agua. Solo decoración:
 // no depende de las reglas.
 
+/** Colores del agua, de lo más hondo a la cresta. `glow` = brilla sola (lava). */
+export interface WaterPalette {
+  deep: number;
+  mid: number;
+  light: number;
+  pale: number;
+  foam: number;
+  glow?: boolean;
+  /** Qué tan alto suben las olas (1 = mar). */
+  waves?: number;
+}
+
+export const WATER: Record<'mar' | 'estanque' | 'lava', WaterPalette> = {
+  // Añil profundo y espuma blanca fría (la orilla del ring es crema).
+  mar: { deep: 0x14284f, mid: 0x24467a, light: 0x4f79a8, pale: 0x7fa3c4, foam: 0xeaf1f2 },
+  // Estanque verde del bosque de bambú: casi quieto.
+  estanque: { deep: 0x12302a, mid: 0x1d4a3c, light: 0x2f6b52, pale: 0x5f9a77, foam: 0xcfe3c4, waves: 0.45 },
+  // Mar de lava del volcán: costra oscura y crestas que brillan.
+  lava: { deep: 0x1c0704, mid: 0x380e06, light: 0x7a2008, pale: 0xc8420c, foam: 0xff8a2a, glow: true, waves: 0.55 },
+};
+
 const PALETTE = {
-  deep: new THREE.Color(0x14284f), // añil profundo
-  mid: new THREE.Color(0x24467a),
-  light: new THREE.Color(0x4f79a8),
-  pale: new THREE.Color(0x7fa3c4),
-  foam: new THREE.Color(0xeaf1f2), // espuma blanca fría (la orilla del ring es crema)
   rock: 0x4a4640,
   rockTop: 0x6b8a4e, // musgo
   torii: 0xc8352b, // bermellón
@@ -27,6 +43,13 @@ export class SeaView {
   private readonly mist: { mesh: THREE.Group; baseX: number; speed: number }[] = [];
   private frozen = false;
   private time = 0;
+  private readonly cols = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
+  private waves = 1;
+  private readonly floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly litMat: THREE.MeshStandardMaterial;
+  private readonly glowMat = new THREE.MeshBasicMaterial();
+  /** Rocas, torii y neblina: solo en el mar con torii. */
+  readonly decor = new THREE.Group();
 
   constructor(private readonly waterY: number, holeHalf: number, radius = 26) {
     this.group.name = 'sea';
@@ -40,22 +63,31 @@ export class SeaView {
     }
     const geo = new THREE.BoxGeometry(1, 1, 1);
     geo.translate(0, -0.5, 0); // el origen en la cara de arriba: se escala hacia abajo
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
+    const mat = (this.litMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }));
     this.mesh = new THREE.InstancedMesh(geo, mat, this.cells.length);
     this.mesh.receiveShadow = true;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.group.add(this.mesh);
 
     // Fondo añil oscuro para que no se vean huecos entre columnas.
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: PALETTE.deep }));
+    const floor = (this.floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial()));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = waterY - 1.4;
-    this.group.add(floor);
+    this.group.add(floor, this.decor);
+    this.setPalette(WATER.mar);
 
     this.addRocks();
     this.addTorii(-7.5, -7);
     this.addMist();
     this.update(0);
+  }
+
+  /** Cambia el agua de color (mar, estanque o lava). */
+  setPalette(p: WaterPalette): void {
+    [p.deep, p.mid, p.light, p.pale, p.foam].forEach((c, i) => this.cols[i].set(c));
+    this.waves = p.waves ?? 1;
+    this.floor.material.color.set(p.deep);
+    this.mesh.material = p.glow ? this.glowMat : this.litMat;
   }
 
   setFrozen(frozen: boolean): void {
@@ -75,18 +107,21 @@ export class SeaView {
       const ripple = Math.sin(across * 0.9 + t * 1.6) * Math.sin(along * 0.7 - t) * 0.06;
       // Cerca del ring el agua es más calmada.
       const calm = THREE.MathUtils.smoothstep(d, 4, 9);
-      const raw = (crest * 0.6 + ripple) * (0.3 + 0.7 * calm);
+      const raw = (crest * 0.6 + ripple) * (0.3 + 0.7 * calm) * this.waves;
       const h = Math.round(raw / STEP) * STEP;
       this.dummy.position.set(x, this.waterY + h, z);
       this.dummy.scale.set(1, 1.4 + h, 1);
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(i, this.dummy.matrix);
 
-      if (raw > 0.5) this.color.copy(PALETTE.foam);
-      else if (raw > 0.3) this.color.copy(PALETTE.pale);
-      else if (raw > 0.12) this.color.copy(PALETTE.light);
-      else if (raw > 0.03) this.color.copy(PALETTE.mid);
-      else this.color.copy(PALETTE.deep);
+      // Los umbrales se escalan con la altura de las olas: el estanque tranquilo también tiene espuma.
+      const k = raw / this.waves;
+      const [deep, mid, light, pale, foam] = this.cols;
+      if (k > 0.5) this.color.copy(foam);
+      else if (k > 0.3) this.color.copy(pale);
+      else if (k > 0.12) this.color.copy(light);
+      else if (k > 0.03) this.color.copy(mid);
+      else this.color.copy(deep);
       this.mesh.setColorAt(i, this.color);
     }
     for (const m of this.mist) m.mesh.position.x = m.baseX + Math.sin(t * m.speed) * 1.2;
@@ -111,7 +146,7 @@ export class SeaView {
       const top = new THREE.Mesh(new THREE.BoxGeometry(s * 1.1, s * 0.5, s * 0.9), moss);
       top.position.set(x - s * 0.1, this.waterY + s * 1.15, z + s * 0.05);
       top.castShadow = true;
-      this.group.add(base, top);
+      this.decor.add(base, top);
     }
   }
 
@@ -133,7 +168,7 @@ export class SeaView {
       tipB.position.x = len / 2 + 0.6;
       g.add(body, tipA, tipB);
       g.position.set(x, this.waterY + y, z);
-      this.group.add(g);
+      this.decor.add(g);
       this.mist.push({ mesh: g, baseX: x, speed });
     }
   }
@@ -163,6 +198,6 @@ export class SeaView {
     g.position.set(x, this.waterY - 0.3, z);
     g.rotation.y = 0.15;
     g.scale.setScalar(0.75);
-    this.group.add(g);
+    this.decor.add(g);
   }
 }

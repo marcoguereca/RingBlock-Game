@@ -183,23 +183,24 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
 
   await expect(page.locator('#station-name')).toHaveText('Torneo');
-  await expect(page.locator('#station-desc')).toContainText('Rivet');
+  await expect(page.locator('#station-desc')).toContainText('Koi');
   await page.locator('#station-enter').click();
   await expect(page.locator('#tournament')).toBeVisible();
-  await expect(page.locator('#tour-name')).toHaveText('Rivet');
+  await expect(page.locator('#tour-name')).toHaveText('Koi');
   await expect(page.locator('#tournament')).toHaveAttribute('data-state', 'current');
   // La siguiente islita está en la niebla: se ve, pero no se puede pelear.
   await page.locator('#tour-next').click();
   await expect(page.locator('#tour-name')).toHaveText('???');
   await expect(page.locator('#tour-fight')).toBeDisabled();
+  await expect(page.locator('#tour-desc')).toContainText('Bosque de bambú'); // el lugar se ve aunque esté bloqueado
   await page.locator('#tour-prev').click();
 
-  // Contra Rivet sin moverse: gana el rival y el torneo no avanza.
+  // Contra Koi sin moverse: gana el rival y el torneo no avanza.
   await page.locator('#tour-fight').click();
-  await expect(page.locator('#pick-1 .who')).toContainText('Rivet');
+  await expect(page.locator('#pick-1 .who')).toContainText('Koi');
   await page.keyboard.press('KeyF');
   for (let i = 0; i < 400 && (await diag(page)).bout.phase !== 'matchOver'; i++) await frames(60);
-  await expect(page.locator('#match-title')).toHaveText('¡Gana Rivet!');
+  await expect(page.locator('#match-title')).toHaveText('¡Gana Koi!');
   await expect(page.locator('#rematch-button')).toContainText('Revancha');
   await expect(page.locator('#menu-button')).toHaveText('Torneo');
   await expect(page.locator('#match-reward')).toBeHidden();
@@ -209,10 +210,52 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   await page.reload();
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.locator('#island-ui [data-rules="pro"]').click();
-  await expect(page.locator('#station-desc')).toContainText('Skid');
+  await expect(page.locator('#station-desc')).toContainText('Kitsune');
   await page.keyboard.press('Enter');
   await expect(page.locator('#tour-title')).toHaveText('Torneo · Pro');
   await expect(page.locator('#tour-progress')).toHaveText('2 de 5 vencidos');
-  await expect(page.locator('#tour-name')).toHaveText('Skid');
+  await expect(page.locator('#tour-name')).toHaveText('Kitsune');
+  expect(errors).toEqual([]);
+});
+
+test('ambientes: Tanuki pelea en el bambú con tallos y en Pro el volcán no tiene lava', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
+  const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
+
+  // Arcade contra Tanuki: bosque de bambú y, a los 4 s, la primera sombra de un tallo.
+  await page.evaluate(() => {
+    const h = window.__THREE_GAME_TEST_HOOKS__!;
+    h.setProgress(5);
+    h.startRival(1);
+  });
+  await expect(page.locator('#pick-1 .who')).toContainText('Bosque de bambú');
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState('fight'));
+  expect((await diag(page)).environment).toBe('bambu');
+  let warned = false;
+  for (let i = 0; i < 40 && !warned; i++) {
+    await frames(30);
+    const d = await diag(page);
+    warned = d.hazard.warning > 0 || d.bout.phase !== 'fighting';
+  }
+  expect(warned).toBe(true);
+  expect(await canvasIsDrawn(page)).toBe(true);
+
+  // Pro contra Ryu: paisaje de volcán, sin casillas de lava.
+  await page.evaluate(() => {
+    const h = window.__THREE_GAME_TEST_HOOKS__!;
+    h.setState('tournament-pro');
+    h.startRival(4);
+    h.setState('fight-pro');
+  });
+  const pro = await diag(page);
+  expect(pro.environment).toBe('volcan');
+  expect(pro.hazard.kind).toBeNull();
+  await frames(60 * 12);
+  expect((await diag(page)).hazard.gone).toBe(0);
   expect(errors).toEqual([]);
 });

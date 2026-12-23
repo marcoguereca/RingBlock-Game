@@ -118,6 +118,11 @@ export class RobotView {
       pitch = -0.12 * glow;
     }
     if (r.mode === 'recovering') pitch = -0.1;
+    if (r.mode === 'stunned') {
+      // Aturdido: se bambolea y se aplasta un poco.
+      roll = Math.sin(time * 18) * 0.14;
+      squash = 0.9;
+    }
     this.model.setGlow(glow);
 
     const w = toWorld(state.arena, gx, gy);

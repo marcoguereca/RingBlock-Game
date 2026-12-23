@@ -102,7 +102,7 @@ describe('computadora', () => {
     });
   });
 
-  it('el campeón (Boulder) le gana casi siempre al primer rival (Rivet)', () => {
+  it('el campeón (Ryu) le gana casi siempre al primer rival (Koi)', () => {
     let wins = 0;
     const n = 12;
     for (let i = 0; i < n; i++) {

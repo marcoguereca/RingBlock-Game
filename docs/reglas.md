@@ -25,6 +25,21 @@ juego avanza a **30 pasos por segundo**: las reglas siempre dan el mismo resulta
 | Ring que se encoge | Desde los 30 s, una capa cada 3 s | No |
 | Se acaba el tiempo | Muerte súbita: el ring sigue encogiéndose | Se repite el asalto |
 | Embestida | Normal | Carga más lenta y llega 1 casilla más lejos |
+| Peligros del lugar | Sí (tallos, lava...) | No: solo cambia el paisaje |
+
+## Lugares y peligros (desde la versión 1.1)
+
+Cada rival del torneo pelea en su lugar. En **Arcade** el lugar trae su peligro, que **siempre
+avisa antes de pegar**; en **Pro** solo cambia el paisaje. Números en `src/data/environments.ts`.
+
+| Lugar | Peligro (Arcade) | Cómo funciona |
+|---|---|---|
+| Mar con torii | Ninguno | El ring clásico |
+| Bosque de bambú | Cosas que caen | Desde los 4 s, cada 4 s: sombra con borde amarillo en una fila de 3 casillas y un tallo dorado que se tambalea en la punta. A los 1.5 s cae: el robot que siga ahí queda **aturdido 1 s** (no se mueve ni carga). Si estaba tambaleándose en la orilla, se cae. |
+| Volcán | Casillas que desaparecen | Desde los 5 s, cada 5 s: 3 casillas de adentro (nunca la orilla) se ponen rojas. A los 1.5 s se vuelven **lava**: quien esté encima se cae. Vuelven a los 4 s. Rodar hacia la lava tambalea, igual que en la orilla. |
+
+La mitad de las veces el peligro apunta cerca de un robot. La computadora ve los avisos y se
+quita; los rivales cuidadosos casi siempre, los distraídos no tanto.
 
 ## Robots
 

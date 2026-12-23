@@ -125,8 +125,17 @@ hecho con código.
 - **Riesgo:** si una casilla de las cuchillas queda **fuera del ring** mientras están abajo, el robot **pierde**, aunque el cuerpo siga adentro. Aplica en Arcade y Pro, sin tambaleo.
 - **Aviso visual:** la cuchilla se pone roja cuando está a una casilla de salirse.
 
+### 2.9.2 Ambientes y peligros (versión 1.1)
+- **Qué es un ambiente:** un paisaje más, opcionalmente, un peligro. Se describe como datos en `src/data/environments.ts`; cada rival del torneo dice en qué ambiente pelea.
+- **Solo en Arcade:** la tabla de modos tiene `hazards` (Arcade sí, Pro no). En Pro solo cambia el paisaje.
+- **Siempre avisan:** cada peligro muestra un aviso (sombra o brillo) antes de pegar. La mitad de las veces apunta cerca de un robot. Usa el azar con semilla del asalto.
+- **Cosas que caen** (bosque de bambú): desde los 4 s, cada 4 s, sombra en una fila de 3 casillas durante 1.5 s; luego el tallo cae y el robot que siga ahí queda **aturdido** 1 s (no se mueve ni carga; lo pueden empujar). Si estaba tambaleándose, se cae.
+- **Casillas que desaparecen** (volcán): desde los 5 s, cada 5 s, 3 casillas de adentro (nunca la orilla) brillan 1.5 s y se vuelven lava 4 s; el que esté encima se cae. Rodar hacia la lava tambalea en Arcade, como en la orilla. El ring que se encoge trata la lava como casilla (no la confunde con la orilla); si la orilla llega a una casilla de lava, esa ya no vuelve.
+- **La computadora** ve las casillas avisadas (`match.danger`) y se quita según su cuidado de la orilla.
+- Todos los números son *(provisionales)*.
+
 ### 2.10 Rivales de la computadora
-- **Cómo son:** 5 rivales (pilotos con nombres provisionales: Rivet, Gasket, Skid, Jolt y Boulder). Cada uno maneja uno de los 3 robots con colores propios.
+- **Cómo son:** 5 rivales (en Japón, animales de allá: Koi (pez), Tanuki (mapache), Kitsune (zorro), Saru (mono de las nieves) y Ryu (dragón, jefe); antes se llamaban Rivet, Gasket, Skid, Jolt y Boulder). Cada uno maneja uno de los 3 robots con colores propios.
 - **Perillas de cada rival:** retraso de reacción, agresividad (cuánto embiste) y probabilidad de error.
 - **Cómo piensa:** la computadora usa las mismas reglas para "imaginar" la siguiente jugada y luego entrega **intenciones**, igual que un jugador.
 
@@ -329,17 +338,17 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 
 **Etapa 9 — "Japón I: bambú y volcán"**
 - **Skills:** `threejs-gameplay-systems` (peligros) y `threejs-aaa-graphics-builder` (escenarios).
-- **Qué incluye:** sistema de ambientes (paisaje + peligro, como datos), peligros "cosas que caen" y "casillas que desaparecen" (solo en Arcade; en Pro solo paisaje), Gasket en el bosque de bambú y Boulder en el volcán.
+- **Qué incluye:** sistema de ambientes (paisaje + peligro, como datos), peligros "cosas que caen" y "casillas que desaparecen" (solo en Arcade; en Pro solo paisaje), Tanuki en el bosque de bambú y Ryu en el volcán.
 - **Se comprueba con:** pruebas de reglas de cada peligro, peleas en los dos lugares y en Pro sin peligro.
 
 **Etapa 10 — "Japón II: azotea y monte nevado"**
 - **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
-- **Qué incluye:** peligros "empujón" y "resbalar", Skid en la azotea de la torre roja con cerezos y Jolt en el monte nevado; ambiente al azar en 1 y 2 jugadores entre los desbloqueados.
+- **Qué incluye:** peligros "empujón" y "resbalar", Kitsune en la azotea de la torre roja con cerezos y Saru en el monte nevado; ambiente al azar en 1 y 2 jugadores entre los desbloqueados.
 - **Se comprueba con:** la fase de Japón completa, un rival en cada lugar.
 
 **Etapa 11 — "México I: trajinera, mercado y desierto"**
 - **Skills:** `threejs-gameplay-systems`, `threejs-game-ui-designer` y `threejs-aaa-graphics-builder`.
-- **Qué incluye:** torneo por fases (México se abre al vencer a Boulder; elegir fase en las islitas), los tres lugares y Axolotl, Colibrí y Coyote con sus pinturas. El guardado convierte el progreso viejo.
+- **Qué incluye:** torneo por fases (México se abre al vencer a Ryu; elegir fase en las islitas), los tres lugares y Axolotl, Colibrí y Coyote con sus pinturas. El guardado convierte el progreso viejo.
 - **Se comprueba con:** pasar de Japón a México; un guardado de la 1.0 sigue funcionando.
 
 **Etapa 12 — "México II: azotea con lluvia y pirámide"**
@@ -504,3 +513,16 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - **Plan nuevo de la 1.1** (aprobado por Marco): etapas 9 a 14 en §8 (Japón I y II, México I y II, garaje con cuchillas y música, publicar 1.1). En línea y sobrecalentamiento pasan a ser las etapas 15 y 16.
   - **Ajuste (Marco: las figuras no se entendían):** Torneo = podio oro/plata/bronce con copa (a un lado, para que el robot no lo tape); 1 jugador = un control de videojuego; 2 jugadores = dos controles azul y amarillo; Garaje = cortina metálica y llave inglesa. Figuras 1.6 veces más grandes y letreros más arriba.
 - **Etapa 8 aprobada por Marco** (visto bueno, con el arreglo de teclas y las figuras nuevas) el 2026-12-23. Pendiente: probarla en su iPhone 16 y correr `npm run test:e2e` en su máquina. Lo siguiente es la etapa 9 (Japón I).
+- **Etapa 9 "Japón I: bambú y volcán"** (2026-12-23, rama `version-1.1`; **aprobada por Marco** con el mapa de Japón y los nombres japoneses):
+  - **Ambientes como datos** (`src/data/environments.ts`): mar con torii (sin peligro), bosque de bambú (cosas que caen) y volcán (casillas que desaparecen). Cada rival tiene su `environment`: Gasket → bambú, Boulder → volcán; Rivet, Skid y Jolt siguen en el mar hasta la etapa 10.
+  - **Reglas** (`src/rules/hazards.ts`, puras y con semilla): aviso → golpe; estado nuevo del robot `stunned` (aturdido); `removeTiles` y `stunRobotsAt` en `match.ts`. Reglas detalladas en §2.9.2.
+  - **Solo Arcade:** `hazards: true/false` en la tabla de modos. En Pro el volcán y el bambú se ven, pero no hay peligro.
+  - **Computadora:** evita y abandona las casillas avisadas (más los rivales cuidadosos).
+  - **Dibujo:** `render/scenery.ts` cambia agua, cielo, luces y decoración por lugar. Bambú: estanque verde, tallos alrededor (instancias), linternas de piedra y hojas que se mecen. Volcán: el ring dentro del cráter, lago de lava, paredes de basalto en escalones, ríos de lava, fumarolas y chispas (un cono atrás no se veía con esta cámara). `render/hazardView.ts`: sombra con borde amarillo y un tallo de **bambú seco dorado** (para no confundirlo con el bosque) que se tambalea en la punta de la fila y se vence como árbol cortado. Las casillas que se calientan se ponen rojo oscuro y la lava es amarillo-naranja, hundida.
+  - **Avisos y sonidos:** al empezar la pelea en Arcade aparece el aviso del lugar ("¡Caen tallos! Quítate de la sombra" / "¡Lava! Las casillas que brillan desaparecen"); crujido al avisar, golpe sordo del tallo, burbujeo de la lava; hojas o brasas al golpe; el chapuzón es de lava en el volcán.
+  - **Pantallas:** la tarjeta del torneo y la pantalla de elegir robot dicen el lugar. El taller y las islitas del torneo siguen en el mar. En 1 y 2 jugadores, por ahora, siempre el mar (el azar entre lugares desbloqueados es de la etapa 10).
+  - **Pruebas:** 84 de reglas (88 con el mapa) (14 nuevas: Pro sin peligro, aviso antes del golpe, aturdido y luego se mueve, quitarse a tiempo salva, tambaleo + tallo = caída, lava que desaparece y vuelve sin tocar la orilla, caer en la lava pierde, tambaleo hacia la lava, el ring que se encoge no confunde la lava, misma semilla = mismos peligros, la computadora termina sus partidas con peligros y un rival cuidadoso casi siempre se quita). Robot probador: prueba nueva de ambientes (sin correr aquí). Atajo de prueba `setEnvironment(id)`.
+  - Probado en el navegador de Claude (computadora y celular acostado): sin errores, unos 156 dibujos por cuadro.
+  - **Panel de admin** (pedido de Marco, `src/ui/adminPanel.ts`): botón "Admin" abajo a la izquierda en el taller y el torneo. Desbloquear todo (5 rivales y todas las pinturas), reiniciar el progreso, elegir el lugar de 1 y 2 jugadores (normal, bambú o volcán) y "Pelear ya" contra cualquier rival del torneo. Aparece solo al programar (`npm run dev`) o con `?admin=1` en la dirección (también sirve con `npm run celular`). Ojo: cuando se publique la 1.1, cualquiera que escriba `?admin=1` podría desbloquear su propio torneo (solo afecta su navegador).
+  - **Mapa de Japón en el torneo** (pedido de Marco: ver el lugar de cada rival antes de entrar): las islitas en zigzag se cambiaron por una isla de bloques con forma de Japón (`render/tourView.ts`; la isla grande, más una isla al sur, otra de enfrente y otra al norte). Marco eligió la **ruta corta**, todo en la isla grande: mar con torii al suroeste (islita en el mar interior) → bambú → azotea de la torre roja (costa este) → monte nevado (montañas del centro) → volcán (al sur de las montañas, el jefe). Lugares *inspirados*, sin nombres reales. Cada parada lleva una **miniatura de su lugar** (torii rojo, bosquecito de bambú que se mece, torre roja y blanca con cerezos, monte nevado con aguas termales y vapor, volcán con cráter de lava y humo), visible también en los rivales bloqueados: la niebla tapa solo al robot. Camino punteado entre paradas. La tarjeta dice el lugar aun bloqueado; Skid y Jolt dicen "(pronto; hoy en el mar)" hasta la etapa 10 (`comingSoon` en `tournament.ts`). Sobre el mapa el agua va tranquila y sin el torii grande. Pruebas nuevas: `tests/rules/tourMap.test.ts` (4). El mapa de México (etapa 11) seguirá el mismo patrón. Ajuste de Marco: Jolt y Boulder quedaban muy pegados; se ensanchó el centro de la isla y se separaron (monte nevado más al norte, volcán más al sur).
+  - **Nombres japoneses** (pedido de Marco; eligió "animales de Japón", igual que México usa animales de allá): Rivet → **Koi** (pez, mar con torii), Gasket → **Tanuki** (mapache, bambú), Skid → **Kitsune** (zorro, azotea), Jolt → **Saru** (mono de las nieves que se baña en aguas termales, monte nevado), Boulder → **Ryu** (dragón, jefe del volcán). Solo cambian nombre e identificador; robot, pintura y forma de pelear son iguales. El guardado no usa los nombres (cuenta rivales vencidos), así que el progreso se conserva. Las entradas viejas de este registro conservan los nombres de entonces.

@@ -120,6 +120,25 @@ export class Sfx {
     this.tone('sine', 220, 80, 0.25, 0.15);
   }
 
+  /** Golpe sordo de un tallo de bambú que cae. */
+  thud(): void {
+    this.tone('sine', 120, 45, 0.3, 0.4);
+    this.tone('triangle', 340, 180, 0.08, 0.08);
+    this.noise(0.12, 0.2, 900, 'lowpass');
+  }
+
+  /** Crujido que avisa que algo va a caer o a hundirse. */
+  creak(): void {
+    this.tone('sawtooth', 210, 160, 0.35, 0.05, 900);
+    this.noise(0.3, 0.06, 1400, 'bandpass');
+  }
+
+  /** Burbujeo de lava cuando las casillas se derriten. */
+  sizzle(): void {
+    this.noise(0.6, 0.22, 4000, 'highpass');
+    this.tone('sine', 90, 60, 0.4, 0.2);
+  }
+
   collapse(): void {
     this.noise(0.5, 0.3, 220, 'lowpass');
   }

@@ -6,6 +6,7 @@ import {
   NO_INTENT,
   OPPOSITE,
   type Arena,
+  type Cell,
   type Dir,
   type GameEvent,
   type Intent,
@@ -34,6 +35,7 @@ export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[]
     winner: null,
     arena: cloneArena(arena), // cada asalto tiene su propia copia: la orilla se puede caer
     mode,
+    danger: [],
     robots: robots.map((stats, id) => {
       const s = starts[id];
       return {
@@ -73,14 +75,48 @@ export function step(state: MatchState, intents: readonly Intent[]): GameEvent[]
 /**
  * Las casillas dadas se caen (el ring se encoge). Un robot que esté encima se cae con ellas.
  */
-export function collapseTiles(state: MatchState, cells: readonly { x: number; y: number }[]): GameEvent[] {
+export function collapseTiles(state: MatchState, cells: readonly Cell[]): GameEvent[] {
+  return removeTiles(state, cells, { type: 'collapse', cells: cells.map((c) => ({ x: c.x, y: c.y })) });
+}
+
+/**
+ * Quita casillas del ring (orilla que se cae o casillas que se vuelven lava) y tira a quien esté
+ * encima. `event` dice qué pasó, para el dibujo y el sonido.
+ */
+export function removeTiles(state: MatchState, cells: readonly Cell[], event: GameEvent): GameEvent[] {
   const events: GameEvent[] = [];
   if (state.phase === 'over' || cells.length === 0) return events;
   for (const c of cells) state.arena.tiles[c.y][c.x] = false;
-  events.push({ type: 'collapse', cells: cells.map((c) => ({ x: c.x, y: c.y })) });
+  events.push(event);
   for (const r of state.robots) {
     if (r.mode === 'falling' || r.mode === 'out') continue;
     if (!isTile(state.arena, r.x, r.y)) fall(r, r.x, r.y, events);
+  }
+  checkRoundOver(state, events);
+  return events;
+}
+
+/**
+ * Algo le cae encima a los robots de esas casillas: se quedan aturdidos (sin moverse ni cargar).
+ * Si estaba tambaleándose en la orilla, el golpe lo tira.
+ */
+export function stunRobotsAt(state: MatchState, cells: readonly Cell[], ticks: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  for (const r of state.robots) {
+    if (r.mode === 'falling' || r.mode === 'out') continue;
+    if (!cells.some((c) => c.x === r.x && c.y === r.y)) continue;
+    if (r.mode === 'teetering') {
+      const out = ahead(r.x, r.y, r.teeterDir);
+      fall(r, out.x, out.y, events);
+      continue;
+    }
+    r.mode = 'stunned';
+    r.timer = ticks;
+    r.charge = 0;
+    r.dashLeft = 0;
+    r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: r.x, toY: r.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+    events.push({ type: 'stunned', robot: r.id });
   }
   checkRoundOver(state, events);
   return events;
@@ -106,6 +142,7 @@ function advanceTimers(state: MatchState, events: GameEvent[]): void {
       case 'rolling':
       case 'bumping':
       case 'pushed':
+      case 'stunned':
       case 'recovering':
         if (--r.timer <= 0) r.mode = 'idle';
         break;

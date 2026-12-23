@@ -34,7 +34,19 @@ interface TileView {
   /** Dirección hacia afuera del ring (para ladear la columna al caer). */
   tiltX: number;
   tiltZ: number;
+  /** Se volvió lava (peligro del volcán): está hundida y brilla; luego vuelve. */
+  lava: boolean;
 }
+
+/** Lo que el peligro del ambiente le hace al ring este cuadro. */
+export interface TileHazards {
+  /** Casillas que brillan porque van a desaparecer. */
+  hot: readonly { x: number; y: number }[];
+  /** Casillas que ahora son lava (van a volver). */
+  gone: readonly { x: number; y: number }[];
+}
+
+const NO_HAZARDS: TileHazards = { hot: [], gone: [] };
 
 export class ArenaView {
   readonly group = new THREE.Group();
@@ -47,6 +59,10 @@ export class ArenaView {
   private readonly lowerOffset: THREE.Matrix4;
   private readonly tmp = new THREE.Matrix4();
   private static readonly HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+  /** Casilla que se calienta (aviso): rojo oscuro que late. */
+  private readonly hotMat = new THREE.MeshStandardMaterial({ color: 0x8a2410, emissive: 0xc8300c, emissiveIntensity: 0.8, roughness: 0.6 });
+  /** Lava: amarillo-naranja brillante, hundida. */
+  private readonly lavaMat = new THREE.MeshStandardMaterial({ color: 0xffb02e, emissive: 0xff7a12, emissiveIntensity: 1.2, roughness: 0.4 });
   private readonly warnMat = new THREE.MeshStandardMaterial({
     color: COLORS.warn,
     emissive: COLORS.warn,
@@ -95,7 +111,7 @@ export class ArenaView {
         this.group.add(mesh);
         const w = toWorld(base, x, y);
         const len = Math.hypot(w.x, w.z) || 1;
-        const t: TileView = { mesh, x, y, baseMat, fallSpeed: 0, falling: false, index: this.tiles.length, tiltX: w.x / len, tiltZ: w.z / len };
+        const t: TileView = { mesh, x, y, baseMat, fallSpeed: 0, falling: false, index: this.tiles.length, tiltX: w.x / len, tiltZ: w.z / len, lava: false };
         this.placeTile(t);
         this.tiles.push(t);
       }
@@ -110,16 +126,33 @@ export class ArenaView {
   }
 
   /** `current` = casillas que siguen en pie este asalto; `warning` = las que van a caerse. */
-  update(current: Arena, warning: readonly { x: number; y: number }[], time: number, dt: number): void {
-    const warned = new Set(warning.map((c) => c.y * current.width + c.x));
+  update(current: Arena, warning: readonly { x: number; y: number }[], time: number, dt: number, hazards: TileHazards = NO_HAZARDS): void {
+    const key = (c: { x: number; y: number }) => c.y * current.width + c.x;
+    const warned = new Set(warning.map(key));
+    const hot = new Set(hazards.hot.map(key));
+    const gone = new Set(hazards.gone.map(key));
     const blinkOn = Math.sin(time * this.blinkSpeed) > 0;
+    const hotOn = Math.sin(time * this.blinkSpeed * 0.7) > -0.3;
+    this.lavaMat.emissiveIntensity = 1 + Math.sin(time * 3) * 0.25;
     for (const t of this.tiles) {
+      const k = t.y * current.width + t.x;
       const standing = isTile(current, t.x, t.y);
       if (standing) {
-        if (t.falling) this.placeTile(t); // nuevo asalto: la casilla vuelve
-        t.mesh.material = warned.has(t.y * current.width + t.x) && blinkOn ? this.warnMat : t.baseMat;
+        if (t.falling || t.lava) this.placeTile(t); // nuevo asalto o la lava se enfrió: la casilla vuelve
+        t.mesh.material = warned.has(k) && blinkOn ? this.warnMat : hot.has(k) && hotOn ? this.hotMat : t.baseMat;
         continue;
       }
+      if (gone.has(k)) {
+        // Lava: la casilla se hunde un poco y brilla; su columna se queda.
+        if (!t.lava) {
+          t.lava = true;
+          t.mesh.material = this.lavaMat;
+          t.mesh.position.y = -TILE_HEIGHT / 2 - 0.3;
+          this.syncColumn(t);
+        }
+        continue;
+      }
+      t.lava = false;
       if (!t.falling) {
         t.falling = true;
         t.fallSpeed = 0;
@@ -157,6 +190,7 @@ export class ArenaView {
     t.mesh.material = t.baseMat;
     t.mesh.visible = true;
     t.falling = false;
+    t.lava = false;
     t.fallSpeed = 0;
     this.syncColumn(t);
   }
