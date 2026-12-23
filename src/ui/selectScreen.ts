@@ -1,14 +1,15 @@
 import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { ROBOT_ORDER, ROBOTS, type RobotId } from '../data/robots';
-import { stockBuild, type Build } from '../data/parts';
+import type { RobotId } from '../data/robots';
+import { isOriginal, stockBuild, withSides, type Build } from '../data/parts';
+import type { FighterId } from '../save/progress';
 import { BAR_LABELS, barValues } from './robotBars';
 
 // Pantalla para elegir robot: cada jugador cambia con sus flechas y confirma con su botón de
 // embestida. También se puede usar el mouse o el dedo.
 
 const KEYS = [
-  { prev: 'KeyA', next: 'KeyD', ready: 'KeyF', paintPrev: 'KeyW', paintNext: 'KeyS' },
-  { prev: 'ArrowLeft', next: 'ArrowRight', ready: 'KeyL', paintPrev: 'ArrowUp', paintNext: 'ArrowDown' },
+  { prev: 'KeyA', next: 'KeyD', ready: 'KeyF', paintPrev: 'KeyW', paintNext: 'KeyS', blades: 'KeyC' },
+  { prev: 'ArrowLeft', next: 'ArrowRight', ready: 'KeyL', paintPrev: 'ArrowUp', paintNext: 'ArrowDown', blades: 'KeyK' },
 ];
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
@@ -16,9 +17,24 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 /** Pintura de cada robot, por jugador. */
 export type RobotPaints = Record<RobotId, PaintId>;
 
+/** Lo que la tarjeta enseña del robot elegido. */
+export interface FighterInfo {
+  name: string;
+  tagline: string;
+  /** Piezas con las que pelea, antes del botón de cuchillas. */
+  build: Build;
+  /** Pintura fija de los que no son Brick, Speedy ni Titan. */
+  paint: PaintId;
+}
+
+/** null = como viene ese robot. */
+export type BladeChoice = boolean | null;
+
 export interface SelectOptions {
-  picks: RobotId[];
-  /** Pintura guardada de cada robot, para el jugador 1 y el 2. */
+  picks: FighterId[];
+  /** Robots que puede elegir cada jugador. */
+  rosters: [FighterId[], FighterId[]];
+  /** Pintura guardada de Brick, Speedy y Titan, para el jugador 1 y el 2. */
   paints: [RobotPaints, RobotPaints];
   /** Pinturas ganadas en el torneo (las demás se ven bloqueadas). */
   unlocked: PaintId[];
@@ -26,9 +42,13 @@ export interface SelectOptions {
   cpuLabel: string | null;
   /** Rival del torneo: su robot no se puede cambiar. */
   rival?: { name: string; tagline: string; boost: boolean };
-  /** Con qué piezas pelea ese jugador si elige ese robot. */
-  build(player: number, robot: RobotId): Build;
+  /** Cuchillas elegidas y quién puede cambiarlas. */
+  blades: BladeChoice[];
+  canBlades: boolean[];
+  info(player: number, id: FighterId): FighterInfo;
 }
+
+export type SelectResult = (picks: FighterId[], paints: PaintId[], blades: BladeChoice[]) => void;
 
 export class SelectScreen {
   private readonly panel: HTMLElement;
@@ -42,7 +62,11 @@ export class SelectScreen {
     { brick: 'original', speedy: 'original', titan: 'original' },
   ];
   private unlocked: PaintId[] = ['original'];
-  private buildOf: SelectOptions['build'] = (_, robot) => stockBuild(robot);
+  private picks: FighterId[] = [];
+  private rosters: SelectOptions['rosters'] = [[], []];
+  private blades: BladeChoice[] = [null, null];
+  private canBlades = [false, false];
+  private info: SelectOptions['info'] = () => ({ name: '', tagline: '', build: stockBuild('brick'), paint: 'original' });
   private readonly onKey = (e: KeyboardEvent) => {
     if (!this.visible || e.repeat) return;
     if (!this.root.getElementById('settings')!.hidden) return;
@@ -62,6 +86,7 @@ export class SelectScreen {
       if (e.code === k.prev) this.cycle(p, -1);
       else if (e.code === k.next) this.cycle(p, 1);
       else if (e.code === k.ready) this.toggleReady(p);
+      else if (e.code === k.blades) this.toggleBlades(p);
       else if (e.code === k.paintPrev || e.code === k.paintNext) {
         e.preventDefault();
         this.cyclePaint(p, e.code === k.paintNext ? 1 : -1);
@@ -71,9 +96,8 @@ export class SelectScreen {
 
   constructor(
     private readonly root: Document,
-    private picks: RobotId[],
-    private readonly onChange: (picks: RobotId[], paints: PaintId[]) => void,
-    private readonly onDone: (picks: RobotId[], paints: PaintId[]) => void,
+    private readonly onChange: SelectResult,
+    private readonly onDone: SelectResult,
     private readonly onBack: () => void,
   ) {
     this.panel = root.getElementById('select')!;
@@ -84,7 +108,8 @@ export class SelectScreen {
       card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
       const bars = card.querySelector('.bars')!;
       bars.innerHTML = BAR_LABELS.map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
-      bars.insertAdjacentHTML('beforebegin', '<p class="blade-note" hidden>⚔ Con cuchillas laterales</p>');
+      bars.insertAdjacentHTML('beforebegin', '<p class="blade-note" hidden>★ Robot mejorado</p><button type="button" class="blades" aria-pressed="false"></button>');
+      card.querySelector('.blades')!.addEventListener('click', () => this.toggleBlades(p));
       const paints = card.querySelector('.paints')!;
       paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');
       paints.insertAdjacentHTML('afterend', '<span class="paint-name" aria-live="polite"></span>');
@@ -105,7 +130,10 @@ export class SelectScreen {
     this.picks = opts.picks.slice();
     this.paints = [{ ...opts.paints[0] }, { ...opts.paints[1] }];
     this.unlocked = opts.unlocked.slice();
-    this.buildOf = opts.build;
+    this.rosters = opts.rosters;
+    this.blades = opts.blades.slice();
+    this.canBlades = opts.canBlades.slice();
+    this.info = opts.info;
     this.cpu = opts.cpuLabel !== null;
     this.rival = this.cpu ? opts.rival : undefined;
     this.ready = [false, this.cpu];
@@ -131,33 +159,47 @@ export class SelectScreen {
     this.panel.hidden = true;
   }
 
-  private currentPaints(): PaintId[] {
-    return this.picks.map((r, p) => this.paints[p][r]);
+  private paintOf(p: number): PaintId {
+    const id = this.picks[p];
+    return isOriginal(id as RobotId) ? this.paints[p][id as RobotId] : this.info(p, id).paint;
+  }
+
+  private result(send: SelectResult): void {
+    send(this.picks.slice(), [this.paintOf(0), this.paintOf(1)], this.blades.slice());
   }
 
   private cycle(p: number, delta: number): void {
     if (this.ready[p] && !(this.cpu && p === 1)) return; // confirmado: primero hay que quitar "listo"
     if (this.rival && p === 1) return;
-    const i = ROBOT_ORDER.indexOf(this.picks[p]);
-    this.picks[p] = ROBOT_ORDER[(i + delta + ROBOT_ORDER.length) % ROBOT_ORDER.length];
+    const list = this.rosters[p];
+    const i = list.indexOf(this.picks[p]);
+    this.picks[p] = list[(Math.max(0, i) + delta + list.length) % list.length];
     this.paint();
-    this.onChange(this.picks.slice(), this.currentPaints());
+    this.result(this.onChange);
+  }
+
+  private toggleBlades(p: number): void {
+    if (!this.canBlades[p] || (this.ready[p] && !(this.cpu && p === 1))) return;
+    this.blades[p] = !withSides(this.info(p, this.picks[p]).build, this.blades[p]).laterales;
+    this.paint();
+    this.result(this.onChange);
   }
 
   private cyclePaint(p: number, delta: number): void {
-    if (this.cpu && p === 1) return;
+    if ((this.cpu && p === 1) || !isOriginal(this.picks[p] as RobotId)) return;
     const list = this.unlocked;
-    const i = list.indexOf(this.paints[p][this.picks[p]]);
+    const i = list.indexOf(this.paintOf(p));
     this.setPaint(p, list[(Math.max(0, i) + delta + list.length) % list.length]);
   }
 
   private setPaint(p: number, paint: PaintId): void {
     if (this.cpu && p === 1) return;
-    if (this.ready[p] || !this.unlocked.includes(paint)) return;
-    if (this.paints[p][this.picks[p]] === paint) return;
-    this.paints[p][this.picks[p]] = paint;
+    const robot = this.picks[p] as RobotId;
+    if (this.ready[p] || !isOriginal(robot) || !this.unlocked.includes(paint)) return;
+    if (this.paints[p][robot] === paint) return;
+    this.paints[p][robot] = paint;
     this.paint();
-    this.onChange(this.picks.slice(), this.currentPaints());
+    this.result(this.onChange);
   }
 
   private toggleReady(p: number): void {
@@ -168,28 +210,34 @@ export class SelectScreen {
   }
 
   private check(): void {
-    if (this.ready.every(Boolean)) this.onDone(this.picks.slice(), this.currentPaints());
+    if (this.ready.every(Boolean)) this.result(this.onDone);
   }
 
   private paint(): void {
     this.cards.forEach((card, p) => {
-      const def = ROBOTS[this.picks[p]];
+      const id = this.picks[p];
+      const info = this.info(p, id);
       const rival = p === 1 ? this.rival : undefined;
-      const build = this.buildOf(p, def.id);
-      const built = [build.carcasa, build.motores, build.llantas, build.cuchilla].some((s) => s !== def.id);
-      card.querySelector('.name')!.textContent = rival?.name ?? def.name;
-      card.querySelector('.tagline')!.textContent = rival?.tagline ?? (built ? 'Armado en el taller' : def.tagline);
-      const blades = !!build.laterales;
+      const build = withSides(info.build, this.blades[p]);
+      card.querySelector('.name')!.textContent = rival?.name ?? info.name;
+      card.querySelector('.tagline')!.textContent = rival?.tagline ?? info.tagline;
       const boost = !!rival?.boost;
-      const note = card.querySelector<HTMLElement>('.blade-note')!;
-      note.hidden = !blades && !boost;
-      note.textContent = boost ? '★ Robot mejorado' : '⚔ Con cuchillas laterales';
+      card.querySelector<HTMLElement>('.blade-note')!.hidden = !boost;
+      const toggle = card.querySelector<HTMLButtonElement>('.blades')!;
+      const blades = !!build.laterales;
+      toggle.innerHTML = `⚔ Cuchillas laterales: ${blades ? 'Sí' : 'No'} <kbd>${p === 0 ? 'C' : 'K'}</kbd>`;
+      toggle.setAttribute('aria-pressed', String(blades));
+      toggle.hidden = !!rival && !blades;
+      toggle.disabled = !this.canBlades[p];
+      toggle.title = this.canBlades[p] ? '' : rival ? 'Las trae tu rival' : 'Se abren al vencer a Ryu';
       const bars = barValues(build, boost);
       card.querySelectorAll<HTMLElement>('.bar b').forEach((el, i) => {
         el.style.transform = `scaleX(${bars[i].toFixed(3)})`;
       });
-      const robot = this.picks[p];
-      const chosen = this.paints[p][robot];
+      const original = isOriginal(id as RobotId);
+      card.classList.toggle('no-paint', !original);
+      const robot: RobotId = original ? (id as RobotId) : 'brick';
+      const chosen = this.paintOf(p);
       card.querySelectorAll<HTMLButtonElement>('.paints button').forEach((b) => {
         const id = b.dataset.paint as PaintId;
         const open = this.unlocked.includes(id);
@@ -202,7 +250,7 @@ export class SelectScreen {
         i.style.setProperty('--m', hex(sw.main));
         i.style.setProperty('--a', hex(sw.accent));
       });
-      card.querySelector('.paint-name')!.textContent = rival ? '' : `Pintura: ${PAINTS[chosen].name}`;
+      card.querySelector('.paint-name')!.textContent = rival || !original ? '' : `Pintura: ${PAINTS[chosen].name}`;
       const btn = card.querySelector<HTMLButtonElement>('.ready')!;
       card.classList.toggle('is-ready', this.ready[p]);
       btn.setAttribute('aria-pressed', String(this.ready[p]));

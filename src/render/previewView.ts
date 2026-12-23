@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
-import type { Build } from '../data/parts';
+import type { Build, Slot } from '../data/parts';
 import { disposeObject3D } from './dispose';
 import { buildLook, type BuiltRobot } from './models';
 import { PLAYER_COLORS } from './robotView';
@@ -28,8 +28,8 @@ export class PreviewView {
   }
 
   /** Las cuchillas laterales, si las trae, se muestran guardadas, como torres. */
-  setRobot(build: Build, paint: PaintId = 'original'): void {
-    const key = `${build.carcasa}:${JSON.stringify(build)}:${paint}`;
+  setRobot(build: Build, paint: PaintId = 'original', only?: Slot[]): void {
+    const key = `${build.carcasa}:${JSON.stringify(build)}:${paint}:${only?.join() ?? ''}`;
     if (key === this.current) return;
     const sameRobot = this.current.startsWith(`${build.carcasa}:`);
     if (this.model) {
@@ -40,7 +40,13 @@ export class PreviewView {
     this.model = buildLook(build, paint);
     this.model.root.scale.setScalar(2);
     this.model.root.position.y = 0.05;
-    if (build.laterales) this.model.addSideBlades();
+    // De un rival incompleto solo se ven las piezas ganadas.
+    const has = (slot: Slot) => !only || only.includes(slot);
+    for (const [slot, name] of [['carcasa', 'cuerpo'], ['motores', 'motores'], ['llantas', 'ruedas'], ['cuchilla', 'cuchilla-central']] as const) {
+      const part = this.model.root.getObjectByName(name);
+      if (part) part.visible = has(slot);
+    }
+    if (build.laterales && has('laterales')) this.model.addSideBlades();
     this.root.add(this.model.root);
     if (!sameRobot) this.pulse = 1; // pequeño salto al cambiar de robot (no al cambiar de pintura)
   }

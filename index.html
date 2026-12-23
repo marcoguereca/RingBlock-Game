@@ -164,10 +164,16 @@
             <strong class="name" aria-live="polite"></strong>
             <button type="button" class="next" aria-label="Robot siguiente">▶</button>
           </div>
+          <p class="ws-status" aria-live="polite"></p>
+          <form class="save-form" hidden>
+            <input type="text" maxlength="16" placeholder="Nombre de tu robot" aria-label="Nombre de la combinación" autocomplete="off" />
+            <button type="submit">Guardar</button>
+            <button type="button" class="cancel">Cancelar</button>
+          </form>
           <div class="slots" role="tablist" aria-label="Pieza que cambias"></div>
           <div class="options" role="group" aria-label="Piezas"></div>
           <p class="part-info" aria-live="polite"></p>
-          <div class="ws-actions"><span class="count"></span><button type="button" class="reset">Como venía</button></div>
+          <div class="ws-actions"><span class="count"></span><button type="button" class="save">Guardar robot <kbd>G</kbd></button><button type="button" class="reset">Como venía</button><button type="button" class="remove">Borrar</button></div>
           <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> casilla · <kbd>←</kbd> <kbd>→</kbd> pieza · <kbd>C</kbd> pintura</p>
         </section>
       </div>
@@ -181,6 +187,16 @@
             <button id="rematch-button" type="button" class="primary">Revancha <kbd>R</kbd></button>
             <button id="menu-button" type="button">Menú</button>
           </div>
+        </div>
+      </div>
+
+      <div id="prize" class="overlay" role="dialog" aria-modal="true" aria-labelledby="prize-title" hidden>
+        <div class="prize-box">
+          <div class="prize-stage"><i class="rays"></i><i class="halo"></i><img alt="" /></div>
+          <p class="prize-kicker">¡Nueva pieza!</p>
+          <h2 id="prize-title"></h2>
+          <p class="prize-sub"></p>
+          <button type="button" class="primary">Continuar <kbd>Enter</kbd></button>
         </div>
       </div>
 

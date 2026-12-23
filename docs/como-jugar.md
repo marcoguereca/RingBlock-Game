@@ -22,7 +22,7 @@ la barra del navegador.
 
 ## El taller-isla (desde la versión 1.1)
 
-Al abrir el juego estás en una islita con tu robot y 5 estaciones:
+Al abrir el juego estás en un estadio con tu robot y 5 estaciones:
 
 | Estación | Qué hace |
 |---|---|
@@ -38,15 +38,25 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 - **Reglas:** el interruptor **Arcade / Clásico** de arriba (o la tecla `M`) decide las reglas de la
   siguiente pelea (ver [reglas](reglas.md)).
 
-Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa a la isla.
+Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al estadio.
+
+En 1 y 2 jugadores puedes elegir a Brick, Speedy, Titan, cualquier rival que ya venciste o tus robots
+guardados. El botón **Cuchillas laterales** (`C` para tu tarjeta, `K` para la otra) las pone o las
+quita. Contra la computadora, las tuyas se abren al vencer a Ryu.
 
 ## Taller y piezas
 
 Elige el robot (`A` `D`), la casilla que quieres cambiar (`W` `S`) y la pieza (`←` `→`, o tócala):
 **carcasa** (peso), **motores** (velocidad), **llantas** (agarre), **cuchilla central** (empuje y
 carga) y **cuchillas laterales** (opcionales). `C` cambia la pintura, que solo se nota en las piezas
-de Brick, Speedy y Titan. **Como venía** regresa el robot a sus piezas. Con `Esc` vuelves a la isla y
+de Brick, Speedy y Titan. **Como venía** regresa el robot a sus piezas. Con `Esc` vuelves al estadio y
 sales con el robot que dejaste a la vista.
+
+Al cambiar de robot también salen los rivales que ya venciste, solo con las piezas que tienes. Con
+todas sus piezas, ese rival es tuyo: lo armas y lo usas en cualquier pelea, también en el torneo.
+
+**Guardar robot** (`G`) guarda la combinación con un nombre (hasta 12). Aparece junto a los demás
+robots, en el taller y al elegir pelea; con **Borrar** se quita.
 
 Las piezas se ganan en el torneo: cada vez que vences a un rival te suelta una. Las que todavía no
 tienes se ven con candado y dicen quién las suelta.

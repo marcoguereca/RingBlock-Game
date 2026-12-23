@@ -1,8 +1,10 @@
 import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { isOriginal, PART_NAMES, PART_SOURCES, SIDE_SOURCES, SLOT_NAMES, SLOTS, type PartSource, type Slot } from '../data/parts';
-import { ROBOT_ORDER, ROBOTS, type RobotId } from '../data/robots';
+import { DROPS, isOriginal, PART_NAMES, PART_SOURCES, SIDE_SOURCES, SLOT_NAMES, SLOTS, type PartSource, type RivalId, type Slot } from '../data/parts';
+import { ROBOTS, type RobotId } from '../data/robots';
 import { RIVALS } from '../data/tournament';
-import { owns, partCount, unlockedPaints, type Progress } from '../save/progress';
+import type { PartThumbs } from '../render/partThumbs';
+import { owns, partCount, unlockedPaints, type FighterId, type Progress } from '../save/progress';
+import { fighterBuild, fighterName, fighterPaint, isUsable, ownedSlots, roster } from '../save/roster';
 import { describePart } from './partText';
 import { BAR_LABELS, barValues } from './robotBars';
 
@@ -11,10 +13,13 @@ import { BAR_LABELS, barValues } from './robotBars';
 
 export interface WorkshopHandlers {
   /** Cambió el robot que se está viendo. */
-  robot(id: RobotId): void;
-  equip(id: RobotId, slot: Slot, source: PartSource | null): Progress;
-  paint(id: RobotId, paint: PaintId): Progress;
-  reset(id: RobotId): Progress;
+  robot(id: FighterId): void;
+  equip(id: FighterId, slot: Slot, source: PartSource | null): Progress;
+  paint(id: FighterId, paint: PaintId): Progress;
+  reset(id: FighterId): Progress;
+  save(id: FighterId, name: string): { progress: Progress; id: FighterId | null };
+  remove(id: FighterId): Progress;
+  thumb: PartThumbs;
   back(): void;
   /** true mientras la configuración está encima. */
   blocked(): boolean;
@@ -26,7 +31,7 @@ const sourceName = (s: PartSource) => (isOriginal(s) ? ROBOTS[s].name : RIVALS.f
 export class WorkshopScreen {
   private readonly panel: HTMLElement;
   private progress!: Progress;
-  private robot: RobotId = 'brick';
+  private robot: FighterId = 'brick';
   private slot: Slot = 'carcasa';
   /** Aviso sobre una pieza que todavía no se gana. */
   private note = '';
@@ -43,6 +48,7 @@ export class WorkshopScreen {
     else if (e.code === 'ArrowLeft') this.cyclePart(-1);
     else if (e.code === 'ArrowRight') this.cyclePart(1);
     else if (e.code === 'KeyC') this.cyclePaint();
+    else if (e.code === 'KeyG') this.openSave();
     else return;
     e.preventDefault();
   };
@@ -55,8 +61,44 @@ export class WorkshopScreen {
     this.el('.prev').addEventListener('click', () => this.cycleRobot(-1));
     this.el('.next').addEventListener('click', () => this.cycleRobot(1));
     this.el('.reset').addEventListener('click', () => this.apply(this.on.reset(this.robot)));
+    this.el('.remove').addEventListener('click', () => {
+      const button = this.el('.remove');
+      if (button.textContent === 'Borrar') {
+        button.textContent = '¿Seguro? Borrar';
+        return;
+      }
+      const progress = this.on.remove(this.robot);
+      this.robot = 'brick';
+      this.apply(progress);
+      this.on.robot(this.robot);
+    });
+    this.el('.save').addEventListener('click', () => this.openSave());
+    const form = this.el('.save-form') as HTMLFormElement;
+    const input = form.querySelector('input')!;
+    // Escribiendo el nombre, las letras no mueven robots ni cambian piezas.
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') form.hidden = true;
+    });
+    form.querySelector('.cancel')!.addEventListener('click', () => (form.hidden = true));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const saved = this.on.save(this.robot, input.value);
+      if (!saved.id) {
+        this.note = input.value.trim() ? 'Ya tienes 12 robots guardados: borra alguno primero.' : 'Escribe un nombre.';
+        this.progress = saved.progress;
+        this.render();
+        return;
+      }
+      form.hidden = true;
+      this.robot = saved.id;
+      this.apply(saved.progress);
+      this.note = `Guardado: ya puedes elegir «${fighterName(saved.progress, saved.id)}» en cualquier pelea.`;
+      this.render();
+      this.on.robot(this.robot);
+    });
     root.getElementById('garage-back')!.addEventListener('click', () => this.on.back());
-    this.el('.slots').innerHTML = SLOTS.map((s) => `<button type="button" role="tab" data-slot="${s}"><b>${SLOT_NAMES[s].replace('Cuchillas laterales', 'Laterales').replace('Cuchilla central', 'Cuchilla')}</b><small></small></button>`).join('');
+    this.el('.slots').innerHTML = SLOTS.map((s) => `<button type="button" role="tab" data-slot="${s}"><span class="pic"></span><b>${SLOT_NAMES[s].replace('Cuchillas laterales', 'Laterales').replace('Cuchilla central', 'Cuchilla')}</b><small></small></button>`).join('');
     this.el('.slots').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-slot]');
       if (btn) this.setSlot(btn.dataset.slot as Slot);
@@ -75,10 +117,11 @@ export class WorkshopScreen {
     window.addEventListener('keydown', this.onKey);
   }
 
-  show(robot: RobotId, progress: Progress): void {
+  show(robot: FighterId, progress: Progress): void {
     this.robot = robot;
     this.progress = progress;
     this.note = '';
+    this.el('.save-form').hidden = true;
     this.panel.hidden = false;
     this.render();
   }
@@ -97,9 +140,20 @@ export class WorkshopScreen {
     this.render();
   }
 
+  private openSave(): void {
+    if (!isUsable(this.progress, this.robot)) return;
+    this.el('.save-form').hidden = false;
+    const input = this.el('.save-form input') as HTMLInputElement;
+    input.value = this.robot.startsWith('c:') ? fighterName(this.progress, this.robot) : '';
+    // Después de la tecla G: si no, la letra se escribiría en el nombre.
+    setTimeout(() => input.focus(), 0);
+  }
+
   private cycleRobot(delta: number): void {
-    this.robot = ROBOT_ORDER[(ROBOT_ORDER.indexOf(this.robot) + delta + ROBOT_ORDER.length) % ROBOT_ORDER.length];
+    const list = roster(this.progress, 'workshop');
+    this.robot = list[(list.indexOf(this.robot) + delta + list.length) % list.length];
     this.note = '';
+    this.el('.save-form').hidden = true;
     this.render();
     this.on.robot(this.robot);
   }
@@ -121,14 +175,16 @@ export class WorkshopScreen {
   }
 
   private cyclePart(delta: number): void {
+    if (!isUsable(this.progress, this.robot)) return;
     const list = this.options().filter((s) => s === null || owns(this.progress, s, this.slot));
-    const i = list.indexOf(this.progress.builds[this.robot][this.slot]);
+    const i = list.indexOf(fighterBuild(this.progress, this.robot)[this.slot]);
     this.choose(list[(i + delta + list.length) % list.length]);
   }
 
   private cyclePaint(): void {
+    if (!this.paintable()) return;
     const list = unlockedPaints(this.progress);
-    const i = list.indexOf(this.progress.paints[this.robot]);
+    const i = list.indexOf(fighterPaint(this.progress, this.robot));
     this.apply(this.on.paint(this.robot, list[(i + 1) % list.length]));
   }
 
@@ -143,40 +199,70 @@ export class WorkshopScreen {
     this.apply(this.on.equip(this.robot, this.slot, source));
   }
 
+  /** La pintura solo existe en Brick, Speedy, Titan y tus combinaciones. */
+  private paintable(): boolean {
+    return this.robot.startsWith('c:') || isOriginal(this.robot as RobotId);
+  }
+
   private render(): void {
     const { robot, slot, progress } = this;
-    const build = progress.builds[robot];
+    const build = fighterBuild(progress, robot);
+    const usable = isUsable(progress, robot);
+    const owned = ownedSlots(progress, robot);
     const name = (s: PartSource | null, sl: Slot) => (s === null ? 'Sin poner' : PART_NAMES[s][sl]!);
-    this.el('.name').textContent = ROBOTS[robot].name;
+    const img = (s: PartSource | null, sl: Slot) => (s === null ? '<i class="none">✕</i>' : `<img src="${this.on.thumb(s, sl)}" alt="" />`);
+    this.el('.name').textContent = fighterName(progress, robot);
+
+    const rival = RIVALS.find((r) => r.id === robot);
+    let status = '';
+    if (robot.startsWith('c:')) status = 'Tu combinación';
+    else if (rival && usable) status = `★ ${rival.name} completo`;
+    else if (rival) {
+      const total = DROPS[rival.id].length;
+      const left = total - progress.wins[rival.id as RivalId];
+      status = `Tienes ${total - left} de ${total} piezas. Gánale ${left === 1 ? '1 vez' : `${left} veces`} más para armarlo y usarlo.`;
+    }
+    this.el('.ws-status').textContent = status;
 
     this.panel.querySelectorAll<HTMLButtonElement>('.slots button').forEach((b) => {
       const s = b.dataset.slot as Slot;
-      b.setAttribute('aria-selected', String(s === slot));
-      b.querySelector('small')!.textContent = name(build[s], s);
+      const has = owned.includes(s);
+      b.setAttribute('aria-selected', String(usable && s === slot));
+      b.disabled = !usable;
+      // Laterales: un rival que no las trae no las "debe".
+      const missing = !has && !(s === 'laterales' && rival && !DROPS[rival.id].includes(s));
+      b.querySelector('.pic')!.innerHTML = has ? img(build[s], s) : '<i class="none">?</i>';
+      b.querySelector('small')!.textContent = has ? name(build[s], s) : missing ? 'Falta' : 'No tiene';
     });
 
-    this.el('.options').innerHTML = this.options()
-      .map((s) => {
-        const open = s === null || owns(progress, s, slot);
-        const owner = s === null ? '' : isOriginal(s) ? (open ? 'propia' : '🔒 Ryu') : `${open ? '' : '🔒 '}${sourceName(s)}`;
-        return `<button type="button" data-source="${s ?? ''}" aria-pressed="${s === build[slot]}"${open ? '' : ' aria-disabled="true" class="locked"'}><b>${name(s, slot)}</b><small>${owner}</small></button>`;
-      })
-      .join('');
+    this.el('.options').hidden = !usable;
+    this.el('.options').innerHTML = !usable
+      ? ''
+      : this.options()
+          .map((s) => {
+            const open = s === null || owns(progress, s, slot);
+            const owner = s === null ? '' : isOriginal(s) ? (open ? 'propia' : '🔒 Ryu') : `${open ? '' : '🔒 '}${sourceName(s)}`;
+            return `<button type="button" data-source="${s ?? ''}" aria-pressed="${s === build[slot]}"${open ? '' : ' aria-disabled="true" class="locked"'}>${img(s, slot)}<b>${name(s, slot)}</b><small>${owner}</small></button>`;
+          })
+          .join('');
 
     const equipped = build[slot];
     this.el('.part-info').textContent =
-      this.note || (equipped === null ? 'Sin cuchillas laterales: cargas más rápido y embistes una casilla de ancho.' : `${name(equipped, slot)}: ${describePart(equipped, slot)}.`);
+      this.note || (!usable ? '' : equipped === null ? 'Sin cuchillas laterales: cargas más rápido y embistes una casilla de ancho.' : `${name(equipped, slot)}: ${describePart(equipped, slot)}.`);
 
     barValues(build).forEach((v, i) => {
       this.panel.querySelectorAll<HTMLElement>('.bar b')[i].style.transform = `scaleX(${v.toFixed(3)})`;
     });
+    this.el('.stats-card').hidden = !usable; // de un rival incompleto no hay números que mostrar
 
+    const paintable = this.paintable();
     const unlocked = unlockedPaints(progress);
-    const chosen = progress.paints[robot];
+    const chosen = fighterPaint(progress, robot);
+    this.el('.paints').hidden = !paintable;
     this.panel.querySelectorAll<HTMLButtonElement>('.paints button').forEach((b) => {
       const id = b.dataset.paint as PaintId;
       const open = unlocked.includes(id);
-      const sw = paintSwatch(robot, id);
+      const sw = paintSwatch(isOriginal(robot as RobotId) ? (robot as RobotId) : 'brick', id);
       b.disabled = !open;
       b.title = open ? PAINTS[id].name : 'Gánala en el torneo';
       b.setAttribute('aria-label', b.title);
@@ -185,10 +271,14 @@ export class WorkshopScreen {
       i.style.setProperty('--m', hex(sw.main));
       i.style.setProperty('--a', hex(sw.accent));
     });
-    this.el('.paint-name').textContent = `Pintura: ${PAINTS[chosen].name} · solo en piezas de Brick, Speedy y Titan`;
+    this.el('.paint-name').textContent = paintable ? `Pintura: ${PAINTS[chosen].name} · solo en piezas de Brick, Speedy y Titan` : 'Los robots de rivales no se pintan';
 
     const count = partCount(progress);
     this.el('.count').textContent = `Piezas ganadas: ${count.owned} de ${count.total}`;
+    this.el('.save').hidden = !usable;
+    this.el('.reset').hidden = !usable || robot.startsWith('c:');
+    this.el('.remove').hidden = !robot.startsWith('c:');
+    this.el('.remove').textContent = 'Borrar';
   }
 
   dispose(): void {

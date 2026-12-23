@@ -12,7 +12,12 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **Agarre:** las llantas ahora importan. Con agarre alto no resbalas, el viento no te mueve y cuesta
   empujarte; con agarre bajo, al revés.
 - **Taller:** la estación Garaje ahora es un cuarto con mesa de trabajo y herramientas, donde armas y
-  pintas cada robot.
+  pintas cada robot. Cada pieza se ve en una imagen, los rivales salen con las piezas que ya tienes (y
+  completos se pueden usar) y puedes guardar combinaciones con nombre.
+- **Peleas rápidas:** en 1 y 2 jugadores aparecen todos los rivales vencidos, y en la pantalla de
+  elegir robot se ponen o quitan las cuchillas laterales.
+- **Premio:** al ganar una pieza sale una animación antes de la revancha.
+- **Menú de inicio:** la islita ahora es un estadio con gradas, público y un ring al centro.
 - **Cambio:** las cuchillas laterales de Brick, Speedy y Titan ya no están libres; se abren al vencer
   a Ryu. Los guardados de la 1.2 reciben una pieza por cada rival ya vencido.
 - **Dificultad:** se reajustó cómo juegan Tanuki, Saru, Ryu, Axolotl, Coyote y Quetzal, porque ahora

@@ -136,6 +136,13 @@ export function stockBuild(id: PartSource, blades = false): Build {
   return { carcasa: id, motores: id, llantas: id, cuchilla: id, laterales: blades && CATALOG[id].side !== undefined ? id : null };
 }
 
+/** Pone o quita las laterales (null = dejar como está). Sin propias, usa las de Brick. */
+export function withSides(b: Build, on: boolean | null): Build {
+  if (on === null) return b;
+  if (!on) return { ...b, laterales: null };
+  return { ...b, laterales: b.laterales ?? (CATALOG[b.carcasa].side !== undefined ? b.carcasa : 'brick') };
+}
+
 /** Las piezas de un robot armado, listas para las reglas. */
 export function buildParts(b: Build): RobotParts {
   const parts: RobotParts = {

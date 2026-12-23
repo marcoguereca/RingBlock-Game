@@ -76,7 +76,8 @@ Algunas llantas además no resbalan, o dejan que el viento te mueva el doble.
 ## Cuchillas laterales (opcionales, desde la versión 1.1)
 
 Se ponen o quitan en el taller, robot por robot (las de Brick, Speedy y Titan se abren al vencer a
-Ryu). En Arcade y en Clásico:
+Ryu), o al elegir robot en una pelea; en 2 jugadores las dos tarjetas las tienen libres. En Arcade y
+en Clásico:
 
 - **Bajan** al empezar a cargar y **suben** al terminar la embestida (o si sueltas antes de tiempo,
   o si te empujan).

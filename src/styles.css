@@ -579,3 +579,59 @@ body[data-screen="intro"] #controls-button { display: none; }
   #intro-title span { margin-top: 6px; font-size: 12px; }
   #intro-actions #intro-play { font-size: 19px; padding: 9px 30px; }
 }
+/* Elegir robot: botón de cuchillas; los robots de rivales no se pintan. */
+.pick .blades { width: 100%; margin: 0 0 6px; padding: 4px; font-size: 12px; }
+.pick .blades[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.pick .blades:disabled { opacity: 0.55; cursor: default; }
+.pick.no-paint .paints, .pick.no-paint .paint-name { display: none; }
+/* Taller: fotos de las piezas y robots guardados. */
+.ws-status { margin: 4px 0 0; min-height: 0; text-align: center; font-size: 12px; font-weight: 700; }
+.ws-status:empty { display: none; }
+.pick .slots button .pic { display: block; height: 30px; }
+.slots img, .slots .none { display: block; height: 30px; width: 30px; margin: 0 auto; object-fit: contain; }
+.options { max-height: 30dvh; overflow-y: auto; pointer-events: auto; padding: 2px; }
+.options[hidden] { display: none; }
+.options img, .options .none { display: block; width: 100%; height: 46px; object-fit: contain; border-radius: 6px; background: #eef2f7; }
+.none { font-style: normal; font-weight: 800; line-height: 30px; text-align: center; opacity: 0.5; }
+.options .none { line-height: 46px; }
+.options button.locked img { filter: grayscale(1) brightness(0.55); opacity: 0.45; }
+.slots button:disabled { opacity: 0.75; cursor: default; }
+.pick.stats-card[hidden] { display: none; }
+.stats-card .paints[hidden] { display: none; }
+.ws-actions { flex-wrap: wrap; gap: 4px; }
+.ws-actions button[hidden] { display: none; }
+.save-form { display: flex; gap: 4px; margin: 6px 0 0; pointer-events: auto; }
+.save-form[hidden] { display: none; }
+.save-form input { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 2px solid var(--ink); border-radius: 8px; }
+.pick .save-form button, .pick .ws-actions button { font-size: 12px; padding: 4px 8px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick .slots button .pic { display: none; }
+  .options { max-height: 34dvh; }
+  .options img, .options .none { height: 34px; line-height: 34px; }
+}
+/* Premio: la pieza sale con un brillo que gira detrás. */
+#prize { z-index: 12; background: rgba(12, 16, 30, 0.78); }
+body.prize-open #match-over { visibility: hidden; }
+.prize-box { display: grid; justify-items: center; gap: 4px; text-align: center; color: #fff; max-width: min(420px, 92vw); }
+.prize-stage { position: relative; width: min(250px, 46dvh); aspect-ratio: 1; }
+.prize-stage i { position: absolute; border-radius: 50%; }
+.prize-stage .rays {
+  inset: -22%; background: repeating-conic-gradient(rgba(255, 210, 63, 0.75) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: prize-turn 9s linear infinite, prize-pop 0.9s ease-out both;
+}
+.prize-stage .halo { inset: 8%; background: radial-gradient(circle, rgba(255, 248, 210, 0.95), rgba(255, 210, 63, 0.35) 55%, transparent 72%); animation: prize-pop 0.6s ease-out both, prize-glow 1.6s 0.6s ease-in-out infinite; }
+.prize-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: prize-out 1s cubic-bezier(0.2, 1.4, 0.4, 1) both, prize-float 2.4s 1s ease-in-out infinite; }
+.prize-kicker { margin: 0; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #ffd23f; }
+.prize-box h2 { margin: 0; font-size: clamp(20px, 6vmin, 30px); }
+.prize-sub { margin: 0 0 8px; font-weight: 700; }
+.prize-kicker, .prize-box h2, .prize-sub, .prize-box button { animation: prize-text 0.4s 0.8s ease-out both; }
+#prize.still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #prize * { animation: none !important; } }
+@keyframes prize-turn { to { rotate: 360deg; } }
+@keyframes prize-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes prize-glow { 50% { scale: 1.12; } }
+@keyframes prize-out { 0% { transform: translateY(45%) scale(0.1) rotate(-200deg); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(0) scale(1) rotate(0); } }
+@keyframes prize-float { 50% { translate: 0 -6px; } }
+@keyframes prize-text { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+.prize-box button { padding: 10px 26px; border-radius: 12px; border: 2px solid var(--ink); background: #ffd23f; color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
