@@ -593,3 +593,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   topes), con placa gris y muesca roja; engranes en un hueco del frente; placa atornillada a los
   costados; y **llantas grandes como las otras dos**, en los huecos de atrás (en su CAD faltaban por
   olvido). 163 pruebas (24 de los modelos).
+- **Etapa 14: versión 1.1 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.1` a `main` con un commit de unión (sin pull request: `gh` no está instalado) y se marcó `v1.1.0`. Revisado antes con la compilación final: abre sin errores, peleas completas en varios lugares y vista de celular acostado. Sin probar: un teléfono real y `npm run test:e2e`. Falta la Release en GitHub (la crea Marco).

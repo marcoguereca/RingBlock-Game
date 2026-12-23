@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [Sin publicar] — versión 1.1 (en la rama `version-1.1`)
+## [1.1.0] — 2026-12-23
 
 - **Taller-isla** (etapa 8): el menú de inicio ahora es una islita de bloques con tu robot y 5
   estaciones (Torneo, 1 jugador, 2 jugadores, Garaje y Configuración). Se llega con las flechas o
@@ -40,7 +40,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
   cargar.
 - **Cajas del mercado:** si te caen, sales volando a una esquina y quedan como bloques que estorban
   unos segundos.
-- Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
+- El panel de admin ya no aparece en la página publicada.
 
 ## [1.0.0] — 2026-12-23
 
