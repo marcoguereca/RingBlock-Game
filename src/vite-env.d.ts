@@ -36,6 +36,8 @@ interface ThreeGameTestHooks {
   /** null = 2 jugadores; "facil" | "normal" | "dificil" = contra la computadora (próxima partida). */
   setOpponent(level: string | null): unknown;
   setProgress(beaten: number): unknown;
+  /** Todas las piezas de rival ganadas (o solo las de la escalera). */
+  setAllParts(all: boolean): unknown;
   startRival(index: number): unknown;
   /** Lugar de la pelea en 1 y 2 jugadores ('mar' | 'bambu' | 'volcan'); null = el normal. */
   setEnvironment(id: string | null): { environment: string };

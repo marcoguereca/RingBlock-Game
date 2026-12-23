@@ -29,7 +29,7 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 | **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
 | **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
 | **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
-| **Garaje** | Pintura de cada robot y ponerle o quitarle las cuchillas laterales |
+| **Taller** | Armar cada robot con las piezas que ganes y pintarlo |
 | **Configuración** | Volumen, calidad y más |
 
 - **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
@@ -38,23 +38,28 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 - **Reglas:** el interruptor **Arcade / Clásico** de arriba (o la tecla `M`) decide las reglas de la
   siguiente pelea (ver [reglas](reglas.md)).
 
-Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al taller.
+Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa a la isla.
 
-## Garaje
+## Taller y piezas
 
-Elige el robot con `A` `D` (o las flechas), su pintura con `W` `S` y ponle o quítale las
-**cuchillas laterales** con `C` (o tocando el botón). Con `Esc` o `Enter` regresas al taller y sales
-con el robot que dejaste a la vista. Todo se guarda en el navegador.
+Elige el robot (`A` `D`), la casilla que quieres cambiar (`W` `S`) y la pieza (`←` `→`, o tócala):
+**carcasa** (peso), **motores** (velocidad), **llantas** (agarre), **cuchilla central** (empuje y
+carga) y **cuchillas laterales** (opcionales). `C` cambia la pintura, que solo se nota en las piezas
+de Brick, Speedy y Titan. **Como venía** regresa el robot a sus piezas. Con `Esc` vuelves a la isla y
+sales con el robot que dejaste a la vista.
+
+Las piezas se ganan en el torneo: cada vez que vences a un rival te suelta una. Las que todavía no
+tienes se ven con candado y dicen quién las suelta.
 
 Las cuchillas **bajan solas al cargar**: tu embestida pega en **3 casillas de ancho** y rodar contra
 una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchilla queda **fuera del
 ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
-ese lado está en la orilla. También las traen Ryu, Colibrí, Quetzal y la computadora en **Difícil**. Axolotl, Coyote y Jaguar no
+ese lado está en la orilla. Las de Brick, Speedy y Titan se abren al vencer a Ryu. También las traen Ryu, Colibrí, Quetzal y la computadora en **Difícil**. Axolotl, Coyote y Jaguar no
 las usan, pero traen un **robot mejorado** (la tarjeta dice «★ Robot mejorado»).
 
 ## Música y sonido
 
-La música se fabrica con código dentro del juego: una pieza tranquila en el taller y los menús, y
+La música se fabrica con código dentro del juego: una pieza tranquila en los menús, y
 música de pelea rápida en Japón (shamisen y tambores) y en México (trompeta y marimba), que se apura
 cuando el ring está por encogerse. Empieza con tu primera tecla o toque (así lo piden
 los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga).
@@ -70,7 +75,7 @@ Cada rival está en su lugar del mapa. Los vencidos llevan ✓ y banderín, el q
 demás están escondidos en la niebla. Con `←` `→` (o tocando su parada) eliges rival y con
 **¡Pelear!** (o `Enter`) peleas. Con las pestañas de arriba (o `↑` `↓`) cambias de país. Solo peleas
 contra el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas
-**su pintura**. El avance se guarda en el navegador (en cada dirección por separado).
+**su pintura** y una **pieza**. Si lo repites, te da otra pieza y juega mejor. El avance se guarda en el navegador (en cada dirección por separado).
 
 Cada rival pelea en **su lugar**: Koi en el mar con torii, Tanuki en el bosque de bambú, Kitsune en
 la azotea de la torre roja, Saru en el monte nevado y Ryu en el volcán. En **Arcade** los lugares

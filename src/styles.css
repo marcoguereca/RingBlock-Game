@@ -280,30 +280,52 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .pick button:focus-visible, .select-head button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
 @media (max-width: 640px) { .select-hint { display: none; } .pick { width: 48vw; padding: 10px; } .chooser .name { font-size: 22px; } }
 
-/* Garaje: el robot gira a la izquierda del ring y la tarjeta va a la derecha. */
+/* Taller: tu robot en la mesa a la izquierda; sus piezas a la derecha y sus características abajo. */
 #garage { position: absolute; inset: 0; pointer-events: none; }
 #garage[hidden] { display: none; }
 #garage button { pointer-events: auto; }
 .pick.garage-card {
   position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
-  width: min(360px, 46vw); max-height: calc(100dvh - 100px); overflow-y: auto;
+  width: min(440px, 46vw); max-height: calc(100dvh - 90px); overflow-y: auto;
 }
-.pick.garage-card .paint-name { text-align: center; margin-bottom: 8px; }
-.pick .blade-toggle { width: 100%; font-size: 15px; padding: 8px; }
-.pick .blade-toggle[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.pick .blade-toggle[aria-pressed="true"] kbd { background: #fff; color: var(--ink); }
-.blade-help { margin: 8px 0 0; font-size: 12px; line-height: 1.35; }
+.pick.stats-card { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: min(320px, 40vw); }
+.stats-card .bars { margin-bottom: 8px; }
+.stats-card .paints { flex-wrap: wrap; }
+.stats-card .paint-name { display: block; text-align: center; font-size: 11px; }
+.slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 8px 0; }
+.options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pick .slots button, .pick .options button { display: grid; gap: 1px; padding: 4px 2px; min-width: 0; font-size: 11px; line-height: 1.15; }
+.slots b, .slots small, .options b, .options small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slots small, .options small { font-size: 10px; font-weight: 600; opacity: 0.75; }
+.pick .slots button[aria-selected="true"], .pick .options button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.pick .options button.locked { background: #e3e8ef; color: #5d6474; box-shadow: none; border-style: dashed; }
+.part-info { margin: 8px 0; min-height: 2.6em; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.ws-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; }
 .blade-note { margin: -4px 0 6px; font-size: 12px; font-weight: 900; color: #a5281c; }
 .blade-note[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
-  .pick.garage-card { bottom: 8px; top: 62px; max-height: none; padding: 8px 12px; width: min(380px, 48vw); }
-  .garage-card .tagline, .garage-card .keys-hint { display: none; }
-  .garage-card .bars { gap: 2px; margin-bottom: 4px; }
-  .garage-card .paints { flex-wrap: wrap; }
-  .garage-card .blade-help { margin-top: 4px; }
   .blade-note { margin: -2px 0 2px; }
   .pick .tagline { min-height: 0; margin: 2px 0 4px; }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick.garage-card { bottom: 8px; top: 64px; max-height: none; padding: 6px 10px; width: min(420px, 54vw); }
+  .garage-card .keys-hint { display: none; }
+  .garage-card .chooser .name { font-size: 20px; }
+  .garage-card .slots { margin: 4px 0; }
+  .pick.garage-card .options button { padding: 2px; }
+  .garage-card .part-info { margin: 4px 0; }
+  .pick.stats-card { top: 8px; bottom: auto; padding: 4px 10px; width: min(270px, 34vw); }
+  .pick.stats-card .paints button { width: 20px; height: 20px; min-width: 0; padding: 0; }
+  .stats-card .bar { font-size: 11px; }
+  .stats-card .bars { gap: 1px; margin-bottom: 4px; }
+  .stats-card .paint-name { display: none; }
+}
+@media (orientation: portrait) {
+  .pick.garage-card { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52dvh; }
+  .pick.stats-card { top: 58px; bottom: auto; width: min(240px, 60vw); padding: 6px 10px; }
+  .stats-card .paint-name { display: none; }
+}
+
 
 /* Menú en dos pasos: modo (inicio) y rival */
 .menu-step[hidden] { display: none; }

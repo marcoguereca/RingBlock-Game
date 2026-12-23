@@ -1,7 +1,8 @@
 # RingBlock 1.3 — robots nuevos, piezas y taller
 
-**Estado:** propuesta pendiente del visto bueno de Marco. Construidos solo los **modelos** de diez
-robots (Japón y México), para verlos en `galeria.html?nuevos`; las reglas, los premios y el taller no.
+**Estado:** construido en la rama `version-1.3`, sin publicar. Incluye Japón y México.
+La dificultad se ajustó con partidas simuladas contra la computadora Normal (ver ARQUITECTURA.md §9);
+Coyote quedó algo más difícil que en la 1.2 y falta probarlo a mano.
 
 ## Para qué
 
@@ -75,9 +76,23 @@ Las piezas de Brick, Speedy y Titan quedan como están hoy, con agarre medio.
   vencer a Ryu la primera vez.
 - **Avance guardado de antes:** cada rival ya vencido cuenta como una victoria, así que se entrega su
   primera pieza.
-- **México:** ya tiene modelos; sus piezas y premios se definen después.
+- **México** funciona igual (ver «Piezas de México»). Axolotl, Coyote y Jaguar conservan el «robot mejorado».
 
-## El taller (la estación Garaje)
+## Piezas de México
+
+| Rival | Carcasa (peso) | Motores (velocidad / fuerza) | Llantas | Cuchilla (empuje / carga / alcance) | Laterales |
+|---|---|---|---|---|---|
+| Axolotl | Laguna 1.25 | Branquia 1.1 / 1.0, carga ×0.9 | Chinampa: no resbalan, viento ×1.5 | Sonrisa 1.1 / 10–28 / 4 | |
+| Colibrí | Tornasol 0.65 | Zumbido 1.8 / 0.75 | Flor: −1 paso, viento ×2 | Pico 0.8 / 5–16 / 5 | Plumas, carga ×1.2 |
+| Coyote | Aullido 0.85 | Sigilo 1.35 / 0.95 | Escudo: agarre alto, carga ×1.15 | Greca 1.05 / 8–22 / 4 | |
+| Quetzal | Penacho 1.05 | Viento 1.45 / 1.05, carga ×1.15 | Jade: carga ×0.85, viento ×2 | Obsidiana 1.3 / 10–30 / 4 | Plumaje, carga ×1.2 |
+| Jaguar | Guerrero 1.5 | Selva 1.25 / 1.1, carga ×1.1 | Sol: agarre alto, carga ×1.1 | Zarpas 1.45 / 14–34 / 4 | |
+
+Orden en que sueltan: Axolotl carcasa, llantas, cuchilla, motores · Colibrí motores, cuchilla,
+carcasa, llantas, laterales · Coyote llantas, carcasa, motores, cuchilla · Quetzal laterales, motores,
+llantas, cuchilla, carcasa · Jaguar cuchilla, motores, llantas, carcasa.
+
+## El taller (la estación Garaje, que pasa a llamarse Taller)
 
 Un cuarto visto por dentro: paredes, mesa de trabajo donde gira el robot, tablero de herramientas,
 repisas con las piezas ganadas y una lámpara. Se quita el ring en el mar.

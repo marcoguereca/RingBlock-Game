@@ -4,8 +4,8 @@ import { isTile } from '../rules/arena';
 import { bladeCells, bladesDown } from '../rules/match';
 import type { Dir, MatchState, RobotState } from '../rules/types';
 import { toWorld, WATER_Y } from './arenaView';
-import type { RobotId } from '../data/robots';
-import { buildRobotModel, type BuiltRobot, type SideBlades } from './models';
+import { stockBuild, type Build } from '../data/parts';
+import { buildLook, type BuiltRobot, type SideBlades } from './models';
 
 // Dibuja un robot a partir del estado de las reglas. Solo lee; nunca decide nada.
 
@@ -33,9 +33,9 @@ export class RobotView {
   private lastX = 0;
   private lastZ = 0;
 
-  constructor(readonly id: number, robot: RobotId = 'speedy', tag = `J${id + 1}`, paint: PaintId = 'original') {
+  constructor(readonly id: number, build: Build = stockBuild('speedy'), tag = `J${id + 1}`, paint: PaintId = 'original') {
     const color = PLAYER_COLORS[id % PLAYER_COLORS.length];
-    this.model = buildRobotModel(robot, undefined, paint);
+    this.model = buildLook(build, paint);
     this.tilt.add(this.model.root);
     this.root.add(this.tilt);
 

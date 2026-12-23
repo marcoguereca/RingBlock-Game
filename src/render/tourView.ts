@@ -5,7 +5,8 @@ import type { Progress } from '../save/progress';
 import { disposeObject3D } from './dispose';
 import { buildLand } from './islandView';
 import { makeTag } from './label';
-import { buildRobotModel } from './models';
+import { stockBuild } from '../data/parts';
+import { buildLook } from './models';
 import { WATER_Y } from './arenaView';
 
 // Torneo como mapa del país hecho de bloques (una fase por país). Cada rival tiene su parada en el
@@ -293,7 +294,7 @@ export class TourView {
         root.add(fog);
         tag = makeTag('???', 0xd8d2c4, '#5d6474', 0.62);
       } else {
-        robot = buildRobotModel(r.robot, undefined, r.paint).root;
+        robot = buildLook(stockBuild(r.id)).root;
         robot.position.y = 0.11;
         robot.scale.setScalar(1.15);
         root.add(robot);

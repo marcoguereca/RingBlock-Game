@@ -1,5 +1,5 @@
 import { PAINTS, paintSwatch } from '../data/paints';
-import { ROBOTS } from '../data/robots';
+import { DROPS, PART_NAMES, SLOT_NAMES } from '../data/parts';
 import { ENVIRONMENTS } from '../data/environments';
 import { PHASES, phaseOf, phaseRivals, RIVALS, type Phase } from '../data/tournament';
 import { isChampion, isPhaseOpen, phaseBeaten, type Progress } from '../save/progress';
@@ -133,12 +133,20 @@ export class TournamentScreen {
     $('tour-num').textContent = `${this.phase.name} · Rival ${n} de ${this.phase.planned}${state === 'beaten' ? ' · ✓ Vencido' : state === 'current' ? ' · Te toca' : ''}`;
     $('tour-name').textContent = known ? r.name : '???';
     $('tour-desc').textContent = known
-      ? `${ROBOTS[r.robot].name} · ${place} · ${r.blurb}`
+      ? `${place} · ${r.blurb}`
       : `Escondido en la niebla · ${place} · Vence al rival anterior.`;
-    const sw = paintSwatch(r.robot, r.paint);
-    $('tour-prize').innerHTML = known
-      ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${state === 'beaten' ? 'Ganaste' : 'Premio'}: pintura ${PAINTS[r.paint].name}`
-      : '';
+    const sw = paintSwatch('speedy', r.paint);
+    const drops = DROPS[r.id];
+    const slot = drops[p.wins[r.id]];
+    const piece = slot ? `${SLOT_NAMES[slot]} «${PART_NAMES[r.id][slot]}»` : null;
+    const count = `(${p.wins[r.id]} de ${drops.length} piezas)`;
+    const prize =
+      state === 'beaten'
+        ? piece
+          ? `Revancha, más difícil: gana ${piece} ${count}`
+          : `✓ Ya tienes sus ${drops.length} piezas`
+        : `Premio: ${piece} y pintura ${PAINTS[r.paint].name}`;
+    $('tour-prize').innerHTML = known ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${prize}` : '';
     const fight = $('tour-fight') as HTMLButtonElement;
     fight.disabled = !known;
     fight.firstChild!.textContent = state === 'beaten' ? 'Repetir ' : '¡Pelear! ';

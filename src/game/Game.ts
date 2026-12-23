@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RING_CLASICO } from '../data/arenas';
 import { ENVIRONMENTS, type EnvironmentId } from '../data/environments';
 import { MODES } from '../data/modes';
-import { ROBOTS, withBlades, type RobotId } from '../data/robots';
+import { ROBOTS, type RobotId } from '../data/robots';
 import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
@@ -12,7 +12,8 @@ import { SeaView, WATER } from '../render/seaView';
 import { Scenery } from '../render/scenery';
 import { HazardView } from '../render/hazardView';
 import { PreviewView } from '../render/previewView';
-import { GarageScreen } from '../ui/garageScreen';
+import { WorkshopScreen } from '../ui/workshopScreen';
+import { BENCH_TOP, WorkshopView } from '../render/workshopView';
 import { Effects } from '../render/effects';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
@@ -31,8 +32,9 @@ import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { PHASES, phaseOf, RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setBlades, setPaint, unlockedEnvironments, unlockedPaints, type Progress } from '../save/progress';
+import { buildParts, DROPS, PART_NAMES, SLOT_NAMES, stockBuild, type Build } from '../data/parts';
+import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
+import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, type Progress } from '../save/progress';
 import { TournamentScreen } from '../ui/tournamentScreen';
 import { IslandScreen } from '../ui/islandScreen';
 import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
@@ -80,8 +82,9 @@ export class Game {
   private readonly menu: Menu;
   private readonly select: SelectScreen;
   private readonly previews: PreviewView[];
-  private readonly garage: GarageScreen;
-  /** Robot grande que gira en el garaje. */
+  private readonly garage: WorkshopScreen;
+  private readonly workshop = new WorkshopView();
+  /** Robot grande que gira en la mesa del taller. */
   private readonly garagePreview: PreviewView;
   private pendingMode: ModeId = 'arcade';
   /** Rival elegido en el menú. */
@@ -268,24 +271,25 @@ export class Game {
       this.scene.add(v.root);
       return v;
     });
-    this.garage = new GarageScreen(document, {
-      // El robot que dejas a la vista en el garaje es con el que sales.
+    this.garage = new WorkshopScreen(document, {
+      // El robot que dejas a la vista en el taller es con el que sales.
       robot: (id) => {
         this.picks[0] = id;
         this.showGarageRobot();
         this.sfx.ui();
       },
+      equip: (id, slot, source) => this.saveGarage(setPart(this.progress, id, slot, source)),
       paint: (id, paint) => this.saveGarage(setPaint(this.progress, id, paint)),
-      blades: (id, on) => this.saveGarage(setBlades(this.progress, id, on)),
+      reset: (id) => this.saveGarage(resetBuild(this.progress, id)),
       back: () => {
         this.sfx.ui();
         this.showIsland();
       },
       blocked: () => this.settingsPanel.isOpen,
     });
-    const spot = toWorld(this.arena, 2, 4);
-    this.garagePreview = new PreviewView(0, spot.x, spot.z);
-    this.scene.add(this.garagePreview.root);
+    this.garagePreview = new PreviewView(0, 0, 0);
+    this.garagePreview.root.position.y = BENCH_TOP;
+    this.scene.add(this.workshop.group, this.garagePreview.root);
     this.settingsPanel = new SettingsPanel(document, this.settings, (s) => this.applySettings(s, true));
     this.pauseMenu = new PauseMenu(
       document,
@@ -366,16 +370,18 @@ export class Game {
   private setPicks(picks: RobotId[], paints: PaintId[] = this.paints): void {
     this.picks = picks.slice();
     this.paints = paints.slice();
-    picks.forEach((id, i) => this.previews[i]?.setRobot(id, this.paints[i], this.hasBlades(i)));
+    picks.forEach((_, i) => this.previews[i]?.setRobot(this.buildFor(i), this.paints[i]));
   }
 
   /**
-   * Las personas ponen sus cuchillas en el garaje, robot por robot. Algunos rivales y la computadora
-   * en Difícil las traen siempre.
+   * Con qué piezas pelea cada jugador: las personas, con lo que armaron en el taller; los rivales del
+   * torneo, con su robot completo; la computadora, con el robot tal como viene.
    */
-  private hasBlades(player: number, robot: RobotId = this.picks[player]): boolean {
-    if (player === 0 || this.opponent.kind === 'local') return this.progress.blades[robot];
-    return this.tourIndex !== null ? !!RIVALS[this.tourIndex].blades : !!AI_LEVELS[this.opponent.level].blades;
+  private buildFor(player: number, robot: RobotId = this.picks[player]): Build {
+    if (player === 0 || this.opponent.kind === 'local') return this.progress.builds[robot];
+    const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
+    if (rival) return stockBuild(rival.id, !!rival.blades);
+    return stockBuild(robot, !!AI_LEVELS[this.opponent.level].blades);
   }
 
   private showGarage(): void {
@@ -384,28 +390,24 @@ export class Game {
     this.tournament.hide();
     this.menu.hide();
     this.islandUi.hide();
-    this.setEnvironment('mar');
-    this.newBout(this.pendingMode); // ring completo de fondo
+    document.getElementById('match-over')!.hidden = true;
+    this.scenery.set('taller');
     this.showGarageRobot();
-    this.garage.show({
-      robot: this.picks[0],
-      paints: this.progress.paints,
-      blades: this.progress.blades,
-      unlocked: unlockedPaints(this.progress),
-    });
+    this.garage.show(this.picks[0], this.progress);
     this.input.clear();
   }
 
   private showGarageRobot(): void {
     const id = this.picks[0];
-    this.garagePreview.setRobot(id, this.progress.paints[id], this.progress.blades[id]);
+    this.garagePreview.setRobot(this.progress.builds[id], this.progress.paints[id]);
   }
 
-  private saveGarage(progress: Progress): void {
+  private saveGarage(progress: Progress): Progress {
     this.progress = progress;
     saveProgress(browserStorage(), progress);
     this.showGarageRobot();
     this.sfx.ui();
+    return progress;
   }
 
   /** Cambio en la pantalla de elegir robot: la pintura del jugador 1 se guarda para ese robot. */
@@ -427,13 +429,12 @@ export class Game {
     this.tournament.hide();
     this.islandUi.hide();
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
-    if (rival) this.picks[1] = rival.robot;
     // En el torneo se pelea en el lugar del rival. En 1 y 2 jugadores, al azar entre los lugares
     // desbloqueados (el mar y los de los rivales ya vencidos), salvo que el panel de admin fije uno.
     const places = unlockedEnvironments(this.progress);
     this.setEnvironment(rival ? rival.environment : (this.forcedEnv ?? places[Math.floor(Math.random() * places.length)]));
     const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
-    const p2 = rival ? all(rival.paint) : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
+    const p2 = rival ? all('original') : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
     this.setPicks(this.picks, [this.progress.paints[this.picks[0]], p2[this.picks[1]]]);
     this.newBout(mode); // ring completo de fondo (el anterior pudo haberse encogido)
     this.select.show({
@@ -445,9 +446,8 @@ export class Game {
         : this.opponent.kind === 'cpu'
           ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
           : null,
-      rivalFixed: !!rival,
-      blades: (player, robot) => this.hasBlades(player, robot),
-      boosted: rival?.boost ? 1 : undefined,
+      rival: rival ? { name: rival.name, tagline: rival.blurb, boost: !!rival.boost } : undefined,
+      build: (player, robot) => this.buildFor(player, robot),
     });
     this.input.clear();
   }
@@ -508,7 +508,7 @@ export class Game {
     this.screen = 'island';
     document.getElementById('match-over')!.hidden = true;
     this.garage.hide();
-    this.island.setRobot(this.picks[0], this.progress.paints[this.picks[0]], this.progress.blades[this.picks[0]]);
+    this.showIslandRobot();
     this.islandUi.setMode(this.pendingMode);
     this.islandUi.show();
     this.updateStationCard();
@@ -533,7 +533,7 @@ export class Game {
         : `Sigue: ${RIVALS[b].name} · ${next.name}, rival ${b - next.from + 1} de ${next.planned}`,
       solo: 'Partida rápida contra la computadora',
       dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
-      garaje: 'Pinturas y cuchillas laterales para tus robots',
+      garaje: 'Arma tus robots con las piezas que ganes',
       config: 'Volumen, calidad y más',
     };
     const can = !(st.id === 'dos' && this.isTouch);
@@ -640,6 +640,11 @@ export class Game {
     this.startRematch();
   }
 
+  /** El robot que anda por la isla: el último con el que jugaste, como lo armaste. */
+  private showIslandRobot(): void {
+    this.island.setRobot(this.progress.builds[this.picks[0]], this.progress.paints[this.picks[0]]);
+  }
+
   /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
   private backFromMatch(): void {
     if (this.tourIndex !== null) this.showTournament(this.pendingMode);
@@ -655,24 +660,29 @@ export class Game {
     this.tourWon = false;
     menuBtn.textContent = this.tourIndex === null ? 'Menú' : 'Torneo';
     if (this.tourIndex !== null && this.bout.matchWinner === 0) {
-      this.tourWon = true;
-      const { progress, newPaint } = recordWin(this.progress, this.tourIndex);
+      const rival = RIVALS[this.tourIndex];
+      const { progress, newPaint, part } = recordWin(this.progress, this.tourIndex);
       this.progress = progress;
       saveProgress(browserStorage(), progress);
+      // Solo una victoria nueva de la escalera pasa al siguiente; una revancha se puede repetir.
+      this.tourWon = newPaint !== null;
+      const lines: string[] = [];
+      if (part) {
+        lines.push(`Ganaste: ${SLOT_NAMES[part]} «${PART_NAMES[rival.id][part]}».`);
+        if (part === 'laterales' && rival.id === 'ryu') lines.push('Brick, Speedy y Titan ya pueden usar sus cuchillas laterales.');
+      }
       if (newPaint) {
         const sw = paintSwatch(this.picks[0], newPaint);
         const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+        lines.push(`<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.`);
         // ¿Era el último de su país? Se anuncia el país que se abre.
         const phase = phaseOf(this.tourIndex);
         const opened = PHASES.find((p) => p.from === this.tourIndex! + 1);
-        const champ = isChampion(progress)
-          ? ' ¡Eres campeón del torneo!'
-          : opened
-            ? ` ¡Campeón de ${phase.name}! Se abrió ${opened.name}.`
-            : '';
-        reward.innerHTML = `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.${champ}`;
-        reward.hidden = false;
+        if (isChampion(progress)) lines.push('¡Eres campeón del torneo!');
+        else if (opened) lines.push(`¡Campeón de ${phase.name}! Se abrió ${opened.name}.`);
       }
+      reward.innerHTML = lines.join(' ') || `Ya tienes todas las piezas de ${rival.name}.`;
+      reward.hidden = false;
     }
     const next = this.tourWon && this.tourIndex !== null && this.tourIndex + 1 < RIVALS.length;
     const trip = next && phaseOf(this.tourIndex! + 1) !== phaseOf(this.tourIndex!);
@@ -702,7 +712,7 @@ export class Game {
   private newBout(mode: ModeId): void {
     const boost = this.tourIndex !== null && !!RIVALS[this.tourIndex].boost;
     const stats = Array.from({ length: PLAYERS }, (_, i) => {
-      const s = deriveStats(withBlades(ROBOTS[this.picks[i]].parts, this.hasBlades(i)));
+      const s = deriveStats(buildParts(this.buildFor(i)));
       return boost && i === 1 ? boostStats(s) : s;
     });
     this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed(), ENVIRONMENTS[this.env].hazard);
@@ -716,7 +726,7 @@ export class Game {
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     setCpuOpponent(op.kind === 'cpu', rival?.name ?? null);
     this.shownMatch = null; // etiquetas J2 / CPU
-    const knobs = rival ? rival.knobs : op.kind === 'cpu' ? AI_LEVELS[op.level].knobs : null;
+    const knobs = rival ? rivalKnobs(rival, this.progress.wins[rival.id]) : op.kind === 'cpu' ? AI_LEVELS[op.level].knobs : null;
     this.brain = knobs ? createBrain(1, knobs, Math.floor(Math.random() * 2 ** 31)) : null;
   }
 
@@ -749,7 +759,7 @@ export class Game {
       disposeObject3D(v.root);
     }
     this.views = match.robots.map((r) => {
-      const v = new RobotView(r.id, this.picks[r.id], this.brain?.robot === r.id ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
+      const v = new RobotView(r.id, this.buildFor(r.id), this.brain?.robot === r.id ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
       v.snapTo(match, r);
       this.scene.add(v.root);
       return v;
@@ -951,13 +961,15 @@ export class Game {
     // Qué lugar se ve: el ring (elegir robot y pelea), el taller-isla o las islitas del torneo.
     const inIsland = this.screen === 'island' || this.screen === 'menu';
     const inTour = this.screen === 'tour';
-    const inRing = !inIsland && !inTour;
+    const inRing = !inIsland && !inTour && !inGarage;
     const inIntro = this.screen === 'intro';
     if (inIntro) {
       this.intro.update(animDt);
       this.intro.applyCamera(this.camera, this.scene);
       if (this.intro.elapsed > 2.6) this.introUi.revealTitle();
     }
+    this.workshop.group.visible = inGarage;
+    if (inGarage) this.workshop.applyCamera(this.camera);
     this.arenaView.group.visible = inRing;
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
@@ -1078,10 +1090,20 @@ export class Game {
     this.progress = loadProgressFrom({ ...this.progress, beaten });
     saveProgress(browserStorage(), this.progress);
     if (this.screen === 'island' || this.screen === 'menu') {
-      this.island.setRobot(this.picks[0], this.progress.paints[this.picks[0]]);
+      this.showIslandRobot();
       this.updateStationCard();
     }
     if (this.screen === 'tour') this.showTournament(this.pendingMode);
+  }
+
+  /** Admin y pruebas: todas las piezas de rival, o ninguna (vuelven a quedar las de la escalera). */
+  private setAllParts(all: boolean): void {
+    const beaten = all ? RIVALS.length : this.progress.beaten;
+    const wins = Object.fromEntries(RIVALS.map((r) => [r.id, all ? DROPS[r.id].length : 1]));
+    this.progress = loadProgressFrom({ ...this.progress, beaten, wins });
+    saveProgress(browserStorage(), this.progress);
+    if (this.screen === 'tour') this.showTournament(this.pendingMode);
+    if (this.screen === 'garage') this.showGarage();
   }
 
   private installAdmin(): void {
@@ -1092,6 +1114,7 @@ export class Game {
       setEnvironment: (id) => {
         this.forcedEnv = id;
       },
+      setAllParts: (all) => this.setAllParts(all),
       fightRival: (i) => {
         this.settingsPanel.close();
         this.menu.hide();
@@ -1143,6 +1166,11 @@ export class Game {
         this.opponent = level === 'facil' || level === 'normal' || level === 'dificil' ? { kind: 'cpu', level } : { kind: 'local' };
         this.tourIndex = null;
         return { opponent: this.opponent };
+      },
+      setAllParts: (all: boolean) => {
+        // Para pruebas: todas las piezas de rival ganadas.
+        this.setAllParts(all);
+        return { beaten: this.progress.beaten };
       },
       setProgress: (beaten: number) => {
         // Para pruebas: cuántos rivales del torneo van vencidos (se guarda en el navegador).

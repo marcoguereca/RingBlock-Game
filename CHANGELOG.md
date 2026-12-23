@@ -4,6 +4,20 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.3.0] — sin publicar
+
+- **Piezas:** diez rivales con robots propios (cinco de Japón y cinco de México) que sueltan una pieza
+  cada vez que los vences: carcasa, motores, llantas, cuchilla central o cuchillas laterales. Cada
+  revancha es más difícil. Son 43 piezas y se montan en Brick, Speedy y Titan.
+- **Agarre:** las llantas ahora importan. Con agarre alto no resbalas, el viento no te mueve y cuesta
+  empujarte; con agarre bajo, al revés.
+- **Taller:** la estación Garaje ahora es un cuarto con mesa de trabajo y herramientas, donde armas y
+  pintas cada robot.
+- **Cambio:** las cuchillas laterales de Brick, Speedy y Titan ya no están libres; se abren al vencer
+  a Ryu. Los guardados de la 1.2 reciben una pieza por cada rival ya vencido.
+- **Dificultad:** se reajustó cómo juegan Tanuki, Saru, Ryu, Axolotl, Coyote y Quetzal, porque ahora
+  pelean con sus propias piezas.
+
 ## [1.2.0] — 2026-12-23
 
 - **Pantalla de bienvenida:** la cámara baja del cielo al mar, los tres robots caen al ring y pelean

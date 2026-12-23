@@ -6,10 +6,11 @@ import { AI_LEVELS, type AiLevelId } from '../../src/data/ai';
 import { RING_CLASICO } from '../../src/data/arenas';
 import { MODES } from '../../src/data/modes';
 import { ROBOT_ORDER, ROBOTS, type RobotId } from '../../src/data/robots';
-import { RIVALS } from '../../src/data/tournament';
+import { buildParts, stockBuild } from '../../src/data/parts';
+import { RIVALS, type Rival } from '../../src/data/tournament';
 import { parseArena } from '../../src/rules/arena';
 import { createBout, stepBout, type BoutState } from '../../src/rules/bout';
-import { deriveStats } from '../../src/rules/stats';
+import { boostStats, deriveStats } from '../../src/rules/stats';
 import { NO_INTENT } from '../../src/rules/types';
 
 const arena = parseArena(RING_CLASICO);
@@ -21,9 +22,16 @@ interface Result {
   selfFalls: number[];
 }
 
+/** El robot completo de un rival, como pelea en el torneo. */
+function rivalStats(r: Rival) {
+  const s = deriveStats(buildParts(stockBuild(r.id, !!r.blades)));
+  return r.boost ? boostStats(s) : s;
+}
+
 /** Partida completa de la computadora contra sí misma (o contra un robot quieto). */
-function play(levels: (AiLevelId | 'quieto' | AiKnobs)[], robots: RobotId[], mode: 'arcade' | 'pro', seed: number): Result {
-  const bout = createBout(arena, MODES[mode], robots.map((id) => deriveStats(ROBOTS[id].parts)), seed);
+function play(levels: (AiLevelId | 'quieto' | AiKnobs)[], robots: (RobotId | Rival)[], mode: 'arcade' | 'pro', seed: number): Result {
+  const stats = robots.map((r) => (typeof r === 'string' ? deriveStats(ROBOTS[r].parts) : rivalStats(r)));
+  const bout = createBout(arena, MODES[mode], stats, seed);
   const brains = levels.map((l, i) => (l === 'quieto' ? null : createBrain(i, typeof l === 'string' ? AI_LEVELS[l].knobs : l, seed * 31 + i)));
   const selfFalls = [0, 0];
   const lastPushed = [-999, -999];
@@ -96,7 +104,7 @@ describe('computadora', () => {
 
   it('cada rival del torneo termina sus partidas y le gana a un robot quieto', () => {
     RIVALS.forEach((r, i) => {
-      const res = play(['quieto', r.knobs], ['speedy', r.robot], 'arcade', 500 + i);
+      const res = play(['quieto', r.knobs], ['speedy', r], 'arcade', 500 + i);
       expect(res.bout.phase, r.name).toBe('matchOver');
       expect(res.bout.matchWinner, r.name).toBe(1);
     });
@@ -106,7 +114,7 @@ describe('computadora', () => {
     let wins = 0;
     const n = 12;
     for (let i = 0; i < n; i++) {
-      const res = play([RIVALS[0].knobs, RIVALS[4].knobs], [RIVALS[0].robot, RIVALS[4].robot], 'arcade', 700 + i);
+      const res = play([RIVALS[0].knobs, RIVALS[4].knobs], [RIVALS[0], RIVALS[4]], 'arcade', 700 + i);
       if (res.bout.matchWinner === 1) wins++;
     }
     expect(wins).toBeGreaterThanOrEqual(9);

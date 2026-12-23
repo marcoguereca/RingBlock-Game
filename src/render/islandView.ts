@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
-import type { RobotId } from '../data/robots';
+import type { Build } from '../data/parts';
 import { disposeObject3D } from './dispose';
-import { buildRobotModel, type BuiltRobot } from './models';
+import { buildLook, type BuiltRobot } from './models';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 
@@ -25,7 +25,7 @@ export const STATIONS: readonly StationInfo[] = [
   { id: 'torneo', name: 'Torneo', at: [0, -3], prop: [1.4, -3.6] },
   { id: 'solo', name: '1 jugador', at: [3, -1], prop: [3.9, -1.5] },
   { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
-  { id: 'garaje', name: 'Garaje', at: [-2, 3], prop: [-2, 2] },
+  { id: 'garaje', name: 'Taller', at: [-2, 3], prop: [-2, 2] },
   { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
 ];
 
@@ -326,16 +326,16 @@ export class IslandView {
     return this.route.length > 0;
   }
 
-  setRobot(id: RobotId, paint: PaintId, blades = false): void {
-    const key = `${id}:${paint}:${blades}`;
+  setRobot(build: Build, paint: PaintId): void {
+    const key = `${JSON.stringify(build)}:${paint}`;
     if (key === this.modelKey) return;
     if (this.model) {
       this.holder.remove(this.model.root);
       disposeObject3D(this.model.root);
     }
     this.modelKey = key;
-    this.model = buildRobotModel(id, undefined, paint);
-    if (blades) this.model.addSideBlades(); // guardadas
+    this.model = buildLook(build, paint);
+    if (build.laterales) this.model.addSideBlades(); // guardadas
     this.holder.add(this.model.root);
   }
 

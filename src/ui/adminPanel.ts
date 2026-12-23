@@ -21,6 +21,8 @@ export interface AdminActions {
   setEnvironment(id: EnvironmentId | null): void;
   /** Abre la pantalla de elegir robot contra ese rival del torneo. */
   fightRival(index: number): void;
+  /** Da o quita todas las piezas de rival (para probar el taller). */
+  setAllParts(all: boolean): void;
 }
 
 export class AdminPanel {
@@ -46,6 +48,7 @@ export class AdminPanel {
       <p data-status></p>
       <div class="row">
         <button type="button" data-unlock>Desbloquear todo</button>
+        <button type="button" data-parts>Todas las piezas</button>
         <button type="button" data-reset>Reiniciar progreso</button>
       </div>
       <h3>Lugar en 1 y 2 jugadores</h3>
@@ -60,6 +63,10 @@ export class AdminPanel {
     q<HTMLButtonElement>('[data-close]').addEventListener('click', () => this.close());
     q<HTMLButtonElement>('[data-unlock]').addEventListener('click', () => {
       actions.setBeaten(RIVALS.length);
+      this.refresh();
+    });
+    q<HTMLButtonElement>('[data-parts]').addEventListener('click', () => {
+      actions.setAllParts(true);
       this.refresh();
     });
     q<HTMLButtonElement>('[data-reset]').addEventListener('click', () => {

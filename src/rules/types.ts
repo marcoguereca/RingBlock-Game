@@ -36,16 +36,37 @@ export interface Arena {
 /** Piezas de las que sale un robot. Las características se calculan, no se escriben a mano. */
 export interface RobotParts {
   chassis: { id: string; weight: number };
-  motors: { id: string; power: number };
-  /** Las ruedas todavía no cambian nada; quedan como pieza aparte para intercambiarlas después. */
-  wheels: { id: string };
+  /** `force` y `charge` multiplican el empuje y el tiempo de carga. */
+  motors: { id: string; power: number; force?: number; charge?: number };
+  wheels: {
+    id: string;
+    /** Pasos de más (lentas) o de menos (rápidas) por casilla. */
+    steps?: number;
+    /** Alto: no resbalan, el viento no las mueve y cuesta empujarlas. Bajo: cuesta menos empujarlas. */
+    grip?: 'alto' | 'bajo';
+    /** No resbalan en hielo ni lluvia. */
+    noSlide?: boolean;
+    /** Cuánto las mueve el viento (1 = normal). */
+    wind?: number;
+    charge?: number;
+    /** Casillas de más o de menos en la embestida. */
+    dash?: number;
+  };
   /** La cuchilla central. */
   shovel: { id: string; force: number; chargeMinTicks: number; chargeMaxTicks: number; reach: number };
-  /** Cuchillas laterales instaladas (pieza opcional del garaje). */
+  /** Cuchillas laterales instaladas (pieza opcional). */
   blades?: boolean;
+  /** Cuánto hacen más lenta la carga esas cuchillas. */
+  bladeCharge?: number;
 }
 
 export interface RobotStats {
+  /** Multiplica el peso al ser empujado (agarre). Sin valor = 1. */
+  traction?: number;
+  /** No resbala en el hielo. */
+  noSlide?: boolean;
+  /** Cuánto lo mueve el viento. Sin valor = 1; 0 = nada. */
+  wind?: number;
   weight: number;
   force: number;
   moveTicks: number;
