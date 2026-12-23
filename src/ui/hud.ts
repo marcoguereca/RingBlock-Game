@@ -5,22 +5,20 @@ import { timeLeftTicks, type BoutState } from '../rules/bout';
 // Solo lee el estado de la partida; no contiene reglas.
 
 const GO_TICKS = 25; // cuánto se ve "¡YA!"
-/** Nombre con artículo, para los avisos ("¡Gana el Jugador 1!", "¡Gana la computadora!"). */
-let NAMES = ['el Jugador 1', 'el Jugador 2'];
-
-/**
- * Contra la computadora, el jugador 2 se llama "Computadora" en la barra y en los avisos; en el
- * torneo, con el nombre del rival ("¡Gana Koi!").
- */
-export function setCpuOpponent(cpu: boolean, rivalName: string | null = null): void {
-  NAMES = ['el Jugador 1', rivalName ?? (cpu ? 'la computadora' : 'el Jugador 2')];
-  const el = document.getElementById('hud-name-1');
-  if (el) el.textContent = rivalName ?? (cpu ? 'Computadora' : 'Jugador 2');
+/** Un lugar del marcador: el nombre de su tarjeta y cómo se le dice en los avisos, con artículo. */
+export interface Seat {
+  label: string;
+  /** "¡Gana el Jugador 1!", "¡Gana la computadora!", "¡Gana Koi!" */
+  spoken: string;
 }
 
 export class Hud {
   private readonly bars: HTMLElement[];
+  private readonly heats: HTMLElement[];
   private readonly pips: HTMLElement[][];
+  private readonly cards: HTMLElement[];
+  private readonly names: HTMLElement[];
+  private spoken = ['el Jugador 1', 'el Jugador 2'];
   private readonly clock: HTMLElement;
   private readonly roundLabel: HTMLElement;
   private readonly modeLabel: HTMLElement;
@@ -37,8 +35,12 @@ export class Hud {
 
   constructor(root: Document) {
     const el = (id: string) => root.getElementById(id)!;
-    this.bars = [0, 1].map((i) => el(`charge-${i}`));
-    this.pips = [0, 1].map((i) => Array.from(el(`pips-${i}`).querySelectorAll('i')) as HTMLElement[]);
+    const all = [0, 1, 2, 3];
+    this.bars = all.map((i) => el(`charge-${i}`));
+    this.heats = all.map((i) => el(`heat-${i}`));
+    this.pips = all.map((i) => Array.from(el(`pips-${i}`).querySelectorAll('i')) as HTMLElement[]);
+    this.names = all.map((i) => el(`hud-name-${i}`));
+    this.cards = this.names.map((n) => n.closest<HTMLElement>('.player')!);
     this.clock = el('clock');
     this.roundLabel = el('round-label');
     this.modeLabel = el('mode-label');
@@ -49,6 +51,18 @@ export class Hud {
     this.matchOver = el('match-over');
     this.matchTitle = el('match-title');
     this.matchScore = el('match-score');
+  }
+
+  /** Quién pelea: una tarjeta por robot. */
+  setSeats(seats: Seat[]): void {
+    this.spoken = seats.map((s) => s.spoken);
+    // Con 3 o 4 las tarjetas son más angostas, para no tapar el ring grande.
+    document.body.classList.toggle('crowd', seats.length > 2);
+    this.cards.forEach((card, i) => {
+      card.hidden = i >= seats.length;
+      if (seats[i]) this.names[i].textContent = seats[i].label;
+    });
+    this.last = '';
   }
 
   setTip(tip: string | null): void {
@@ -67,6 +81,9 @@ export class Hud {
       const min = Math.round(r.stats.chargeMinTicks * mode.chargeTimeMult);
       bar.style.transform = `scaleX(${r.mode === 'charging' ? r.charge / max : 0})`;
       bar.classList.toggle('ready', r.mode === 'charging' && r.charge >= min);
+      const heat = this.heats[i];
+      heat.parentElement!.parentElement!.hidden = !mode.heat;
+      heat.style.transform = `scaleX(${r.heat.toFixed(3)})`;
     });
 
     // El resto solo se toca cuando cambia algo visible.
@@ -97,9 +114,9 @@ export class Hud {
     const over = bout.phase === 'matchOver';
     this.matchOver.hidden = !over;
     if (over && bout.matchWinner !== null) {
-      this.matchTitle.textContent = `¡Gana ${NAMES[bout.matchWinner]}!`;
+      this.matchTitle.textContent = `¡Gana ${this.spoken[bout.matchWinner]}!`;
       this.matchTitle.dataset.who = String(bout.matchWinner);
-      this.matchScore.textContent = `${bout.wins[0]} – ${bout.wins[1]}`;
+      this.matchScore.textContent = bout.wins.join(' – ');
     }
   }
 
@@ -109,7 +126,7 @@ export class Hud {
     if (bout.phase === 'fighting' && bout.clock < GO_TICKS) return ['¡YA!', `Asalto ${bout.round}`, ''];
     if (bout.phase === 'roundOver' && bout.lastResult) {
       const r = bout.lastResult;
-      if (r.reason === 'out') return [`Asalto para ${NAMES[r.winner]}`, `${bout.wins[0]} – ${bout.wins[1]}`, String(r.winner)];
+      if (r.reason === 'out') return [`Asalto para ${this.spoken[r.winner]}`, bout.wins.join(' – '), String(r.winner)];
       if (r.reason === 'draw') return ['¡Empate!', 'Se repite el asalto', ''];
       return ['¡Tiempo!', 'Se repite el asalto', ''];
     }

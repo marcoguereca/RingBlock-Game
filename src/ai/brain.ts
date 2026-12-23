@@ -52,8 +52,15 @@ export function createBrain(robot: number, knobs: AiKnobs, seed: number): AiBrai
 /** Lo que la computadora "aprieta" en este paso. */
 export function think(brain: AiBrain, state: MatchState): Intent {
   const me = state.robots[brain.robot];
-  const foe = state.robots.find((r) => r.id !== brain.robot && r.mode !== 'out' && r.mode !== 'falling');
-  if (!me || !foe || state.phase === 'over') return NO_INTENT;
+  if (!me || state.phase === 'over') return NO_INTENT;
+  const others = state.robots.filter((r) => r.id !== brain.robot && r.mode !== 'out' && r.mode !== 'falling');
+  // Con varios rivales: primero el que le está cargando de frente; si no, el que tiene más cerca
+  // (en empate, el siguiente en la ronda, para que no todos vayan contra el jugador 1).
+  const turn = (r: RobotState) => (r.id - me.id + state.robots.length) % state.robots.length;
+  const foe =
+    others.find((r) => r.mode === 'charging' && r.chargeHeld && inLane(r, me, r.facing)) ??
+    others.sort((a, c) => distance(me, a) - distance(me, c) || turn(a) - turn(c))[0];
+  if (!foe) return NO_INTENT;
 
   const contact = (r: RobotState) => r.mode === 'pushed' || r.mode === 'bumping' || r.mode === 'dashing';
   brain.quiet = contact(me) || contact(foe) ? 0 : brain.quiet + 1;
@@ -101,7 +108,8 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   if (foe.mode === 'charging' && foe.chargeHeld && inLane(foe, me, foe.facing) && rng() < knobs.dodge) {
     // Con cuchillas su embestida mide 3 casillas de ancho: hay que irse hacia el lado que más aleja.
     const out = (d: Dir) => offLane(foe, after(me, d), foe.facing);
-    const open = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger) && out(d) > offLane(foe, me, foe.facing));
+    const free = (d: Dir) => !others.some((o) => o.x === after(me, d).x && o.y === after(me, d).y);
+    const open = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger) && free(d) && out(d) > offLane(foe, me, foe.facing));
     const best = Math.max(...open.map(out));
     const side = open.filter((d) => out(d) === best);
     if (side.length) return press(side[Math.floor(rng() * side.length)]);

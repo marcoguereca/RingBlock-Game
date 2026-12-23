@@ -98,6 +98,8 @@ export interface ModeConfig {
   shrinkWarnTicks: number;
   /** Arcade: el ambiente trae su peligro (tallos, lava...). Clásico: solo cambia el paisaje. */
   hazards: boolean;
+  /** Embestir calienta y, caliente, te empujan más lejos. */
+  heat: boolean;
 }
 
 export type RobotMode =
@@ -146,6 +148,8 @@ export interface RobotState {
   /** El botón de carga estaba apretado en el paso anterior (para detectar el "soltar"). */
   chargeHeld: boolean;
   stats: RobotStats;
+  /** Sobrecalentamiento, de 0 (frío) a 1. */
+  heat: number;
   motion: Motion;
 }
 

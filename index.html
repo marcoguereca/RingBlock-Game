@@ -61,13 +61,25 @@
         </div>
       </div>
 
-      <section class="player p0" aria-label="Jugador 1">
-        <div class="row"><b>Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados"><i></i><i></i></span></div>
+      <section class="player p0 left" aria-label="Robot 1">
+        <div class="row"><b id="hud-name-0">Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados"><i></i><i></i></span></div>
         <div class="charge"><div id="charge-0"></div></div>
+        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-0"></b></i></div>
       </section>
-      <section class="player p1" aria-label="Jugador 2">
+      <section class="player p1 right" aria-label="Robot 2">
         <div class="row"><span class="pips" id="pips-1" aria-label="Asaltos ganados"><i></i><i></i></span><b id="hud-name-1">Jugador 2</b></div>
         <div class="charge"><div id="charge-1"></div></div>
+        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-1"></b></i></div>
+      </section>
+      <section class="player p2 left" aria-label="Robot 3" hidden>
+        <div class="row"><b id="hud-name-2">Jugador 3</b><span class="pips" id="pips-2" aria-label="Asaltos ganados"><i></i><i></i></span></div>
+        <div class="charge"><div id="charge-2"></div></div>
+        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-2"></b></i></div>
+      </section>
+      <section class="player p3 right" aria-label="Robot 4" hidden>
+        <div class="row"><span class="pips" id="pips-3" aria-label="Asaltos ganados"><i></i><i></i></span><b id="hud-name-3">Jugador 4</b></div>
+        <div class="charge"><div id="charge-3"></div></div>
+        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-3"></b></i></div>
       </section>
 
       <div id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
@@ -253,6 +265,31 @@
               <button type="button" class="choice" data-level="normal"><b>Normal</b><span>Un buen reto</span></button>
               <button type="button" class="choice" data-level="dificil"><b>Difícil</b><span>Casi no falla</span></button>
             </div>
+          </div>
+        </div>
+      </div>
+      <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>
+        <div class="panel menu">
+          <div class="step-head">
+            <button type="button" id="royale-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
+            <h2 id="royale-title">Battle Royale</h2>
+          </div>
+          <p class="step-label">Todos contra todos: gana el último que quede en el ring.</p>
+          <div class="royale-opts">
+            <div class="seg" role="radiogroup" aria-label="Robots en el ring">
+              <button type="button" role="radio" data-count="3">3 robots</button>
+              <button type="button" role="radio" data-count="4">4 robots</button>
+            </div>
+            <div class="seg" id="royale-people" role="radiogroup" aria-label="Cuántas personas juegan">
+              <button type="button" role="radio" data-people="1">1 persona</button>
+              <button type="button" role="radio" data-people="2">2 personas</button>
+            </div>
+          </div>
+          <p class="step-label">¿Qué tan bien juega la computadora?</p>
+          <div class="choice-row" role="group" aria-label="Dificultad">
+            <button type="button" class="choice" data-royale-level="facil"><b>Fácil</b><span>Reacciona lento y se equivoca</span></button>
+            <button type="button" class="choice" data-royale-level="normal"><b>Normal</b><span>Un buen reto</span></button>
+            <button type="button" class="choice" data-royale-level="dificil"><b>Difícil</b><span>Casi no falla</span></button>
           </div>
         </div>
       </div>

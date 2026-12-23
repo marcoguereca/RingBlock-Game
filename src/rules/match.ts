@@ -1,6 +1,7 @@
+import { HEAT } from '../data/modes';
 import { TIMING } from '../data/timing';
 import { isTile } from './arena';
-import { randomSpawns, type Spawn } from './spawn';
+import { randomSpawns, shuffledStarts, type Spawn } from './spawn';
 import {
   DIR_VECTORS,
   NO_INTENT,
@@ -21,14 +22,15 @@ import {
 // estado y devuelve los eventos que pasaron. Mismo estado + mismas intenciones = mismo resultado.
 
 /**
- * Crea un asalto. Con `seed`, cada robot sale al azar en su mitad del ring (juego normal).
+ * Crea un asalto. Con `seed`, salen al azar (juego normal): con 2, cada uno en su mitad del
+ * ring; con 3 o 4, se sortean las salidas del mapa.
  * Sin `seed`, usa las salidas fijas del mapa (pruebas).
  */
 export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[], seed?: number): MatchState {
   if (robots.length > arena.starts.length) {
     throw new Error(`La arena ${arena.id} tiene ${arena.starts.length} salidas y hay ${robots.length} robots.`);
   }
-  const starts: Spawn[] = seed !== undefined && robots.length === 2 ? randomSpawns(arena, seed) : arena.starts;
+  const starts: Spawn[] = seed === undefined ? arena.starts : robots.length === 2 ? randomSpawns(arena, seed) : shuffledStarts(arena, seed);
   return {
     tick: 0,
     phase: 'fighting',
@@ -54,6 +56,7 @@ export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[]
         teeterDir: s.facing,
         chargeHeld: false,
         stats,
+        heat: 0,
         motion: stillMotion(s.x, s.y, s.facing),
       };
     }),
@@ -258,10 +261,11 @@ function dashesMeet(a: RobotState, b: RobotState): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Empuje: TODO empujón pasa por aquí. En el futuro, el "calor" del defensor se multiplica aquí.
+// Empuje: todo golpe de un rival pasa por aquí. `heat` es el calor del que lo recibe.
 
-export function pushCells(base: number, attacker: RobotStats, defender: RobotStats): number {
-  return Math.max(1, Math.round((base * attacker.force) / (defender.weight * (defender.traction ?? 1))));
+export function pushCells(base: number, attacker: RobotStats, defender: RobotStats, heat = 0): number {
+  const hot = 1 + HEAT.pushBonus * heat;
+  return Math.max(1, Math.round(((base * attacker.force) / (defender.weight * (defender.traction ?? 1))) * hot));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -269,6 +273,7 @@ export function pushCells(base: number, attacker: RobotStats, defender: RobotSta
 function advanceTimers(state: MatchState, events: GameEvent[]): void {
   for (const r of state.robots) {
     if (r.motion.kind !== 'none' && r.motion.elapsed < r.motion.total) r.motion.elapsed++;
+    if (r.heat > 0) r.heat = Math.max(0, r.heat - HEAT.coolPerTick);
     switch (r.mode) {
       case 'rolling':
       case 'bumping':
@@ -419,6 +424,7 @@ function startDash(r: RobotState, minTicks: number, maxTicks: number, mode: Mode
   r.dashHit = false;
   r.timer = 0; // el primer paso de la embestida ocurre en este mismo paso
   r.charge = 0;
+  if (mode.heat) r.heat = Math.min(1, r.heat + HEAT.perDash);
   events.push({ type: 'dash', robot: r.id, dir: r.facing });
 }
 
@@ -446,11 +452,11 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       endDash(a);
       endDash(b);
       if (pa === pb) {
-        push(state, a, OPPOSITE[a.facing], 1, a.id, events);
-        push(state, b, OPPOSITE[b.facing], 1, b.id, events);
+        push(state, a, OPPOSITE[a.facing], Math.round(1 + HEAT.pushBonus * a.heat), a.id, events);
+        push(state, b, OPPOSITE[b.facing], Math.round(1 + HEAT.pushBonus * b.heat), b.id, events);
       } else {
         const [win, lose] = pa > pb ? [a, b] : [b, a];
-        push(state, lose, win.facing, pushCells(win.dashPush, win.stats, lose.stats), win.id, events);
+        push(state, lose, win.facing, pushCells(win.dashPush, win.stats, lose.stats, lose.heat), win.id, events);
       }
     }
   }
@@ -472,7 +478,7 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       r.dashHit = true;
       endDash(r);
       r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
-      push(state, target, r.facing, pushCells(r.dashPush, r.stats, target.stats), r.id, events);
+      push(state, target, r.facing, pushCells(r.dashPush, r.stats, target.stats, target.heat), r.id, events);
       continue;
     }
     const wall = bladesDown(r) ? [n, ...bladeCells(n.x, n.y, r.facing)] : [n];
@@ -545,7 +551,7 @@ function resolveMoves(state: MatchState, moves: MoveRequest[], events: GameEvent
       continue;
     }
     bounce(h, target.id, events);
-    push(state, target, h.robot.facing, pushCells(TIMING.bumpPushCells, h.robot.stats, target.stats), h.robot.id, events);
+    push(state, target, h.robot.facing, pushCells(TIMING.bumpPushCells, h.robot.stats, target.stats, target.heat), h.robot.id, events);
   }
 }
 

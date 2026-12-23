@@ -23,7 +23,7 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | 3 | Partida | **Al mejor de 3 asaltos** de 45 s. En Arcade, el ring se encoge desde los 30 s *(provisional)*. | El ring que se encoge evita los empates sin contar puntos. Tres asaltos dan revancha. |
 | 4 | Ataque | Rodar hacia el rival lo **empuja 1 casilla**. La **embestida cargada** (mantener y soltar) lo empuja 2 o 3 *(provisional)*. | Empujar es la esencia del sumo. La embestida obliga a decidir: ¿me quedo quieto cargando o no? |
 | 5 | Defensa | **Solo esquivar.** Hay 2 controles: mover y embestir. | Es simple. Esquivar una embestida hace que el atacante se pase de largo. |
-| 6 | Vida | **No hay vida** (sumo puro). El **sobrecalentamiento** queda planeado para después. | Una sola regla clara. El empuje se calcula en un solo lugar, para poder multiplicarlo por el "calor" más adelante. |
+| 6 | Vida | **No hay vida** (sumo puro). Desde la 1.4, Arcade tiene **sobrecalentamiento**. | Una sola regla clara. El empuje se calcula en un solo lugar y ahí se multiplica por el "calor". |
 | 7–8 | Modos | **Arcade** (perdona errores) y **Clásico** (parecido a una pelea real; antes se llamaba "Pro", nombre decidido por Marco el 2026-12-23). Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
 | 9 | Robots | **3 robots fijos: Brick, Speedy y Titan**, inspirados en los 3 mini-sumos de Marco (similares, no idénticos; ver §2.9). Sus características se **calculan a partir de sus piezas**. El jugador no los modifica, salvo las **cuchillas laterales** en el garaje (1.1). | Variedad sin cientos de combinaciones. "Pesado, entonces lento" siempre es coherente. |
 | 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Clásico, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
@@ -78,7 +78,7 @@ Todos los números son *(provisionales)* y viven en `src/data/`.
 - **Si no choca con nadie:** recorre todo el tramo. Si en el camino sale del ring, **se cae directo, sin tambaleo**, en cualquier modo.
 
 ### 2.5 Empuje y caída
-- **Cuánto empuja:** un empujón mueve al rival N casillas. N se calcula **en una sola función**, a partir de la fuerza del atacante, el peso del defensor y, en el futuro, el "calor" del defensor.
+- **Cuánto empuja:** un empujón mueve al rival N casillas. N se calcula **en una sola función**, a partir de la fuerza del atacante, el peso del defensor y, en Arcade, el calor del defensor.
 - **Caída por empujón:** si un empujón saca al robot del ring, se cae directo en cualquier modo.
 
 ### 2.6 Choques al mismo tiempo
@@ -392,9 +392,9 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Qué incluye:** `server/` que corre `rules/` y decide, salas para 2 jugadores y reconexión.
 - **Se comprueba con:** dos navegadores pelean en línea, y una prueba que simula conexión lenta.
 
-**Etapa 16 — "Sobrecalentamiento y hasta 4 robots"**
+**Etapa 16 — "Sobrecalentamiento y hasta 4 robots"** (hecha antes que la 15, en la 1.4)
 - **Skill:** `threejs-gameplay-systems`.
-- **Qué incluye:** el sobrecalentamiento y arenas para hasta 4 robots.
+- **Qué incluye:** el sobrecalentamiento y el Battle Royale de 3 o 4 robots contra la computadora. Diseño en `docs/superpowers/specs/2026-12-23-battle-royale-y-calor-design.md`. Para la etapa 15: las reglas reciben una intención por robot, así que un jugador en red solo cambia de dónde llega.
 - **Se comprueba con:** pruebas de reglas y una partida de 4.
 
 ---
@@ -605,3 +605,5 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Versión 1.3 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.3` a `main` con un commit de unión y se marcó `v1.3.0`. Antes se revisó la compilación final: un guardado de la 1.2 se convierte bien (una pieza por rival vencido y las cuchillas puestas se conservan), peleas en cuatro lugares y en 2 jugadores, premio en celular acostado y sin errores. Sin probar: un teléfono real, el sonido a oído y `npm run test:e2e`.
 - **1.3.1 (2026-12-23), tras probar Marco en su iPhone:** (1) Sin sonido: lo más probable es el modo silencio, que calla el audio web en iOS; ahora se pide `navigator.audioSession.type = 'playback'` (efecto secundario: pausa la música de otras apps), se desbloquea también con `touchend` y se reanuda desde `interrupted`. (2) La cruceta pasó a joystick (`stick.ts`: 4 direcciones, con margen en la diagonal). (3) Configuración en dos columnas en pantallas bajitas, taller con solo las piezas desplazables y `fit.ts` encoge lo que no quepa. Probado en el navegador a 667x320, 852x340 y 1180x760. **Sin verificar en un iPhone real.** 259 pruebas.
 - **Versión 1.3.1 publicada** (2026-12-23, con permiso de Marco), marcada `v1.3.1`. Antes se revisó la compilación final a 852x340: palanca, Configuración sin desplazarse, taller, una pelea y consola sin errores. Sin probar: el sonido en un iPhone real y `npm run test:e2e`.
+- **1.4, etapa 16 (rama `version-1.4`, 2026-12-23):** Battle Royale (estación en el ring del centro, `royaleMenu.ts`, `RING_GRANDE` 11×11 con salidas sorteadas, computadora que va por el más cercano, 3x cuando ya no hay personas en el ring, marcador de 4) y sobrecalentamiento solo en Arcade (`HEAT`; se multiplica en `pushCells`). Que el calor suba al embestir fue recomendación de Claude. De paso: la tarjeta del rival del torneo mostraba las barras del robot elegido antes, no las suyas. Probado en el navegador a 1024x768 y 852x340: partida de 4 completa, 2 personas con 3 robots, Clásico, revancha y torneo. Llamadas de dibujo: unas 190 en el estadio y hasta 215 en una pelea de 4 en el bambú (la meta es 160–190). Sin probar: teléfono real, sonido a oído y `npm run test:e2e`. 271 pruebas.
+- **Versión 1.4 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.4` a `main` con un commit de unión y se marcó `v1.4.0`. Antes se revisó la compilación final: Battle Royale de 4 completo y de 3, torneo, 2 jugadores y consola sin errores. Sin probar: un teléfono real, el sonido a oído y `npm run test:e2e`.

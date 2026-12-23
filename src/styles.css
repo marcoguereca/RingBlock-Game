@@ -4,6 +4,8 @@
   font-family: "Segoe UI", system-ui, sans-serif;
   --p0: #2f8cff;
   --p1: #ffd23f;
+  --p2: #3fcf6b;
+  --p3: #d94ad0;
   --ink: #1d2330;
 }
 * { box-sizing: border-box; }
@@ -45,6 +47,8 @@ input, textarea { user-select: text; }
 #callout strong { font-size: clamp(28px, 5.5vw, 56px); font-weight: 900; color: #fff; text-shadow: 0 5px 0 var(--ink); line-height: 1.05; max-width: 92vw; text-align: center; text-wrap: balance; }
 #callout strong[data-who="0"] { color: var(--p0); }
 #callout strong[data-who="1"] { color: var(--p1); }
+#callout strong[data-who="2"] { color: var(--p2); }
+#callout strong[data-who="3"] { color: var(--p3); }
 #callout[data-kind="count"] strong { font-size: clamp(56px, 12vw, 120px); }
 #callout span { margin-top: 6px; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 var(--ink); }
 
@@ -111,12 +115,26 @@ body:not([data-screen="playing"]) #pause-button { display: none; }
 }
 .player b { font-size: 14px; color: var(--ink); }
 .player b::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--c); }
-.player.p0 { --c: var(--p0); left: 16px; }
-.player.p1 { --c: var(--p1); right: 16px; text-align: right; }
+.player[hidden] { display: none; }
+.player.p0 { --c: var(--p0); }
+.player.p1 { --c: var(--p1); }
+.player.p2 { --c: var(--p2); }
+.player.p3 { --c: var(--p3); }
+.player.left { left: 16px; }
+.player.right { right: 16px; text-align: right; }
+/* Con 3 o 4 robots, el segundo de cada lado va encima del primero. */
+body.crowd:not(.touch) .player { width: min(210px, 24vw); }
+body:not(.touch) .player.p2, body:not(.touch) .player.p3 { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 92px); }
 .charge { height: 10px; border-radius: 5px; background: rgba(29, 35, 48, 0.15); overflow: hidden; }
 .charge div { height: 100%; background: var(--c); transform: scaleX(0); transform-origin: left; opacity: 0.55; }
 .charge div.ready { opacity: 1; }
-.p1 .charge div { transform-origin: right; }
+.right .charge div { transform-origin: right; }
+.heat { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1; }
+.heat[hidden] { display: none; }
+.heat i { flex: 1; height: 6px; border-radius: 3px; background: rgba(29, 35, 48, 0.15); overflow: hidden; }
+.heat b { display: block; height: 100%; background: linear-gradient(90deg, #ffb02e, #e8331c); transform: scaleX(0); transform-origin: left; }
+.right .heat { flex-direction: row-reverse; }
+.right .heat b { transform-origin: right; }
 
 kbd {
   display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; border-radius: 5px;
@@ -140,6 +158,8 @@ kbd {
 .panel h1 { margin: 0; font-size: clamp(34px, 7vw, 52px); font-weight: 900; color: #fff; text-shadow: 0 4px 0 var(--ink); -webkit-text-stroke: 1px var(--ink); }
 .panel h1[data-who="0"] { color: var(--p0); }
 .panel h1[data-who="1"] { color: var(--p1); }
+.panel h1[data-who="2"] { color: var(--p2); }
+.panel h1[data-who="3"] { color: var(--p3); }
 .tagline { margin: 4px 0 16px; font-weight: 600; opacity: 0.75; }
 .modes { border: 0; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; text-align: left; }
 .modes legend { font-weight: 800; margin-bottom: 6px; }
@@ -198,8 +218,9 @@ body.touch[data-screen="playing"] #touch-controls:not([hidden]) { display: flex;
 
 /* En pantallas táctiles: barras arriba (abajo van los controles), sin atajos de teclado. */
 body.touch .player { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 84px); width: min(220px, 40vw); padding: 6px 10px 8px; }
-body.touch .player.p0 { left: max(12px, env(safe-area-inset-left)); }
-body.touch .player.p1 { right: max(12px, env(safe-area-inset-right)); }
+body.touch .player.left { left: max(12px, env(safe-area-inset-left)); }
+body.touch .player.right { right: max(12px, env(safe-area-inset-right)); }
+body.touch .player.p2, body.touch .player.p3 { top: calc(max(14px, env(safe-area-inset-top)) + 170px); }
 body.touch kbd, body.touch .keys-hint, body.touch .select-hint, body.touch #controls-button, body.touch .island-hint, body.touch #station-enter kbd, body.touch #tour-fight kbd, body.touch #tour-back kbd { display: none; }
 body.touch .panel button.choice[data-local] { display: none; }
 
@@ -258,6 +279,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
   border-top: 6px solid var(--c); box-shadow: 0 4px 0 var(--ink); pointer-events: auto;
 }
 .pick.p1 { --c: var(--p1); }
+.pick[hidden] { display: none; }
 .pick h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
 .chooser { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chooser .name { font-size: 28px; font-weight: 900; }
@@ -382,8 +404,9 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   #callout[data-kind="count"] strong { font-size: 48px; }
   #callout span { font-size: 15px; margin-top: 2px; }
   body.touch .player { top: max(8px, env(safe-area-inset-top)); width: min(210px, 27vw); padding: 5px 10px 7px; gap: 4px; }
-  body.touch .player.p0 { left: max(12px, env(safe-area-inset-left)); }
-  body.touch .player.p1 { right: calc(max(12px, env(safe-area-inset-right)) + 54px); }
+  body.touch .player.left { left: max(12px, env(safe-area-inset-left)); }
+  body.touch .player.right { right: calc(max(12px, env(safe-area-inset-right)) + 54px); }
+  body.touch .player.p2, body.touch .player.p3 { top: calc(max(8px, env(safe-area-inset-top)) + 74px); }
   body.touch #pause-button { top: max(8px, env(safe-area-inset-top)); }
   body.touch .player b { font-size: 13px; }
   .stick { transform: scale(0.92); transform-origin: bottom left; }
@@ -467,6 +490,14 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 #island-ui .rules button { border: 0; border-radius: 0; box-shadow: none; padding: 7px 16px; background: #fff; }
 #island-ui .rules button + button { border-left: 2px solid var(--ink); }
 #island-ui .rules button.on { background: var(--ink); color: #fff; }
+
+/* Panel de Battle Royale: cuántos robots y cuántas personas. */
+.royale-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; box-shadow: 0 3px 0 var(--ink); background: #fff; }
+.seg[hidden] { display: none; }
+.panel .seg button { border: 0; border-radius: 0; box-shadow: none; padding: 7px 16px; background: #fff; }
+.panel .seg button + button { border-left: 2px solid var(--ink); }
+.panel .seg button.on { background: var(--ink); color: #fff; }
 .rules-desc { margin: 0; max-width: 34ch; padding: 4px 8px; border-radius: 8px; background: rgba(255, 253, 247, 0.85); font-size: 13px; font-weight: 600; }
 
 .station-card, .tour-card {

@@ -13,6 +13,17 @@ juego avanza a **30 pasos por segundo**: las reglas siempre dan el mismo resulta
   de largo y puede caerse solo.
 - Si los dos ruedan a la misma casilla, rebotan. Si los dos caen a la vez, el asalto se repite.
 
+## Sobrecalentamiento (solo Arcade)
+
+- Cada embestida sube el calor un 45 %; tres seguidas llegan al máximo.
+- Baja solo: de máximo a frío en 8 segundos. Cada asalto empieza en frío.
+- Al empujón se le suma hasta un 60 % según el calor del que lo recibe.
+
+## Battle Royale
+
+- 3 o 4 robots en un ring de 11×11; en cada asalto se sortea por qué lado sale cada quien.
+- Gana el asalto el último en el ring. Si los que quedan caen a la vez, se repite.
+
 ## Partida
 
 - Mejor de 3 asaltos de **45 segundos**.
