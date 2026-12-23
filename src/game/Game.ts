@@ -42,6 +42,9 @@ import { setCpuOpponent } from '../ui/hud';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
 import { adminAllowed, AdminPanel } from '../ui/adminPanel';
+import type { Cue } from '../render/introTimeline';
+import { IntroView } from '../render/introView';
+import { IntroScreen } from '../ui/introScreen';
 import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
@@ -49,7 +52,7 @@ import { browserStorage, loadSettings, saveSettings, type Settings } from '../sa
 const TICK = 1 / TICK_RATE;
 const PLAYERS = 2;
 /** island = taller-isla · menu = dificultad de 1 jugador (sobre la isla) · tour = islitas del torneo. */
-type Screen = 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
+type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
 
 export class Game {
@@ -146,6 +149,8 @@ export class Game {
   /** Semilla para la próxima partida; null = al azar; 'fixed' = salidas fijas del mapa (pruebas). */
   private nextSeed: number | 'fixed' | null = null;
   private elapsed = 0;
+  private readonly intro = new IntroView((kind) => this.introSound(kind));
+  private introUi!: IntroScreen;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = createRenderer(canvas);
@@ -301,10 +306,19 @@ export class Game {
       },
       () => (this.userPaused ? this.resume() : this.pause()),
     );
+    this.scene.add(this.intro.group);
+    this.introUi = new IntroScreen(
+      document,
+      () => {
+        this.showIsland();
+        this.sfx.ui();
+      },
+      () => this.intro.start(this.settings.reducedMotion), // otra vez desde el cielo, ya con sonido
+    );
     window.addEventListener('keydown', this.onGlobalKey);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
-    this.showIsland();
+    this.showIntro();
     // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
     // para que el juego publicado no los tenga a la mano.
     if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
@@ -450,7 +464,34 @@ export class Game {
   }
 
   /** Taller-isla: tu robot entre las 5 estaciones (versión 1.1, etapa 8). */
+  /** Pantalla de bienvenida: la animación de fondo hasta que se presione "Jugar". */
+  private showIntro(): void {
+    this.scenery.set('mar');
+    this.screen = 'intro';
+    this.menu.hide();
+    this.select.hide();
+    this.islandUi.hide();
+    this.tournament.hide();
+    this.intro.start(this.settings.reducedMotion);
+    this.introUi.show();
+    this.input.clear();
+  }
+
+  /** Sonidos de la animación (solo se oyen si ya se tocó algo: regla de los navegadores). */
+  private introSound(kind: Cue['kind']): void {
+    if (kind === 'boom') this.sfx.clash();
+    else if (kind === 'big') {
+      this.sfx.clash();
+      this.sfx.collapse();
+    } else if (kind === 'land') this.sfx.thud();
+    else if (kind === 'dash') this.sfx.dash();
+    else this.sfx.splash();
+  }
+
   private showIsland(): void {
+    this.intro.stop();
+    this.introUi.hide();
+    this.camera.userData.zoom = undefined; // la animación movió la cámara: se vuelve a calcular
     this.scenery.set('mar'); // el taller y el torneo siempre están en el mar
     this.select.hide();
     this.tournament.hide();
@@ -898,6 +939,12 @@ export class Game {
     const inIsland = this.screen === 'island' || this.screen === 'menu';
     const inTour = this.screen === 'tour';
     const inRing = !inIsland && !inTour;
+    const inIntro = this.screen === 'intro';
+    if (inIntro) {
+      this.intro.update(animDt);
+      this.intro.applyCamera(this.camera, this.scene);
+      if (this.intro.elapsed > 2.6) this.introUi.revealTitle();
+    }
     this.arenaView.group.visible = inRing;
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
@@ -905,7 +952,7 @@ export class Game {
     this.tourView.group.visible = inTour;
     if (inIsland) this.island.update(animDt);
     if (inTour) this.tourView.update(animDt);
-    for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage;
+    for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage && !inIntro;
     this.garagePreview.root.visible = inGarage;
     if (inGarage) this.garagePreview.update(dt, performance.now() / 1000);
     for (const p of this.previews) {
@@ -917,7 +964,7 @@ export class Game {
     // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
     // En Arcade se apura cuando el ring está por encogerse.
     const rush = this.screen === 'playing' && this.bout.mode.shrink && this.bout.clock >= this.bout.mode.shrinkStartTicks;
-    this.music.play(this.screen === 'playing' ? trackFor(this.env) : 'taller', rush ? 1.12 : 1);
+    this.music.play(this.screen === 'playing' ? trackFor(this.env) : inIntro ? 'japon' : 'taller', rush ? 1.12 : 1);
     this.music.setDucked(this.screen === 'playing' && (this.userPaused || this.bout.phase === 'matchOver'));
     document.body.dataset.screen = this.screen;
     this.renderer.render(this.scene, this.camera);
@@ -1060,6 +1107,10 @@ export class Game {
           this.showTournament(name === 'tournament' ? 'arcade' : 'pro');
           return { state: name };
         }
+        if (name === 'intro') {
+          this.showIntro();
+          return { state: name };
+        }
         if (name === 'garage') {
           this.showGarage();
           return { state: name };
@@ -1132,6 +1183,7 @@ export class Game {
     this.controls.dispose();
     this.menu.dispose();
     this.tournament.dispose();
+    this.introUi.dispose();
     this.islandUi.dispose();
     this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
     this.canvas.removeEventListener('pointerup', this.onCanvasUp);

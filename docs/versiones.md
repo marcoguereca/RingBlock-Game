@@ -8,13 +8,13 @@ trabajo) y **etiquetas** (marcas fijas en un momento del código).
 | Rama | Qué es |
 |---|---|
 | `main` | Lo que está publicado. Cada cambio aquí se prueba y, si pasa, se publica solo. |
-| `version-1.1` | El trabajo de la versión 1.1. No se publica hasta unirla a `main`. |
+| `version-1.2` | El trabajo de la versión 1.2. No se publica hasta unirla a `main`. |
 
 Así lo publicado sigue en línea, estable, mientras se construye la siguiente versión.
 
 ## Cómo sale una versión nueva
 
-1. Se trabaja en `version-1.1`. Cada subida corre las pruebas, pero **no** publica.
+1. Se trabaja en una rama `version-x.y`. Cada subida corre las pruebas, pero **no** publica.
 2. Cuando la versión está lista, se abre un **pull request** (solicitud para unir) de
    `version-1.1` a `main`. GitHub muestra todos los cambios y corre las pruebas otra vez.
 3. Al unirla, se publica sola en <https://marcoguereca.github.io/RingBlock-Game/>.
