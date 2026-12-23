@@ -1,6 +1,6 @@
 # RingBlock
 
-**[Jugar ahora](https://marcoguereca.github.io/RingBlock/)** · Versión 1.0
+**[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.0
 
 Mini-sumo de bloques para el navegador: saca al robot rival del ring. Se juega contra la
 computadora, en un torneo de 5 rivales o con un amigo en el mismo teclado. En celular se juega
@@ -28,7 +28,7 @@ Cada cambio en `main` se prueba y se publica solo en GitHub Pages
 
 ## Documentación
 
-- **[Cómo funciona, en un dibujo](https://marcoguereca.github.io/RingBlock/como-funciona.html)**: las partes del juego en bloques.
+- **[Cómo funciona, en un dibujo](https://marcoguereca.github.io/RingBlock-Game/como-funciona.html)**: las partes del juego en bloques.
 - [docs/](docs/README.md): cómo jugar, reglas, código y versiones.
 - [ARQUITECTURA.md](ARQUITECTURA.md): todas las decisiones, sus motivos y el plan por etapas.
 - [CHANGELOG.md](CHANGELOG.md): qué trae cada versión.

@@ -1,7 +1,7 @@
 # Cambios de RingBlock
 
 Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su página en
-[Releases](https://github.com/marcoguereca/RingBlock/releases). El plan completo está en
+[Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## [Sin publicar] — versión 1.1 (en la rama `version-1.1`)
@@ -11,7 +11,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 ## [1.0.0] — 2026-12-23
 
-Primera versión pública: <https://marcoguereca.github.io/RingBlock/>
+Primera versión pública: <https://marcoguereca.github.io/RingBlock-Game/>
 
 ### Pelea
 - Mini-sumo por casillas: los robots ruedan de casilla en casilla y ganan sacando al rival del ring.
