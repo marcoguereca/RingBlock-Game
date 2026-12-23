@@ -148,6 +148,27 @@
         <p class="select-hint"><span id="select-hint-text">Cuando los dos estén listos empieza la pelea</span> · <kbd>Enter</kbd> empieza ya</p>
       </div>
 
+      <div id="garage" hidden>
+        <header class="select-head">
+          <h2>Garaje</h2>
+          <button id="garage-back" type="button">◀ Taller <kbd>Esc</kbd></button>
+        </header>
+        <section class="pick p0 garage-card" aria-label="Tu robot">
+          <div class="chooser">
+            <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+            <strong class="name" aria-live="polite"></strong>
+            <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+          </div>
+          <p class="tagline"></p>
+          <div class="bars"></div>
+          <div class="paints" role="group" aria-label="Pintura"></div>
+          <span class="paint-name" aria-live="polite"></span>
+          <button type="button" class="blade-toggle" aria-pressed="false">Poner cuchillas laterales <kbd>C</kbd></button>
+          <p class="blade-help">Al cargar bajan y tu embestida pega en <b>3 casillas de ancho</b>. Cargas más lento y, si una queda fuera del ring, <b>pierdes</b>.</p>
+          <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> pintura</p>
+        </section>
+      </div>
+
       <div id="match-over" class="overlay" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden>
         <div class="panel result">
           <h1 id="match-title"></h1>

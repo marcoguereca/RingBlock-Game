@@ -96,13 +96,17 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   const line = lineTo(me, foe);
 
   // Esquivar: el rival está cargando y me apunta.
-  if (foe.mode === 'charging' && foe.chargeHeld && lineTo(foe, me) === foe.facing && rng() < knobs.dodge) {
-    const side = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger));
+  if (foe.mode === 'charging' && foe.chargeHeld && inLane(foe, me, foe.facing) && rng() < knobs.dodge) {
+    // Con cuchillas su embestida mide 3 casillas de ancho: hay que irse hacia el lado que más aleja.
+    const out = (d: Dir) => offLane(foe, after(me, d), foe.facing);
+    const open = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger) && out(d) > offLane(foe, me, foe.facing));
+    const best = Math.max(...open.map(out));
+    const side = open.filter((d) => out(d) === best);
     if (side.length) return press(side[Math.floor(rng() * side.length)]);
   }
 
   // Contraataque: mientras el rival carga no se mueve. Si no me apunta, ir por él.
-  if (knobs.counter && foe.mode === 'charging' && lineTo(foe, me) !== foe.facing && rng() < knobs.counter) {
+  if (knobs.counter && foe.mode === 'charging' && !inLane(foe, me, foe.facing) && rng() < knobs.counter) {
     const range = me.stats.dashRange + state.mode.dashRangeExtra;
     if (line && distance(me, foe) === 1) return press(line);
     if (line && distance(me, foe) <= range && dashIsSafe(arena, me, line, null, range)) {
@@ -112,14 +116,13 @@ export function think(brain: AiBrain, state: MatchState): Intent {
     }
     // Acercarse sin ponerse delante de su pala.
     const flank = DIRS.filter((d) => {
-      const next = { x: me.x + DIR_VECTORS[d].dx, y: me.y + DIR_VECTORS[d].dy };
-      return safeStep(arena, me, d, foe, 0, danger) && lineTo(foe, next) !== foe.facing;
+      return safeStep(arena, me, d, foe, 0, danger) && !inLane(foe, after(me, d), foe.facing);
     }).sort((a, b) => distAfter(me, a, foe) - distAfter(me, b, foe));
     if (flank.length) return press(flank[0]);
   }
 
   // Acorralado: el rival me tiene en línea y detrás de mí está la orilla. Salirme de la línea.
-  const threat = lineTo(foe, me);
+  const threat = lineTo(foe, me) ?? DIRS.find((d) => inLane(foe, me, d));
   if (threat && distance(me, foe) <= foe.stats.dashRange + state.mode.dashRangeExtra + 1 && edgeBehind(arena, me, threat, 3)) {
     if (rng() < knobs.edgeCaution * 0.9) {
       const side = PERP[threat].filter((d) => safeStep(arena, me, d, foe, 0, danger));
@@ -204,6 +207,23 @@ function lineTo(a: { x: number; y: number }, b: { x: number; y: number }): Dir |
   if (a.x === b.x && a.y !== b.y) return b.y < a.y ? 'up' : 'down';
   if (a.y === b.y && a.x !== b.x) return b.x < a.x ? 'left' : 'right';
   return null;
+}
+
+function after(p: { x: number; y: number }, d: Dir): { x: number; y: number } {
+  return { x: p.x + DIR_VECTORS[d].dx, y: p.y + DIR_VECTORS[d].dy };
+}
+
+/** Qué tan a un lado está `p` de la línea que sale de `from` hacia `d` (0 = justo enfrente). */
+function offLane(from: RobotState, p: { x: number; y: number }, d: Dir): number {
+  const v = DIR_VECTORS[d];
+  return Math.abs((p.x - from.x) * v.dy - (p.y - from.y) * v.dx);
+}
+
+/** ¿Una embestida de `from` hacia `d` alcanzaría a `p`? Cuenta las columnas de sus cuchillas. */
+function inLane(from: RobotState, p: { x: number; y: number }, d: Dir): boolean {
+  const v = DIR_VECTORS[d];
+  const forward = (p.x - from.x) * v.dx + (p.y - from.y) * v.dy;
+  return forward > 0 && offLane(from, p, d) <= (from.stats.blades ? 1 : 0);
 }
 
 /** ¿Puedo dar un paso en esa dirección sin salirme (y, si avoidEdge, sin quedar en la orilla)? */

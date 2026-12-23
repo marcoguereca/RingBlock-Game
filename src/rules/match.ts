@@ -69,6 +69,7 @@ export function step(state: MatchState, intents: readonly Intent[]): GameEvent[]
   const moves = readIntents(state, intents, events);
   stepDashes(state, events);
   resolveMoves(state, moves, events);
+  checkBlades(state, events);
   checkRoundOver(state, events);
   return events;
 }
@@ -93,6 +94,7 @@ export function removeTiles(state: MatchState, cells: readonly Cell[], event: Ga
     if (r.mode === 'falling' || r.mode === 'out') continue;
     if (!isTile(state.arena, r.x, r.y)) fall(r, r.x, r.y, events);
   }
+  checkBlades(state, events);
   checkRoundOver(state, events);
   return events;
 }
@@ -125,6 +127,61 @@ export function stunRobotsAt(state: MatchState, cells: readonly Cell[], ticks: n
 
 function cloneArena(arena: Arena): Arena {
   return { ...arena, tiles: arena.tiles.map((row) => row.slice()), starts: arena.starts.map((s) => ({ ...s })) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cuchillas laterales (ARQUITECTURA.md §2.9.1): bajan al cargar la embestida y suben al terminarla.
+
+export function bladesDown(r: RobotState): boolean {
+  return !!r.stats.blades && (r.mode === 'charging' || r.mode === 'dashing');
+}
+
+/** Las dos casillas de las cuchillas: a los lados de (x, y) para un robot que mira hacia `facing`. */
+export function bladeCells(x: number, y: number, facing: Dir): [Cell, Cell] {
+  const v = DIR_VECTORS[facing];
+  return [
+    { x: x + v.dy, y: y - v.dx },
+    { x: x - v.dy, y: y + v.dx },
+  ];
+}
+
+/** La cuchilla que quedó fuera del ring, si hay alguna abajo. */
+function bladeOut(state: MatchState, r: RobotState): Cell | undefined {
+  if (!bladesDown(r)) return undefined;
+  return bladeCells(r.x, r.y, r.facing).find((c) => !isTile(state.arena, c.x, c.y));
+}
+
+/** Con una cuchilla abajo fuera del ring se pierde, aunque el cuerpo siga adentro (sin tambaleo). */
+function checkBlades(state: MatchState, events: GameEvent[]): void {
+  for (const r of state.robots) {
+    const out = bladeOut(state, r);
+    if (out) fall(r, out.x, out.y, events);
+  }
+}
+
+/** El rival al que le pega la embestida de `r` al avanzar a `n` (con cuchillas, 3 columnas). */
+function dashTarget(state: MatchState, r: RobotState, n: Cell): RobotState | undefined {
+  const front = robotAt(state, n.x, n.y, r);
+  if (front || !bladesDown(r)) return front;
+  for (const c of bladeCells(n.x, n.y, r.facing)) {
+    const hit = robotAt(state, c.x, c.y, r);
+    if (hit) return hit;
+  }
+  // Alguien que ya estaba pegado a un lado cuando empezó: también se lo lleva.
+  const beside = bladeCells(r.x, r.y, r.facing);
+  return state.robots.find((o) => o !== r && standing(o) && beside.some((c) => c.x === o.x && c.y === o.y));
+}
+
+/** ¿Dos embestidas se encuentran en este paso? */
+function dashesMeet(a: RobotState, b: RobotState): boolean {
+  const na = ahead(a.x, a.y, a.facing);
+  const nb = ahead(b.x, b.y, b.facing);
+  if (na.x === nb.x && na.y === nb.y) return true;
+  if (b.facing !== OPPOSITE[a.facing]) return false;
+  const v = DIR_VECTORS[a.facing];
+  const along = (b.x - a.x) * v.dx + (b.y - a.y) * v.dy;
+  const side = Math.abs((b.x - a.x) * v.dy - (b.y - a.y) * v.dx);
+  return (along === 1 || along === 2) && side <= (a.stats.blades || b.stats.blades ? 1 : 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -300,10 +357,7 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       const a = stepping[i];
       const b = stepping[j];
       if (handled.has(a) || handled.has(b)) continue;
-      const na = ahead(a.x, a.y, a.facing);
-      const nb = ahead(b.x, b.y, b.facing);
-      const meet = (na.x === b.x && na.y === b.y && nb.x === a.x && nb.y === a.y) || (na.x === nb.x && na.y === nb.y);
-      if (!meet) continue;
+      if (!dashesMeet(a, b)) continue;
       handled.add(a);
       handled.add(b);
       events.push({ type: 'clash', robots: [a.id, b.id] });
@@ -323,12 +377,17 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
 
   for (const r of stepping) {
     if (handled.has(r) || r.mode !== 'dashing') continue;
+    const out = bladeOut(state, r); // volteó justo al soltar y una cuchilla quedó fuera
+    if (out) {
+      fall(r, out.x, out.y, events);
+      continue;
+    }
     const n = ahead(r.x, r.y, r.facing);
     if (!isTile(state.arena, n.x, n.y)) {
       fall(r, n.x, n.y, events); // la embestida no perdona: no hay tambaleo
       continue;
     }
-    const target = robotAt(state, n.x, n.y, r);
+    const target = dashTarget(state, r, n);
     if (target) {
       r.dashHit = true;
       endDash(r);
@@ -336,9 +395,16 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       push(state, target, r.facing, pushCells(r.dashPush, r.stats, target.stats), r.id, events);
       continue;
     }
-    r.motion = { kind: 'dash', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.dashStepTicks, elapsed: 0, dir: r.facing };
+    const fromX = r.x;
+    const fromY = r.y;
+    r.motion = { kind: 'dash', fromX, fromY, toX: n.x, toY: n.y, total: TIMING.dashStepTicks, elapsed: 0, dir: r.facing };
     r.x = n.x;
     r.y = n.y;
+    const off = bladeOut(state, r); // avanzó y una cuchilla quedó en el vacío
+    if (off) {
+      fall(r, off.x, off.y, events, fromX, fromY);
+      continue;
+    }
     r.timer = TIMING.dashStepTicks;
     if (--r.dashLeft <= 0) endDash(r); // se pasó de largo: queda expuesto
   }
@@ -465,15 +531,25 @@ function fall(r: RobotState, x: number, y: number, events: GameEvent[], fromX = 
 }
 
 function checkRoundOver(state: MatchState, events: GameEvent[]): void {
-  const standing = state.robots.filter((r) => r.mode !== 'falling' && r.mode !== 'out');
-  if (standing.length === state.robots.length || standing.length > 1) return;
+  const left = state.robots.filter(standing);
+  if (left.length === state.robots.length || left.length > 1) return;
   state.phase = 'over';
-  state.winner = standing.length === 1 ? standing[0].id : -1;
+  state.winner = left.length === 1 ? left[0].id : -1;
   events.push({ type: 'roundOver', winner: state.winner });
 }
 
+function standing(r: RobotState): boolean {
+  return r.mode !== 'falling' && r.mode !== 'out';
+}
+
+/** Quién ocupa la casilla: un robot ahí, o una de sus cuchillas si las tiene abajo. */
 function robotAt(state: MatchState, x: number, y: number, except: RobotState): RobotState | undefined {
-  return state.robots.find((o) => o !== except && o.x === x && o.y === y && o.mode !== 'falling' && o.mode !== 'out');
+  return state.robots.find(
+    (o) =>
+      o !== except &&
+      standing(o) &&
+      ((o.x === x && o.y === y) || (bladesDown(o) && bladeCells(o.x, o.y, o.facing).some((c) => c.x === x && c.y === y))),
+  );
 }
 
 function ahead(x: number, y: number, dir: Dir): { x: number; y: number } {

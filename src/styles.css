@@ -280,6 +280,31 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .pick button:focus-visible, .select-head button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
 @media (max-width: 640px) { .select-hint { display: none; } .pick { width: 48vw; padding: 10px; } .chooser .name { font-size: 22px; } }
 
+/* Garaje: el robot gira a la izquierda del ring y la tarjeta va a la derecha. */
+#garage { position: absolute; inset: 0; pointer-events: none; }
+#garage[hidden] { display: none; }
+#garage button { pointer-events: auto; }
+.pick.garage-card {
+  position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(360px, 46vw); max-height: calc(100dvh - 100px); overflow-y: auto;
+}
+.pick.garage-card .paint-name { text-align: center; margin-bottom: 8px; }
+.pick .blade-toggle { width: 100%; font-size: 15px; padding: 8px; }
+.pick .blade-toggle[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.pick .blade-toggle[aria-pressed="true"] kbd { background: #fff; color: var(--ink); }
+.blade-help { margin: 8px 0 0; font-size: 12px; line-height: 1.35; }
+.blade-note { margin: -4px 0 6px; font-size: 12px; font-weight: 900; color: #a5281c; }
+.blade-note[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick.garage-card { bottom: 8px; top: 62px; max-height: none; padding: 8px 12px; width: min(380px, 48vw); }
+  .garage-card .tagline, .garage-card .keys-hint { display: none; }
+  .garage-card .bars { gap: 2px; margin-bottom: 4px; }
+  .garage-card .paints { flex-wrap: wrap; }
+  .garage-card .blade-help { margin-top: 4px; }
+  .blade-note { margin: -2px 0 2px; }
+  .pick .tagline { min-height: 0; margin: 2px 0 4px; }
+}
+
 /* Menú en dos pasos: modo (inicio) y rival */
 .menu-step[hidden] { display: none; }
 .choice-list { display: grid; gap: 10px; margin: 0 0 14px; }
@@ -393,7 +418,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 .pick.rival .chooser .prev, .pick.rival .chooser .next { visibility: hidden; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .pick .paints { margin: 2px 0 4px; gap: 3px; flex-wrap: nowrap; }
+  .pick .paints { margin: 2px 0 4px; gap: 3px; }
   .pick .paints button { width: 24px; height: 24px; border-radius: 6px; }
   .pick .paints button .sw { width: 18px; height: 18px; border-width: 1.5px; border-radius: 4px; }
   .pick .paint-name { margin-top: 0; }

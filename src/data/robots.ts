@@ -52,6 +52,11 @@ export const ROBOTS: Record<RobotId, RobotDef> = {
 
 export const ROBOT_ORDER: RobotId[] = ['brick', 'speedy', 'titan'];
 
+/** Las mismas piezas, con o sin las cuchillas laterales del garaje. */
+export function withBlades(parts: RobotParts, on: boolean): RobotParts {
+  return { ...parts, blades: on };
+}
+
 /** Robot "normal" que usan las pruebas de reglas. */
 export const PROTOTIPO: RobotParts = {
   chassis: CHASSIS.normal,

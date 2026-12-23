@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { createBrain, think, type AiKnobs } from '../../src/ai/brain';
+import { RING_CLASICO } from '../../src/data/arenas';
+import { MODES } from '../../src/data/modes';
+import { PROTOTIPO, withBlades } from '../../src/data/robots';
+import { parseArena } from '../../src/rules/arena';
+import { collapseTiles, createMatch, step } from '../../src/rules/match';
+import { deriveStats } from '../../src/rules/stats';
+import { NO_INTENT, type Dir, type GameEvent, type Intent, type MatchState, type RobotState } from '../../src/rules/types';
+
+const arena = parseArena(RING_CLASICO);
+const base = deriveStats(PROTOTIPO);
+const bladed = deriveStats(withBlades(PROTOTIPO, true));
+const N = NO_INTENT;
+const hold: Intent = { move: null, movePressed: false, charge: true };
+const press = (move: Dir): Intent => ({ move, movePressed: true, charge: false });
+
+/** Pelea con salidas fijas; `a` y `b` dicen dónde y cómo está cada robot. */
+function setup(a: Partial<RobotState>, b: Partial<RobotState> = { x: 6, y: 6 }, stats = [bladed, base], mode: 'arcade' | 'pro' = 'arcade'): MatchState {
+  const m = createMatch(arena, MODES[mode], stats);
+  Object.assign(m.robots[0], a);
+  Object.assign(m.robots[1], b);
+  return m;
+}
+
+function run(m: MatchState, intents: Intent[], ticks: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (let i = 0; i < ticks; i++) events.push(...step(m, intents));
+  return events;
+}
+
+describe('cuchillas laterales: piezas', () => {
+  it('cargan más lento y marcan al robot', () => {
+    expect(bladed.blades).toBe(true);
+    expect(base.blades).toBeFalsy();
+    expect(bladed.chargeMaxTicks).toBeGreaterThan(base.chargeMaxTicks);
+    expect(bladed.chargeMinTicks).toBeGreaterThan(base.chargeMinTicks);
+    expect(deriveStats(withBlades(PROTOTIPO, false))).toEqual(base);
+  });
+});
+
+describe('cuchillas laterales: riesgo', () => {
+  it('si una cuchilla queda fuera del ring al cargar, el robot pierde (sin tambaleo, en los dos modos)', () => {
+    for (const mode of ['arcade', 'pro'] as const) {
+      const m = setup({ x: 0, y: 4, facing: 'up' }, { x: 6, y: 6 }, [bladed, base], mode);
+      const events = run(m, [hold, N], 1);
+      expect(events, mode).toContainEqual({ type: 'fall', robot: 0 });
+      expect(events.some((e) => e.type === 'teeter'), mode).toBe(false);
+      expect(m.winner, mode).toBe(1);
+    }
+  });
+
+  it('en el mismo lugar, sin cuchillas no pasa nada', () => {
+    const m = setup({ x: 0, y: 4, facing: 'up' }, { x: 6, y: 6 }, [base, base]);
+    expect(run(m, [hold, N], 5).some((e) => e.type === 'fall')).toBe(false);
+  });
+
+  it('girar mientras carga hasta sacar una cuchilla también tira', () => {
+    const m = setup({ x: 4, y: 0, facing: 'down' });
+    run(m, [hold, N], 3);
+    expect(m.robots[0].mode).toBe('charging');
+    const events = run(m, [{ move: 'right', movePressed: true, charge: true }, N], 1);
+    expect(events).toContainEqual({ type: 'fall', robot: 0 });
+  });
+
+  it('si sueltas antes de la carga mínima, las cuchillas suben y no pasa nada', () => {
+    const m = setup({ x: 4, y: 4, facing: 'up' });
+    run(m, [hold, N], 3);
+    run(m, [N, N], 1);
+    expect(m.robots[0].mode).toBe('idle');
+    Object.assign(m.robots[0], { x: 0 });
+    expect(run(m, [N, N], 5).some((e) => e.type === 'fall')).toBe(false);
+  });
+
+  it('si la orilla se cae bajo una cuchilla abajo, el robot pierde', () => {
+    const m = setup({ x: 1, y: 4, facing: 'up' });
+    run(m, [hold, N], 2);
+    const events = collapseTiles(m, [{ x: 0, y: 4 }]);
+    expect(events).toContainEqual({ type: 'fall', robot: 0 });
+  });
+
+  it('embestir de modo que una cuchilla salga del ring tira al que embiste', () => {
+    // Columna 1: al llegar a la fila 1 la cuchilla izquierda queda en (0, 1), que no existe.
+    const m = setup({ x: 1, y: 3, facing: 'up', mode: 'dashing', timer: 0, dashLeft: 3, dashPush: 2 });
+    const events = run(m, [N, N], 12);
+    expect(events).toContainEqual({ type: 'fall', robot: 0 });
+  });
+});
+
+describe('cuchillas laterales: ataque', () => {
+  const dash = { x: 4, y: 6, facing: 'up' as const, mode: 'dashing' as const, timer: 0, dashLeft: 4, dashPush: 2 };
+
+  it('la embestida pega en las 3 columnas', () => {
+    for (const x of [3, 4, 5]) {
+      const m = setup({ ...dash }, { x, y: 4 });
+      const events = run(m, [N, N], 6);
+      expect(events.some((e) => e.type === 'push' && e.target === 1), `columna ${x}`).toBe(true);
+    }
+  });
+
+  it('sin cuchillas no alcanza a la columna de al lado', () => {
+    const m = setup({ ...dash }, { x: 3, y: 4 }, [base, base]);
+    expect(run(m, [N, N], 6).some((e) => e.type === 'push')).toBe(false);
+  });
+
+  it('rodar contra una cuchilla abajo es chocar con el robot: lo empuja y le quita la carga', () => {
+    const m = setup({ x: 4, y: 4, facing: 'up' }, { x: 2, y: 4 });
+    run(m, [hold, N], 2);
+    const events = run(m, [hold, press('right')], 1);
+    expect(events.some((e) => e.type === 'push' && e.target === 0)).toBe(true);
+    expect(m.robots[0].mode).toBe('pushed');
+    expect(m.robots[1]).toMatchObject({ x: 2, y: 4 });
+  });
+
+  it('dos embestidas de frente en columnas vecinas chocan', () => {
+    const fight = { mode: 'dashing' as const, timer: 0, dashLeft: 3, dashPush: 2 };
+    const m = setup({ x: 3, y: 3, facing: 'right', ...fight }, { x: 4, y: 4, facing: 'left', ...fight }, [bladed, bladed]);
+    expect(run(m, [N, N], 1).some((e) => e.type === 'clash')).toBe(true);
+  });
+});
+
+describe('cuchillas laterales: la computadora', () => {
+  const knobs: AiKnobs = { reactionTicks: 4, aggression: 0, mistakeRate: 0, edgeCaution: 0.9, dodge: 1, chargeFill: 0.5 };
+
+  it('se quita de las 3 columnas, no solo de la de enfrente', () => {
+    // El rival carga hacia la derecha por la fila 3; la computadora está en la fila 4 (la de su cuchilla).
+    const m = setup({ x: 2, y: 3, facing: 'right', mode: 'charging', chargeHeld: true, charge: 10 }, { x: 5, y: 4, facing: 'left' });
+    for (let seed = 1; seed <= 5; seed++) expect(think(createBrain(1, knobs, seed), m).move, `semilla ${seed}`).toBe('down');
+  });
+});

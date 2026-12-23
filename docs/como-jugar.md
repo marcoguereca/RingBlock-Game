@@ -29,7 +29,7 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 | **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
 | **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
 | **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
-| **Garaje** | Próximamente: pinturas y cuchillas laterales |
+| **Garaje** | Pintura de cada robot y ponerle o quitarle las cuchillas laterales |
 | **Configuración** | Volumen, calidad y más |
 
 - **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
@@ -39,6 +39,17 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
   siguiente pelea (ver [reglas](reglas.md)).
 
 Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al taller.
+
+## Garaje
+
+Elige el robot con `A` `D` (o las flechas), su pintura con `W` `S` y ponle o quítale las
+**cuchillas laterales** con `C` (o tocando el botón). Con `Esc` o `Enter` regresas al taller y sales
+con el robot que dejaste a la vista. Todo se guarda en el navegador.
+
+Las cuchillas **bajan solas al cargar**: tu embestida pega en **3 casillas de ancho** y rodar contra
+una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchilla queda **fuera del
+ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
+ese lado está en la orilla. Las usan las personas; los rivales y la computadora pelean sin ellas.
 
 ## Torneo
 

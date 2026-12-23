@@ -555,3 +555,11 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - **Pirámide en la selva** (`jungleScenery.ts`): losas con musgo, pirámides escalonadas, árboles, helechos, estatuas de jaguar y tucanes. Peligro "casillas que desaparecen": las **losas color arena tiemblan y se hunden** en un hueco (4 a la vez).
   - **Pruebas:** 109 de reglas (cada país usa los mismos 4 tipos de peligro; las partidas de la computadora terminan en los 10 lugares).
   - Probado en el navegador de Claude (computadora y celular acostado): lámina, losas, mapa completo y mensaje de campeón; sin errores. Dibujos por cuadro: peleas ~133; el mapa con los 5 rivales a la vista llega a 259 (pantalla de menú, sin pelea).
+- **Etapa 13 "Garaje y cuchillas"** (2026-12-23, rama `version-1.1`; **falta la música**, que necesita permiso de Marco por la licencia):
+  - **Garaje** (`ui/garageScreen.ts`): desde la estación del taller, pintura de cada robot y cuchillas puestas o quitadas; se guarda con el progreso (`blades`, los guardados anteriores quedan sin cuchillas). El robot que queda a la vista es con el que sales.
+  - **Reglas** (`rules/match.ts`, §2.9.1): bajan al cargar y suben al terminar; abajo ocupan las dos casillas de al lado (embestida de 3 columnas, rodar contra ellas es chocar, choque de frente en columnas vecinas); fuera del ring o sobre un hueco, se pierde sin tambaleo. Carga 35 % más lenta (`rules/stats.ts`).
+  - **Decisiones tomadas al programar** (cambiables): las usan las personas (también el jugador 2); los rivales y la computadora no, pero sí se quitan de las 3 columnas. Quien ya estaba pegado a un lado al embestir también sale empujado.
+  - **Dibujo** (`render/models/blades.ts`): hojas con dientes, paradas cuando están guardadas y **rojas** cuando ese lado está en la orilla. Las barras de "Carga rápida" lo reflejan y la tarjeta dice "Con cuchillas laterales".
+  - De paso: en celular las 11 pinturas ya caben (usan dos filas).
+  - **Pruebas:** 124 de reglas (15 nuevas: piezas, riesgo, ataque, la computadora y el guardado).
+  - Probado en el navegador de Claude (computadora y celular acostado): garaje, guardado, hojas abajo al cargar, aviso rojo, caída por la cuchilla y pelea contra la computadora.

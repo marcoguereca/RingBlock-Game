@@ -3,6 +3,7 @@ import type { PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { disposeObject3D } from './dispose';
 import { buildRobotModel, type RobotModel } from './models';
+import { Blades } from './models/blades';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 
@@ -326,8 +327,8 @@ export class IslandView {
     return this.route.length > 0;
   }
 
-  setRobot(id: RobotId, paint: PaintId): void {
-    const key = `${id}:${paint}`;
+  setRobot(id: RobotId, paint: PaintId, blades = false): void {
+    const key = `${id}:${paint}:${blades}`;
     if (key === this.modelKey) return;
     if (this.model) {
       this.holder.remove(this.model.root);
@@ -335,6 +336,7 @@ export class IslandView {
     }
     this.modelKey = key;
     this.model = buildRobotModel(id, undefined, paint);
+    if (blades) this.model.root.add(new Blades().root); // guardadas
     this.holder.add(this.model.root);
   }
 

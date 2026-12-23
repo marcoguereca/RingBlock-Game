@@ -1,9 +1,12 @@
 import type { PaintId } from '../data/paints';
 import * as THREE from 'three';
+import { isTile } from '../rules/arena';
+import { bladeCells, bladesDown } from '../rules/match';
 import type { Dir, MatchState, RobotState } from '../rules/types';
 import { toWorld, WATER_Y } from './arenaView';
 import type { RobotId } from '../data/robots';
 import { buildRobotModel, type RobotModel } from './models';
+import { Blades } from './models/blades';
 
 // Dibuja un robot a partir del estado de las reglas. Solo lee; nunca decide nada.
 
@@ -24,6 +27,8 @@ export class RobotView {
   private readonly ring: THREE.Mesh;
   private readonly ringMat: THREE.MeshBasicMaterial;
   private readonly label: THREE.Sprite;
+  /** Solo si el robot trae cuchillas laterales. */
+  private blades: Blades | null = null;
   private angle = 0;
   private wheelSpin = 0;
   private lastX = 0;
@@ -124,6 +129,7 @@ export class RobotView {
       squash = 0.9;
     }
     this.model.setGlow(glow);
+    if (r.stats.blades) this.updateBlades(state, r);
 
     const w = toWorld(state.arena, gx, gy);
     this.root.position.set(w.x, h, w.z);
@@ -146,6 +152,19 @@ export class RobotView {
     this.label.visible = r.mode !== 'out';
     this.ring.position.y = 0.012 - h; // el aro se queda en el piso
     this.ringMat.opacity = 0.75 + 0.25 * Math.sin(time * 4);
+  }
+
+  private updateBlades(state: MatchState, r: RobotState): void {
+    if (!this.blades) {
+      this.blades = new Blades();
+      this.tilt.add(this.blades.root);
+    }
+    // Roja si esa cuchilla está en la última casilla (o ya quedaría fuera al bajarla).
+    const danger = bladeCells(r.x, r.y, r.facing).map(
+      (c) => !isTile(state.arena, c.x, c.y) || !isTile(state.arena, 2 * c.x - r.x, 2 * c.y - r.y),
+    );
+    const out = r.mode === 'falling' || r.mode === 'out';
+    this.blades.update(out || bladesDown(r), out ? [] : danger);
   }
 
   snapTo(state: MatchState, r: RobotState): void {

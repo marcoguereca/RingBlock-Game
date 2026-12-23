@@ -38,6 +38,8 @@ export interface RobotParts {
   chassis: { id: string; weight: number };
   motors: { id: string; power: number };
   shovel: { id: string; force: number; chargeMinTicks: number; chargeMaxTicks: number; reach: number };
+  /** Cuchillas laterales instaladas (pieza opcional del garaje). */
+  blades?: boolean;
 }
 
 export interface RobotStats {
@@ -47,6 +49,8 @@ export interface RobotStats {
   chargeMinTicks: number;
   chargeMaxTicks: number;
   dashRange: number;
+  /** Con cuchillas laterales: al cargar y embestir ocupa 3 casillas de ancho. */
+  blades?: boolean;
 }
 
 export interface ModeConfig {

@@ -29,7 +29,10 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **México completo** (etapa 12): Quetzal pelea en una **azotea con lluvia** (lámina mojada que te
   hace resbalar) y Jaguar, el jefe, en una **pirámide en la selva** (losas que se hunden). Pinturas
   Verde quetzal y Negro y oro.
-- Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
+- **Garaje** (etapa 13): cambia la pintura de cada robot y ponle o quítale las **cuchillas
+  laterales**. Bajan al cargar, hacen que tu embestida pegue en 3 casillas de ancho y la carga sea
+  más lenta; si una queda fuera del ring, pierdes (se pone roja en la orilla).
+- Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13; la música sigue pendiente).
 
 ## [1.0.0] — 2026-12-23
 

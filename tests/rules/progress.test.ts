@@ -2,19 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAINTS } from '../../src/data/paints';
 import { ROBOTS } from '../../src/data/robots';
 import { PHASES, phaseOf, phaseRivals, RIVALS } from '../../src/data/tournament';
-import {
-  isPhaseOpen,
-  phaseBeaten,
-  loadProgress,
-  newProgress,
-  PROGRESS_KEY,
-  recordWin,
-  saveProgress,
-  sanitizeProgress,
-  setPaint,
-  unlockedEnvironments,
-  unlockedPaints,
-} from '../../src/save/progress';
+import { isPhaseOpen, phaseBeaten, loadProgress, newProgress, PROGRESS_KEY, recordWin, saveProgress, sanitizeProgress, setPaint, unlockedEnvironments, unlockedPaints, setBlades } from '../../src/save/progress';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -147,6 +135,29 @@ describe('países del torneo', () => {
     expect(phaseBeaten(p, japon)).toBe(5);
     expect(phaseBeaten(p, mexico)).toBe(0);
     expect(recordWin(p, 5).newPaint).toBe(RIVALS[5].paint);
+  });
+});
+
+describe('cuchillas en el garaje', () => {
+  it('ningún robot las trae; se instalan, se guardan y se quitan', () => {
+    const p = newProgress();
+    expect(p.blades).toEqual({ brick: false, speedy: false, titan: false });
+    const on = setBlades(p, 'titan', true);
+    expect(on.blades.titan).toBe(true);
+    expect(p.blades.titan).toBe(false);
+    const storage = memoryStorage();
+    saveProgress(storage, on);
+    expect(loadProgress(storage).blades).toEqual({ brick: false, speedy: false, titan: true });
+    expect(setBlades(on, 'titan', false).blades.titan).toBe(false);
+  });
+
+  it('un guardado anterior o dañado queda sin cuchillas', () => {
+    expect(sanitizeProgress({ beaten: 8 }).blades.brick).toBe(false);
+    expect(sanitizeProgress({ beaten: 0, blades: { brick: 'si', speedy: 1 } }).blades).toEqual(newProgress().blades);
+  });
+
+  it('vencer a un rival no quita las cuchillas', () => {
+    expect(recordWin(setBlades(newProgress(), 'brick', true), 0).progress.blades.brick).toBe(true);
   });
 });
 

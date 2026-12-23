@@ -14,6 +14,8 @@ export interface Progress {
   beaten: number;
   /** Pintura elegida para cada robot. */
   paints: Record<RobotId, PaintId>;
+  /** Cuchillas laterales instaladas en el garaje, por robot. */
+  blades: Record<RobotId, boolean>;
 }
 
 export const PROGRESS_KEY = 'ringblock.progress';
@@ -22,7 +24,11 @@ export const PROGRESS_VERSION = 1;
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function newProgress(): Progress {
-  return { beaten: 0, paints: { brick: 'original', speedy: 'original', titan: 'original' } };
+  return {
+    beaten: 0,
+    paints: { brick: 'original', speedy: 'original', titan: 'original' },
+    blades: { brick: false, speedy: false, titan: false },
+  };
 }
 
 /** Pinturas disponibles: la original y la de cada rival vencido. */
@@ -65,6 +71,8 @@ export function sanitizeProgress(raw: unknown): Progress {
     const p = paints[id];
     if (typeof p === 'string' && unlocked.includes(p as PaintId)) out.paints[id] = p as PaintId;
   }
+  const blades = (r.blades && typeof r.blades === 'object' ? r.blades : {}) as Record<string, unknown>;
+  for (const id of ROBOT_ORDER) out.blades[id] = blades[id] === true;
   return out;
 }
 
@@ -77,6 +85,11 @@ export function recordWin(p: Progress, index: number): { progress: Progress; new
 export function setPaint(p: Progress, robot: RobotId, paint: PaintId): Progress {
   if (!unlockedPaints(p).includes(paint)) return p;
   return { ...p, paints: { ...p.paints, [robot]: paint } };
+}
+
+/** Instalar o quitar las cuchillas laterales de un robot (no hay que ganarlas). */
+export function setBlades(p: Progress, robot: RobotId, on: boolean): Progress {
+  return { ...p, blades: { ...p.blades, [robot]: on } };
 }
 
 export function loadProgress(storage: StorageLike | null): Progress {

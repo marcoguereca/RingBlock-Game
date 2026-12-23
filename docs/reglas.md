@@ -62,3 +62,15 @@ Sus números **se calculan a partir de sus piezas** (`src/data/robots.ts`, `src/
 | **Titan** | Pala grande | Su embestida empuja más lejos, pero carga lento |
 
 Las pinturas solo cambian el color, nunca los números.
+
+## Cuchillas laterales (opcionales, desde la versión 1.1)
+
+Se ponen o quitan en el garaje, robot por robot. En Arcade y en Clásico:
+
+- **Bajan** al empezar a cargar y **suben** al terminar la embestida (o si sueltas antes de tiempo,
+  o si te empujan).
+- Abajo, el robot ocupa **3 casillas de ancho**: la embestida pega en las 3 columnas, rodar contra
+  una cuchilla te empuja a ti y dos embestidas de frente chocan aunque vayan en columnas vecinas.
+- Cargar tarda **35 % más**.
+- **Riesgo:** si una cuchilla abajo queda fuera del ring (o sobre un hueco), pierdes. Sin tambaleo.
+- Los rivales del torneo y la computadora no las usan, pero sí se quitan de tus 3 columnas.
