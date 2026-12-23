@@ -410,6 +410,8 @@ export class Game {
   private showSelect(mode: ModeId): void {
     this.pendingMode = mode;
     this.screen = 'select';
+    // El cartel de fin de partida solo se actualiza peleando: al venir de "Siguiente rival" hay que quitarlo.
+    document.getElementById('match-over')!.hidden = true;
     this.menu.hide();
     this.tournament.hide();
     this.islandUi.hide();
