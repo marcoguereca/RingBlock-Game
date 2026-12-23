@@ -1,15 +1,24 @@
 import type { PaintId } from '../../data/paints';
 import type { RobotId } from '../../data/robots';
 import { applyPaint } from '../paint';
+import { Blades } from './blades';
 import { buildBrick } from './brick';
 import { buildBrickB, buildBrickC } from './brickVariants';
 import type { RobotModel } from './kit';
+import { assemble, type SideBlades } from './parts';
+import { speedyKit } from './speedyKit';
 import { buildQro } from './qro';
-import { buildSpeedyB, buildSpeedyC } from './speedyVariants';
+import { buildSpeedyC } from './speedyVariants';
 import { buildTitan } from './titan';
 import { buildTitanB, buildTitanC } from './titanVariants';
 
 export type { RobotModel } from './kit';
+export type { SideBlades } from './parts';
+
+export interface BuiltRobot extends RobotModel {
+  /** Monta las cuchillas laterales (ya pintadas) y las devuelve para moverlas. */
+  addSideBlades(): SideBlades;
+}
 
 /** Versiones de modelo: A = la primera (guardada), B = la elegida, C = alternativa en rampa. */
 export type ModelVariant = 'a' | 'b' | 'c';
@@ -17,9 +26,12 @@ export const MODEL_VARIANTS: ModelVariant[] = ['a', 'b', 'c'];
 
 const BUILDERS: Record<RobotId, Record<ModelVariant, () => RobotModel>> = {
   brick: { a: buildBrick, b: buildBrickB, c: buildBrickC },
-  speedy: { a: buildQro, b: buildSpeedyB, c: buildSpeedyC },
+  speedy: { a: buildQro, b: () => assemble('speedy', speedyKit), c: buildSpeedyC },
   titan: { a: buildTitan, b: buildTitanB, c: buildTitanC },
 };
+
+/** Cuchillas laterales propias de cada robot; los que aún no se rediseñan usan las de sierra. */
+const SIDE_BLADES: Partial<Record<RobotId, () => SideBlades>> = { speedy: speedyKit.sideBlades };
 
 /** Versión elegida por Marco para el juego (2026-12-22): B en los tres robots. */
 export const DEFAULT_VARIANT: ModelVariant = 'b';
@@ -31,8 +43,16 @@ export function activeVariant(): ModelVariant {
 }
 
 /** Modelo de bloques de cada robot. */
-export function buildRobotModel(id: RobotId, variant: ModelVariant = activeVariant(), paint: PaintId = 'original'): RobotModel {
+export function buildRobotModel(id: RobotId, variant: ModelVariant = activeVariant(), paint: PaintId = 'original'): BuiltRobot {
   const model = (BUILDERS[id] ?? BUILDERS.speedy)[variant]();
   applyPaint(model.root, id, paint);
-  return model;
+  return {
+    ...model,
+    addSideBlades() {
+      const side = SIDE_BLADES[id]?.() ?? new Blades();
+      applyPaint(side.root, id, paint);
+      model.root.add(side.root);
+      return side;
+    },
+  };
 }

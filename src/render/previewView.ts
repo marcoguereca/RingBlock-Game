@@ -2,17 +2,14 @@ import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { disposeObject3D } from './dispose';
-import { buildRobotModel, type RobotModel } from './models';
-import { Blades } from './models/blades';
+import { buildRobotModel, type BuiltRobot } from './models';
 import { PLAYER_COLORS } from './robotView';
 
 // Robot grande que gira sobre el ring en la pantalla de elegir robot.
 
 export class PreviewView {
   readonly root = new THREE.Group();
-  private model: RobotModel | null = null;
-  private blades: Blades | null = null;
-  private bladesDown = false;
+  private model: BuiltRobot | null = null;
   private current = '';
   private spin = 0;
   private pulse = 0;
@@ -30,9 +27,8 @@ export class PreviewView {
     this.root.visible = false;
   }
 
-  /** `blades` = trae cuchillas laterales; `down` = se muestran abajo (para lucirlas en el garaje). */
-  setRobot(id: RobotId, paint: PaintId = 'original', blades = false, down = false): void {
-    this.bladesDown = down;
+  /** `blades` = trae cuchillas laterales (se muestran guardadas, como torres). */
+  setRobot(id: RobotId, paint: PaintId = 'original', blades = false): void {
     const key = `${id}:${paint}:${blades}`;
     if (key === this.current) return;
     const sameRobot = this.current.startsWith(`${id}:`);
@@ -44,8 +40,7 @@ export class PreviewView {
     this.model = buildRobotModel(id, undefined, paint);
     this.model.root.scale.setScalar(2);
     this.model.root.position.y = 0.05;
-    this.blades = blades ? new Blades() : null;
-    if (this.blades) this.model.root.add(this.blades.root);
+    if (blades) this.model.addSideBlades();
     this.root.add(this.model.root);
     if (!sameRobot) this.pulse = 1; // pequeño salto al cambiar de robot (no al cambiar de pintura)
   }
@@ -55,7 +50,6 @@ export class PreviewView {
     this.spin += dt * 0.8;
     this.model.root.rotation.y = this.spin;
     this.model.spinWheels(time * 6);
-    this.blades?.update(this.bladesDown, [], Math.min(1, dt * 10));
     this.pulse = Math.max(0, this.pulse - dt * 4);
     const s = 2 * (1 + 0.12 * Math.sin(this.pulse * Math.PI));
     this.model.root.scale.setScalar(s);

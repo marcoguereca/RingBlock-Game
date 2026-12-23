@@ -37,6 +37,9 @@ export interface Arena {
 export interface RobotParts {
   chassis: { id: string; weight: number };
   motors: { id: string; power: number };
+  /** Las ruedas todavía no cambian nada; quedan como pieza aparte para intercambiarlas después. */
+  wheels: { id: string };
+  /** La cuchilla central. */
   shovel: { id: string; force: number; chargeMinTicks: number; chargeMaxTicks: number; reach: number };
   /** Cuchillas laterales instaladas (pieza opcional del garaje). */
   blades?: boolean;

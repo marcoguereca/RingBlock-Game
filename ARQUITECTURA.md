@@ -118,6 +118,22 @@ Cada pieza aporta números: peso, velocidad, fuerza, tiempo de carga y alcance. 
 del robot **se calculan** sumando esos números. Cada pieza tiene también su modelo de bloques,
 hecho con código.
 
+**Robots por piezas** (acordado con Marco, 2026-12-23). Cada robot se arma con cinco piezas, y a
+futuro se podrán intercambiar entre los tres. Todas se montan en los mismos puntos:
+
+| Pieza | Qué decide | Titan en el CAD de Marco |
+|---|---|---|
+| Cuerpo (carcasa, tapa y base) | Peso | Carcaza, Base, Tapa |
+| Motores | Velocidad | CoreMotor y su base |
+| Ruedas | Todavía nada (a futuro, p. ej. agarre) | Llanta |
+| **Cuchilla central** (antes "pala") | Empuje y tiempo de carga | Cuchilla AISI1015 |
+| Cuchillas laterales (opcionales) | Golpe de 3 casillas, carga más lenta | Cuchillas laterales, eslabones y servos |
+
+Los modelos buscan parecerse lo más posible a los originales, en bloques. Las cuchillas laterales
+tienen la misma forma que la central: **verticales, como dos torres**, y **bajan a horizontal** al
+cargar. Titan no lleva el logo del felino. Orden: primero Speedy como muestra; con su visto bueno,
+Titan y Brick.
+
 ### 2.9.1 Cuchillas laterales (versión 1.1)
 - **Qué son:** pieza opcional de los 3 robots, que se instala o quita en el garaje. El robot base no la trae.
 - **Cómo funcionan:** al **cargar la embestida** las cuchillas bajan solas. Con ellas abajo, el robot ocupa **3 casillas de ancho** (su casilla y una a cada lado) y la embestida empuja en esas 3 columnas. Al terminar la embestida, suben.

@@ -5,8 +5,7 @@ import { bladeCells, bladesDown } from '../rules/match';
 import type { Dir, MatchState, RobotState } from '../rules/types';
 import { toWorld, WATER_Y } from './arenaView';
 import type { RobotId } from '../data/robots';
-import { buildRobotModel, type RobotModel } from './models';
-import { Blades } from './models/blades';
+import { buildRobotModel, type BuiltRobot, type SideBlades } from './models';
 
 // Dibuja un robot a partir del estado de las reglas. Solo lee; nunca decide nada.
 
@@ -23,12 +22,12 @@ export function playerCss(id: number): string {
 export class RobotView {
   readonly root = new THREE.Group();
   private readonly tilt = new THREE.Group();
-  private readonly model: RobotModel;
+  private readonly model: BuiltRobot;
   private readonly ring: THREE.Mesh;
   private readonly ringMat: THREE.MeshBasicMaterial;
   private readonly label: THREE.Sprite;
   /** Solo si el robot trae cuchillas laterales. */
-  private blades: Blades | null = null;
+  private blades: SideBlades | null = null;
   private angle = 0;
   private wheelSpin = 0;
   private lastX = 0;
@@ -164,8 +163,8 @@ export class RobotView {
 
   private updateBlades(state: MatchState, r: RobotState): void {
     if (!this.blades) {
-      this.blades = new Blades();
-      this.tilt.add(this.blades.root);
+      this.blades = this.model.addSideBlades();
+      this.label.position.y = 1.45; // las torres guardadas son altas
     }
     // Roja si esa cuchilla está en la última casilla (o ya quedaría fuera al bajarla).
     const danger = bladeCells(r.x, r.y, r.facing).map(

@@ -387,7 +387,7 @@ export class Game {
 
   private showGarageRobot(): void {
     const id = this.picks[0];
-    this.garagePreview.setRobot(id, this.progress.paints[id], this.progress.blades[id], true);
+    this.garagePreview.setRobot(id, this.progress.paints[id], this.progress.blades[id]);
   }
 
   private saveGarage(progress: Progress): void {

@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { disposeObject3D } from './dispose';
-import { buildRobotModel, type RobotModel } from './models';
-import { Blades } from './models/blades';
+import { buildRobotModel, type BuiltRobot } from './models';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 
@@ -253,7 +252,7 @@ export class IslandView {
   readonly group = new THREE.Group();
   private readonly stations: StationView[] = [];
   private readonly holder = new THREE.Group();
-  private model: RobotModel | null = null;
+  private model: BuiltRobot | null = null;
   private modelKey = '';
   private current = 0;
   private route: [number, number][] = [];
@@ -336,7 +335,7 @@ export class IslandView {
     }
     this.modelKey = key;
     this.model = buildRobotModel(id, undefined, paint);
-    if (blades) this.model.root.add(new Blades().root); // guardadas
+    if (blades) this.model.addSideBlades(); // guardadas
     this.holder.add(this.model.root);
   }
 
