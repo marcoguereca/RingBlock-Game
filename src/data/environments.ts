@@ -15,6 +15,11 @@ export interface FallingHazard {
   length: number;
   /** Cuánto se queda aturdido el robot al que le cae. */
   stunTicks: number;
+  /**
+   * Si viene: al que le cae sale volando a una esquina y lo que cayó se queda como bloques sólidos
+   * este tiempo.
+   */
+  blockTicks?: number;
   /** Solo dibujo: tallo de bambú o torre de cajas de fruta. */
   look?: 'bambu' | 'cajas';
 }
@@ -136,8 +141,8 @@ export const ENVIRONMENTS = {
     name: 'Mercado',
     country: 'mexico',
     scenery: 'mercado',
-    hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 42, length: 3, stunTicks: 30, look: 'cajas' },
-    tip: '¡Cajas de fruta! Quítate de la sombra',
+    hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 42, length: 3, stunTicks: 30, blockTicks: 5 * 30, look: 'cajas' },
+    tip: '¡Cajas! Si te caen, sales volando a una esquina',
   },
   desierto: {
     id: 'desierto',

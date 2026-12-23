@@ -127,6 +127,12 @@ export class Sfx {
     this.noise(0.12, 0.2, 900, 'lowpass');
   }
 
+  /** Salir volando: silbido que sube. */
+  launch(): void {
+    this.tone('square', 240, 1100, 0.32, 0.09, 2600);
+    this.sweep(0.4, 0.12, 500, 2400);
+  }
+
   /** Crujido que avisa que algo va a caer o a hundirse. */
   creak(): void {
     this.tone('sawtooth', 210, 160, 0.35, 0.05, 900);

@@ -563,4 +563,8 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - De paso: en celular las 11 pinturas ya caben (usan dos filas).
   - **Música** (`data/music.ts` y `audio/music.ts`): tres piezas originales escritas como texto y tocadas con Web Audio — taller y menús (tranquila), peleas en Japón (cuerda y tambores) y peleas en México (marimba). Se repiten sin cortes, bajan en pausa y al terminar la partida, y obedecen el control "Música" de Configuración. Empieza con la primera tecla o toque (regla del navegador). Falta que Marco la escuche y diga si le gusta.
   - **Pruebas:** 128 de reglas (19 nuevas: cuchillas, la computadora, el guardado y la música).
+- **Ajustes de la etapa 13 pedidos por Marco** (2026-12-23):
+  - **Cajas del mercado con impacto:** al que le caen encima **sale volando a una esquina** (nunca fuera del ring) y las cajas **se quedan 5 s como bloques sólidos**: no se rueda ni se empuja a través de ellas, la embestida se estrella, y parpadean antes de desaparecer. El bambú no cambió (aturde en su lugar). Regla en `rules/match.ts` (`launchRobotsAt`, `match.blocks`); la computadora rodea los bloques.
+  - **Música de pelea más intensa:** Japón al estilo *aikata* del teatro kabuki (inspirada en las peleas de One Piece, con melodía original): entrada con palos de madera, shamisen en dieciseisavos, flauta, taiko y campanita. México: trompeta y marimba rápidas. Se apura cuando el ring se va a encoger.
+  - **Pruebas:** 139 de reglas.
   - Probado en el navegador de Claude (computadora y celular acostado): garaje, guardado, hojas abajo al cargar, aviso rojo, caída por la cuchilla y pelea contra la computadora.

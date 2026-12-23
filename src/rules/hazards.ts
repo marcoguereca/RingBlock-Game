@@ -1,6 +1,6 @@
 import type { FallingHazard, Hazard, IceHazard, VanishingHazard } from '../data/environments';
 import { isTile } from './arena';
-import { blowRobots, removeTiles, stunRobotsAt } from './match';
+import { blowRobots, launchRobotsAt, removeTiles, stunRobotsAt } from './match';
 import { createSeededRandom } from './random';
 import { DIR_VECTORS, type Cell, type Dir, type GameEvent, type MatchState } from './types';
 
@@ -25,6 +25,8 @@ export interface HazardState {
   windDir: Dir | null;
   /** Hielo: casillas congeladas y cuándo se derriten. */
   iced: { x: number; y: number; until: number }[];
+  /** Cajas apiladas en el piso y cuándo desaparecen. */
+  blocks: { x: number; y: number; until: number }[];
 }
 
 export function createHazard(def: Hazard | null, seed: number): HazardState {
@@ -38,6 +40,7 @@ export function createHazard(def: Hazard | null, seed: number): HazardState {
     lastStrike: null,
     windDir: null,
     iced: [],
+    blocks: [],
   };
 }
 
@@ -50,6 +53,7 @@ export function isGone(h: HazardState, x: number, y: number): boolean {
 export function forgetCells(h: HazardState, cells: readonly Cell[]): void {
   h.gone = h.gone.filter((g) => !cells.some((c) => c.x === g.x && c.y === g.y));
   h.iced = h.iced.filter((g) => !cells.some((c) => c.x === g.x && c.y === g.y));
+  h.blocks = h.blocks.filter((g) => !cells.some((c) => c.x === g.x && c.y === g.y));
   h.warning = h.warning.filter((w) => !cells.some((c) => c.x === w.x && c.y === w.y));
 }
 
@@ -70,6 +74,13 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
     events.push({ type: 'hazardRestore', cells: back.map(({ x, y }) => ({ x, y })) });
   }
 
+  // Las cajas apiladas se quitan.
+  const cleared = h.blocks.filter((g) => clock >= g.until);
+  if (cleared.length) {
+    h.blocks = h.blocks.filter((g) => clock < g.until);
+    events.push({ type: 'blocksGone', cells: cleared.map(({ x, y }) => ({ x, y })) });
+  }
+
   // El hielo se derrite.
   if (h.iced.length) h.iced = h.iced.filter((g) => clock < g.until);
 
@@ -79,7 +90,7 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
       h.windDir = (['up', 'down', 'left', 'right'] as const)[Math.floor(h.rng() * 4)];
       cells = downwindEdge(match, h.windDir, avoid);
     } else if (def.kind === 'ice') cells = pickPatch(h, match, def, avoid);
-    else if (def.kind === 'falling') cells = pickLine(h, match, def, avoid);
+    else if (def.kind === 'falling') cells = pickLine(h, match, def, [...avoid, ...h.blocks]);
     else cells = pickCells(h, match, def, avoid);
     h.nextAt = clock + def.everyTicks;
     if (cells.length) {
@@ -100,7 +111,11 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
       for (const c of cells) if (isTile(match.arena, c.x, c.y)) h.iced.push({ x: c.x, y: c.y, until: clock + def.iceTicks });
       events.push(strike);
     } else if (def.kind === 'falling') {
-      events.push(strike, ...stunRobotsAt(match, cells, def.stunTicks));
+      if (def.blockTicks) {
+        events.push(strike, ...launchRobotsAt(match, cells, def.stunTicks, (n) => Math.floor(h.rng() * n)));
+        const busy = (c: Cell) => match.robots.some((r) => r.mode !== 'falling' && r.mode !== 'out' && r.x === c.x && r.y === c.y);
+        for (const c of cells) if (isTile(match.arena, c.x, c.y) && !busy(c)) h.blocks.push({ x: c.x, y: c.y, until: clock + def.blockTicks });
+      } else events.push(strike, ...stunRobotsAt(match, cells, def.stunTicks));
     } else {
       const still = cells.filter((c) => isTile(match.arena, c.x, c.y));
       for (const c of still) h.gone.push({ x: c.x, y: c.y, until: clock + def.goneTicks });
@@ -109,6 +124,7 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
   }
 
   match.ice = h.iced.map(({ x, y }) => ({ x, y }));
+  match.blocks = h.blocks.map(({ x, y }) => ({ x, y }));
   match.danger = [...h.warning, ...match.ice].map((c) => ({ x: c.x, y: c.y }));
   return events;
 }

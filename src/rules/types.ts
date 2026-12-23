@@ -91,7 +91,7 @@ export type RobotMode =
 
 /** Movimiento actual, para que el dibujo lo pueda suavizar. No afecta las reglas. */
 export interface Motion {
-  kind: 'roll' | 'bump' | 'push' | 'dash' | 'fall' | 'none';
+  kind: 'roll' | 'bump' | 'push' | 'dash' | 'fall' | 'launch' | 'none';
   fromX: number;
   fromY: number;
   toX: number;
@@ -139,6 +139,8 @@ export interface MatchState {
   danger: Cell[];
   /** Casillas con hielo (peligro "resbalar"): quien llega rodando o empujado se sigue de largo. */
   ice: Cell[];
+  /** Casillas con cajas apiladas (mercado): sólidas, nadie pasa por encima. */
+  blocks: Cell[];
 }
 
 export interface Cell {
@@ -159,6 +161,10 @@ export type GameEvent =
   | { type: 'roundOver'; winner: number }
   | { type: 'collapse'; cells: { x: number; y: number }[] }
   | { type: 'stunned'; robot: number }
+  /** Las cajas le cayeron encima y lo lanzaron a una esquina. */
+  | { type: 'launched'; robot: number }
+  /** Las cajas apiladas desaparecen. */
+  | { type: 'blocksGone'; cells: Cell[] }
   /** Peligro del ambiente: aviso (sombra o brillo), golpe y casillas que vuelven. */
   | { type: 'hazardWarn'; kind: HazardKind; cells: Cell[]; dir?: Dir }
   | { type: 'hazardStrike'; kind: HazardKind; cells: Cell[]; dir?: Dir }

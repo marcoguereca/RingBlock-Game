@@ -10,7 +10,7 @@ interface ThreeGameDiagnostics {
   environment: string;
   /** Pieza que está sonando, o null. */
   music: string | null;
-  hazard: { kind: string | null; warning: number; gone: number };
+  hazard: { kind: string | null; warning: number; gone: number; blocks: number };
   phase: string;
   winner: number | null;
   bout: {

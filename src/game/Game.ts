@@ -89,6 +89,8 @@ export class Game {
   private readonly sfx = new Sfx();
   private readonly music = new Music(() => this.sfx.context());
   private splashed: boolean[] = [];
+  /** Robots que van volando (lanzados por las cajas), para el golpe al aterrizar. */
+  private airborne: boolean[] = [];
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
@@ -815,6 +817,21 @@ export class Game {
       case 'stunned':
         this.sfx.bump();
         break;
+      case 'launched': {
+        const m = robots[e.robot].motion;
+        const w = toWorld(this.bout.match.arena, m.fromX, m.fromY);
+        this.effects.sparks(w.x, 0.4, w.z, 2);
+        this.effects.burst(w.x, 0.4, w.z, [0xc19159, 0x7a5230], 10, 4);
+        this.sfx.launch();
+        break;
+      }
+      case 'blocksGone':
+        for (const c of e.cells) {
+          const w = toWorld(this.bout.match.arena, c.x, c.y);
+          this.effects.burst(w.x, 0.4, w.z, [0xc19159, 0x7a5230], 6, 2);
+        }
+        this.sfx.creak();
+        break;
       case 'shrinkWarning':
         this.sfx.alarm();
         break;
@@ -896,7 +913,9 @@ export class Game {
     if (this.screen === 'playing') this.hud.update(this.bout);
     this.updateTouch();
     // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
-    this.music.play(this.screen === 'playing' ? trackFor(this.env) : 'taller');
+    // En Arcade se apura cuando el ring está por encogerse.
+    const rush = this.screen === 'playing' && this.bout.mode.shrink && this.bout.clock >= this.bout.mode.shrinkStartTicks;
+    this.music.play(this.screen === 'playing' ? trackFor(this.env) : 'taller', rush ? 1.12 : 1);
     this.music.setDucked(this.screen === 'playing' && (this.userPaused || this.bout.phase === 'matchOver'));
     document.body.dataset.screen = this.screen;
     this.renderer.render(this.scene, this.camera);
@@ -935,6 +954,12 @@ export class Game {
         this.sfx.splash();
       }
       this.splashed[i] = inWater || (this.splashed[i] && r.mode === 'out');
+      const flying = r.motion.kind === 'launch' && r.motion.elapsed < r.motion.total;
+      if (this.airborne[i] && !flying && r.mode === 'stunned') {
+        this.effects.burst(pos.x, 0.1, pos.z, [0xd8c7a0, 0xffffff], 14, 3);
+        this.sfx.thud();
+      }
+      this.airborne[i] = flying;
     });
     this.effects.update(dt);
   }
@@ -950,7 +975,7 @@ export class Game {
       mode: b.mode.id,
       environment: this.env,
       music: this.music.playing(),
-      hazard: { kind: b.hazard.def?.kind ?? null, warning: b.hazard.warning.length, gone: b.hazard.gone.length },
+      hazard: { kind: b.hazard.def?.kind ?? null, warning: b.hazard.warning.length, gone: b.hazard.gone.length, blocks: b.match.blocks.length },
       phase: b.match.phase,
       winner: b.match.winner,
       bout: {

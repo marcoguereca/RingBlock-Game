@@ -37,6 +37,7 @@ export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[]
     mode,
     danger: [],
     ice: [],
+    blocks: [],
     robots: robots.map((stats, id) => {
       const s = starts[id];
       return {
@@ -89,6 +90,7 @@ export function removeTiles(state: MatchState, cells: readonly Cell[], event: Ga
   const events: GameEvent[] = [];
   if (state.phase === 'over' || cells.length === 0) return events;
   for (const c of cells) state.arena.tiles[c.y][c.x] = false;
+  state.blocks = state.blocks.filter((c) => isTile(state.arena, c.x, c.y)); // las cajas caen con la casilla
   events.push(event);
   for (const r of state.robots) {
     if (r.mode === 'falling' || r.mode === 'out') continue;
@@ -114,15 +116,86 @@ export function stunRobotsAt(state: MatchState, cells: readonly Cell[], ticks: n
       fall(r, out.x, out.y, events);
       continue;
     }
-    r.mode = 'stunned';
-    r.timer = ticks;
-    r.charge = 0;
-    r.dashLeft = 0;
-    r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: r.x, toY: r.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+    stun(r, ticks);
     events.push({ type: 'stunned', robot: r.id });
   }
   checkRoundOver(state, events);
   return events;
+}
+
+/**
+ * Cajas del mercado: al que le caen encima sale volando a una esquina del ring (nunca fuera) y queda
+ * aturdido al aterrizar. `pick(n)` elige una de n esquinas (azar con semilla de quien llama).
+ */
+export function launchRobotsAt(state: MatchState, cells: readonly Cell[], ticks: number, pick: (n: number) => number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  const hit = (p: Cell) => cells.some((c) => c.x === p.x && c.y === p.y);
+  for (const r of state.robots) {
+    if (!standing(r) || !hit(r)) continue;
+    if (r.mode === 'teetering') {
+      const out = ahead(r.x, r.y, r.teeterDir);
+      fall(r, out.x, out.y, events);
+      continue;
+    }
+    const free = corners(state.arena).filter((c) => !hit(c) && !isBlocked(state, c.x, c.y) && !robotAt(state, c.x, c.y, r));
+    // Que el vuelo se note: de preferencia a una esquina que no le quede al lado.
+    const far = free.filter((c) => Math.abs(c.x - r.x) + Math.abs(c.y - r.y) >= 3);
+    const options = far.length ? far : free;
+    if (!options.length) {
+      stun(r, ticks);
+      events.push({ type: 'stunned', robot: r.id });
+      continue;
+    }
+    const to = options[pick(options.length)];
+    stun(r, TIMING.launchTicks + ticks);
+    r.motion = { kind: 'launch', fromX: r.x, fromY: r.y, toX: to.x, toY: to.y, total: TIMING.launchTicks, elapsed: 0, dir: r.facing };
+    r.x = to.x;
+    r.y = to.y;
+    events.push({ type: 'launched', robot: r.id });
+  }
+  checkRoundOver(state, events);
+  return events;
+}
+
+/** Las cuatro esquinas del ring como está ahora: la casilla más metida en cada diagonal. */
+function corners(arena: Arena): Cell[] {
+  const cx = (arena.width - 1) / 2;
+  const cy = (arena.height - 1) / 2;
+  const out: Cell[] = [];
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    let best: Cell | null = null;
+    let bestScore = -Infinity;
+    for (let y = 0; y < arena.height; y++)
+      for (let x = 0; x < arena.width; x++) {
+        if (!isTile(arena, x, y)) continue;
+        // Primero lo más lejos en esa diagonal; entre iguales, lo más pegado a la diagonal.
+        const score = 100 * (sx * x + sy * y) - Math.abs(Math.abs(x - cx) - Math.abs(y - cy));
+        if (score > bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+    if (best && !out.some((c) => c.x === best!.x && c.y === best!.y)) out.push(best);
+  }
+  return out;
+}
+
+function stun(r: RobotState, ticks: number): void {
+  r.mode = 'stunned';
+  r.timer = ticks;
+  r.charge = 0;
+  r.dashLeft = 0;
+  r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: r.x, toY: r.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+}
+
+export function isBlocked(state: MatchState, x: number, y: number): boolean {
+  return state.blocks.some((c) => c.x === x && c.y === y);
 }
 
 function cloneArena(arena: Arena): Arena {
@@ -251,7 +324,8 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
       continue;
     }
 
-    if (r.mode === 'idle' && slidingOn(state, r)) {
+    const ahead1 = ahead(r.x, r.y, r.motion.dir);
+    if (r.mode === 'idle' && slidingOn(state, r) && !isBlocked(state, ahead1.x, ahead1.y)) {
       // En el hielo no se frena: sigue de largo hacia donde venía, sin tambaleo en la orilla.
       const dir = r.motion.dir;
       r.facing = dir;
@@ -272,7 +346,10 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
       if (intent.move) {
         r.facing = intent.move;
         const { x, y } = ahead(r.x, r.y, intent.move);
-        if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
+        if (isBlocked(state, x, y)) {
+          // Contra las cajas solo se rebota (una vez por tecla, para no repetir el golpe).
+          if (intent.movePressed) bounce({ robot: r, x, y, fromTeeter: false }, null, events);
+        } else if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
         else if (mode.teeter) {
           r.mode = 'teetering';
           r.timer = mode.teeterTicks;
@@ -287,6 +364,7 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
     if (r.mode === 'teetering' && intent.movePressed && intent.move) {
       r.facing = intent.move;
       const { x, y } = ahead(r.x, r.y, intent.move);
+      if (isBlocked(state, x, y)) continue;
       if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: true });
       else fall(r, x, y, events);
     }
@@ -393,6 +471,14 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       endDash(r);
       r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
       push(state, target, r.facing, pushCells(r.dashPush, r.stats, target.stats), r.id, events);
+      continue;
+    }
+    const wall = bladesDown(r) ? [n, ...bladeCells(n.x, n.y, r.facing)] : [n];
+    if (wall.some((c) => isBlocked(state, c.x, c.y))) {
+      // Se estrella contra las cajas: se queda donde está, expuesto.
+      endDash(r);
+      r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+      events.push({ type: 'bump', robot: r.id, target: null });
       continue;
     }
     const fromX = r.x;
@@ -506,7 +592,7 @@ function push(state: MatchState, target: RobotState, dir: Dir, cells: number, at
       fall(target, n.x, n.y, events, startX, startY);
       return;
     }
-    if (robotAt(state, n.x, n.y, target)) break;
+    if (robotAt(state, n.x, n.y, target) || isBlocked(state, n.x, n.y)) break;
     target.x = n.x;
     target.y = n.y;
     movedCells++;

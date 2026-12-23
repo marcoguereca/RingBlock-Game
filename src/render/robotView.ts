@@ -92,6 +92,14 @@ export class RobotView {
         gy = lerp(m.fromY, m.toY, p);
         pitch = 0.18;
         break;
+      case 'launch': {
+        // Sale volando en arco, dando una vuelta.
+        gx = lerp(m.fromX, m.toX, p);
+        gy = lerp(m.fromY, m.toY, p);
+        h = Math.sin(Math.PI * p) * 2.6;
+        pitch = p < 1 ? p * Math.PI * 2 : 0;
+        break;
+      }
       case 'fall': {
         const slide = Math.min(1, p / 0.25);
         gx = lerp(m.fromX, m.toX, slide);

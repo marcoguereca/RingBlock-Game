@@ -6,8 +6,9 @@ import { BoxBatch } from './boxBatch';
 
 // Dibujo de los peligros que no son casillas:
 // - "Cosas que caen": sombra con borde amarillo en las casillas avisadas y, parado en la punta de la
-//   fila, un tallo de bambú (o una torre de cajas de fruta) que se tambalea, se vence sobre ellas y
-//   queda tirado un momento.
+//   fila, un tallo de bambú (o una torre de cajas de fruta) que se tambalea y se vence sobre ellas.
+//   El tallo queda tirado un momento; las cajas se quedan apiladas como bloques que estorban y
+//   parpadean antes de desaparecer.
 // - "Empujón" (viento): flechas que corren por el ring hacia donde va a soplar y la orilla de ese lado
 //   marcada con el borde amarillo (de ahí te saca la ráfaga). En el desierto las flechas son de arena y
 //   un remolino se forma del lado contrario y cruza el ring con la ráfaga.
@@ -21,6 +22,9 @@ const LIE_TICKS = 36;
 const SINK_TICKS = 24;
 /** Pasos que tarda el remolino en cruzar el ring después de la ráfaga. */
 const SWEEP_TICKS = 24;
+const MAX_BLOCKS = 12;
+/** Pasos antes de desaparecer en que las cajas apiladas parpadean. */
+const BLINK_TICKS = 36;
 
 export class HazardView {
   readonly group = new THREE.Group();
@@ -37,6 +41,8 @@ export class HazardView {
   /** Flechas del viento, una por casilla (un solo dibujo). */
   private readonly arrows: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
+  /** Montones de cajas que estorban, uno por casilla. */
+  private readonly blocks: THREE.Object3D[] = [];
 
   constructor() {
     this.group.name = 'peligro';
@@ -56,6 +62,7 @@ export class HazardView {
     this.hinge.add(this.stalk, this.crates);
     this.buildWhirl();
     this.group.add(this.whirl);
+    this.buildBlocks();
     this.pivot.add(this.hinge);
     this.group.add(this.pivot);
     this.pivot.visible = false;
@@ -114,6 +121,46 @@ export class HazardView {
     this.crates.add(b.build());
   }
 
+  /** Un montón por casilla: dos cajas encimadas (la de arriba chueca) y fruta. */
+  private buildBlocks(): void {
+    const fruit = [0xf06a1a, 0xd3262e, 0xffd23f];
+    for (let i = 0; i < MAX_BLOCKS; i++) {
+      const b = new BoxBatch();
+      for (const [y, turn] of [
+        [0.22, 0],
+        [0.6, i % 2 ? 0.22 : -0.18],
+      ]) {
+        const at = b.at(0, y, 0, turn);
+        const size = y > 0.3 ? 0.72 : 0.9;
+        at(size, 0.36, size, 0, 0, 0, y > 0.3 ? 0xc19159 : 0xb0804a);
+        for (const side of [-1, 1]) {
+          at(size + 0.04, 0.07, 0.04, 0, 0, side * (size / 2), 0x7a5230);
+          at(0.04, 0.07, size + 0.04, side * (size / 2), 0, 0, 0x7a5230);
+        }
+      }
+      for (let k = 0; k < 5; k++) b.add(0.2, 0.17, 0.2, -0.22 + (k % 3) * 0.22, 0.85, k < 3 ? -0.12 : 0.12, fruit[i % fruit.length]);
+      const pile = b.build();
+      pile.visible = false;
+      this.blocks.push(pile);
+      this.group.add(pile);
+    }
+  }
+
+  private updateBlocks(h: HazardState, arena: Arena, now: number): void {
+    const life = h.def?.kind === 'falling' ? (h.def.blockTicks ?? 0) : 0;
+    this.blocks.forEach((pile, i) => {
+      const c = h.blocks[i];
+      const left = c ? c.until - now : 0;
+      pile.visible = !!c && (left > BLINK_TICKS || Math.floor(now / 4) % 2 === 0);
+      if (!c) return;
+      const w = toWorld(arena, c.x, c.y);
+      pile.position.set(w.x, 0, w.z);
+      // Caen de golpe: un rebote al aparecer.
+      const pop = Math.max(0, 1 - (life - left) / 8);
+      pile.scale.set(1 + 0.2 * pop, 1 - 0.25 * pop, 1 + 0.2 * pop);
+    });
+  }
+
   /** Remolino: anillos de bloques de arena, cada vez más anchos hacia arriba. */
   private buildWhirl(): void {
     for (let k = 0; k < 6; k++) {
@@ -144,6 +191,7 @@ export class HazardView {
     }
     this.group.visible = true;
     const now = clock + alpha;
+    this.updateBlocks(h, arena, now);
     if (def.kind === 'wind') {
       this.pivot.visible = false;
       const sand = def.look === 'remolino';
@@ -179,7 +227,8 @@ export class HazardView {
     }
     const last = h.lastStrike;
     const since = last ? now - last.at : Infinity;
-    if (last && since < LIE_TICKS + SINK_TICKS) {
+    // Las cajas que estorban ya son lo que quedó: la torre tirada no se dibuja.
+    if (last && !def.blockTicks && since < LIE_TICKS + SINK_TICKS) {
       const sink = Math.max(0, since - LIE_TICKS) / SINK_TICKS;
       const bounce = since < 8 ? Math.sin((since / 8) * Math.PI) * 0.06 : 0;
       this.place(last.cells, arena, 0.16 - sink * 1.2, bounce);

@@ -53,8 +53,9 @@ ese lado está en la orilla. Las usan las personas; los rivales y la computadora
 
 ## Música y sonido
 
-La música se fabrica con código dentro del juego: una pieza tranquila en el taller y los menús, otra
-en las peleas de Japón y otra en las de México. Empieza con tu primera tecla o toque (así lo piden
+La música se fabrica con código dentro del juego: una pieza tranquila en el taller y los menús, y
+música de pelea rápida en Japón (shamisen y tambores) y en México (trompeta y marimba), que se apura
+cuando el ring está por encogerse. Empieza con tu primera tecla o toque (así lo piden
 los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga).
 
 ## Torneo
@@ -83,7 +84,7 @@ tienen peligros que siempre avisan (el mar no tiene):
 - **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
 
 En México: Axolotl pelea en una **trajinera en los canales** (sin peligro), Colibrí en el **mercado**
-(caen torres de cajas de fruta: quítate de la sombra) y Coyote en el **desierto** (un remolino de arena
+(caen torres de cajas de fruta: quítate de la sombra o saldrás volando a una esquina, y las cajas quedan estorbando unos segundos) y Coyote en el **desierto** (un remolino de arena
 empuja; aléjate de la orilla hacia donde apuntan las flechas). Ojo con Coyote: cuando cargas, te ataca
 por donde no estás apuntando. Quetzal pelea en la **azotea con lluvia** (la lámina mojada te hace
 resbalar de largo) y Jaguar en la **pirámide en la selva** (las losas color arena que tiemblan se

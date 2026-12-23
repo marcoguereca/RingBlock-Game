@@ -57,7 +57,9 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   const contact = (r: RobotState) => r.mode === 'pushed' || r.mode === 'bumping' || r.mode === 'dashing';
   brain.quiet = contact(me) || contact(foe) ? 0 : brain.quiet + 1;
 
-  if (me.mode === 'charging') return keepCharging(brain, state, me, foe);
+  // Las cajas apiladas: para decidir, esas casillas no existen (no se rueda ni se embiste por ahí).
+  const arena = withoutBlocks(state);
+  if (me.mode === 'charging') return keepCharging(brain, state, arena, me, foe);
 
   // Entre decisiones no aprieta nada (así rueda de casilla en casilla, no de corrido).
   if (brain.cooldown > 0) {
@@ -80,7 +82,6 @@ export function think(brain: AiBrain, state: MatchState): Intent {
     return press(OPP[me.teeterDir]);
   }
 
-  const arena = state.arena;
   const danger = state.danger;
 
   // Peligro del ambiente: si estoy en una casilla avisada, salirme (los cuidadosos casi siempre).
@@ -93,7 +94,7 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   // Error: una dirección cualquiera.
   if (rng() < knobs.mistakeRate) return press(DIRS[Math.floor(rng() * 4)]);
 
-  const line = lineTo(me, foe);
+  const line = sight(state, arena, me, foe);
 
   // Esquivar: el rival está cargando y me apunta.
   if (foe.mode === 'charging' && foe.chargeHeld && inLane(foe, me, foe.facing) && rng() < knobs.dodge) {
@@ -165,23 +166,23 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   return NO_INTENT;
 }
 
-function keepCharging(brain: AiBrain, state: MatchState, me: RobotState, foe: RobotState): Intent {
+function keepCharging(brain: AiBrain, state: MatchState, arena: Arena, me: RobotState, foe: RobotState): Intent {
   const range = me.stats.dashRange + state.mode.dashRangeExtra;
-  const line = lineTo(me, foe);
+  const line = sight(state, arena, me, foe);
   const aim = line && distance(me, foe) <= range + 1 ? line : null;
   if (aim) brain.chargeWaiting = 0;
   else brain.chargeWaiting++;
 
   const max = Math.round(me.stats.chargeMaxTicks * state.mode.chargeTimeMult);
   const ready = me.charge >= Math.min(brain.chargeTarget, max);
-  if (aim && ready && dashIsSafe(state.arena, me, aim, brain.knobs.edgeCaution >= 0.8 ? null : foe, range)) {
+  if (aim && ready && dashIsSafe(arena, me, aim, brain.knobs.edgeCaution >= 0.8 ? null : foe, range)) {
     return { move: null, movePressed: false, charge: false };
   }
   if (aim) return { move: aim, movePressed: false, charge: true };
 
   // El rival se salió de la línea: seguir cargando un rato y, si no vuelve, soltar hacia donde sea seguro.
   if (brain.chargeWaiting > brain.knobs.reactionTicks * 3 && me.charge >= Math.round(me.stats.chargeMinTicks * state.mode.chargeTimeMult)) {
-    const safe = DIRS.find((d) => dashIsSafe(state.arena, me, d, null, range));
+    const safe = DIRS.find((d) => dashIsSafe(arena, me, d, null, range));
     if (safe && safe !== me.facing) return { move: safe, movePressed: false, charge: true }; // primero voltear
     if (safe) return NO_INTENT; // soltar
   }
@@ -189,6 +190,22 @@ function keepCharging(brain: AiBrain, state: MatchState, me: RobotState, foe: Ro
 }
 
 // --- Ayudas de casillas ------------------------------------------------------------------------
+
+function withoutBlocks(state: MatchState): Arena {
+  if (!state.blocks.length) return state.arena;
+  const tiles = state.arena.tiles.map((row) => row.slice());
+  for (const c of state.blocks) tiles[c.y][c.x] = false;
+  return { ...state.arena, tiles };
+}
+
+/** Como lineTo, pero sin línea si hay cajas en medio. */
+function sight(state: MatchState, arena: Arena, a: { x: number; y: number }, b: { x: number; y: number }): Dir | null {
+  const d = lineTo(a, b);
+  if (!d || !state.blocks.length) return d;
+  const v = DIR_VECTORS[d];
+  for (let i = 1; i < distance(a, b); i++) if (!isTile(arena, a.x + v.dx * i, a.y + v.dy * i)) return null;
+  return d;
+}
 
 function onCell(cells: readonly Cell[], p: { x: number; y: number }): boolean {
   return cells.some((c) => c.x === p.x && c.y === p.y);
