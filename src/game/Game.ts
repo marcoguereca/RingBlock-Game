@@ -313,7 +313,10 @@ export class Game {
         this.showIsland();
         this.sfx.ui();
       },
-      () => this.intro.start(this.settings.reducedMotion), // otra vez desde el cielo, ya con sonido
+      () => {
+        this.sfx.context(); // con este toque ya se puede sonar
+        this.intro.start(this.settings.reducedMotion);
+      },
     );
     window.addEventListener('keydown', this.onGlobalKey);
     this.applySettings(this.settings, false);
@@ -374,11 +377,12 @@ export class Game {
   }
 
   /**
-   * Las cuchillas se ponen en el garaje, robot por robot, y las usan las personas. Los rivales y la
-   * computadora pelean sin ellas.
+   * Las personas ponen sus cuchillas en el garaje, robot por robot. Los rivales difíciles y la
+   * computadora en Difícil las traen siempre.
    */
   private hasBlades(player: number, robot: RobotId = this.picks[player]): boolean {
-    return (player === 0 || this.opponent.kind === 'local') && this.progress.blades[robot];
+    if (player === 0 || this.opponent.kind === 'local') return this.progress.blades[robot];
+    return this.tourIndex !== null ? !!RIVALS[this.tourIndex].blades : !!AI_LEVELS[this.opponent.level].blades;
   }
 
   private showGarage(): void {
@@ -941,7 +945,7 @@ export class Game {
     const inRing = !inIsland && !inTour;
     const inIntro = this.screen === 'intro';
     if (inIntro) {
-      this.intro.update(animDt);
+      if (!this.introUi.waiting) this.intro.update(animDt);
       this.intro.applyCamera(this.camera, this.scene);
       if (this.intro.elapsed > 2.6) this.introUi.revealTitle();
     }

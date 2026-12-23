@@ -8,6 +8,9 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Pantalla de bienvenida:** la cámara baja del cielo al mar, los tres robots caen al ring y pelean
   con explosiones hasta que presionas **Jugar**. No es una pelea de verdad: es una animación.
+  Empieza con un toque, para que siempre tenga sonido.
+- **Rivales difíciles con cuchillas:** Ryu, los cinco de México y la computadora en Difícil traen las
+  cuchillas laterales.
 - **Bambú con impacto:** el tallo te lanza a una esquina y queda estorbando 5 s, como las cajas del mercado.
 - **Arreglo:** al ganar en el torneo, "Siguiente rival" (o la tecla R) ya no se queda con el cartel de
   victoria encima.

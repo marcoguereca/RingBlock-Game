@@ -49,7 +49,7 @@ con el robot que dejaste a la vista. Todo se guarda en el navegador.
 Las cuchillas **bajan solas al cargar**: tu embestida pega en **3 casillas de ancho** y rodar contra
 una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchilla queda **fuera del
 ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
-ese lado está en la orilla. Las usan las personas; los rivales y la computadora pelean sin ellas.
+ese lado está en la orilla. Los rivales difíciles (Ryu y los cinco de México) y la computadora en **Difícil** también las traen.
 
 ## Música y sonido
 

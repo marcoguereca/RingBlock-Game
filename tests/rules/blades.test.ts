@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createBrain, think, type AiKnobs } from '../../src/ai/brain';
 import { RING_CLASICO } from '../../src/data/arenas';
+import { AI_LEVELS } from '../../src/data/ai';
 import { MODES } from '../../src/data/modes';
+import { RIVALS } from '../../src/data/tournament';
 import { PROTOTIPO, withBlades } from '../../src/data/robots';
 import { parseArena } from '../../src/rules/arena';
 import { collapseTiles, createMatch, step } from '../../src/rules/match';
@@ -126,5 +128,34 @@ describe('cuchillas laterales: la computadora', () => {
     // El rival carga hacia la derecha por la fila 3; la computadora está en la fila 4 (la de su cuchilla).
     const m = setup({ x: 2, y: 3, facing: 'right', mode: 'charging', chargeHeld: true, charge: 10 }, { x: 5, y: 4, facing: 'left' });
     for (let seed = 1; seed <= 5; seed++) expect(think(createBrain(1, knobs, seed), m).move, `semilla ${seed}`).toBe('down');
+  });
+});
+
+describe('cuchillas laterales: rivales difíciles', () => {
+  const knobs: AiKnobs = { reactionTicks: 1, aggression: 1, mistakeRate: 0, edgeCaution: 0, dodge: 0, chargeFill: 0.5 };
+  /** Lo primero que haría la computadora (robot 1) con varias semillas. */
+  const tries = (m: MatchState) => Array.from({ length: 40 }, (_, seed) => think(createBrain(1, knobs, seed + 1), m));
+
+  it('las usan el jefe de Japón, todos los de México y la computadora en Difícil', () => {
+    expect(RIVALS.filter((r) => r.blades).map((r) => r.id)).toEqual(['ryu', 'axolotl', 'colibri', 'coyote', 'quetzal', 'jaguar']);
+    expect(AI_LEVELS.dificil.blades).toBe(true);
+    expect(AI_LEVELS.facil.blades).toBeFalsy();
+    expect(AI_LEVELS.normal.blades).toBeFalsy();
+  });
+
+  it('la computadora no carga si al bajarlas una quedaría fuera del ring', () => {
+    // En la orilla izquierda, con el rival más abajo en línea: una cuchilla quedaría en el vacío.
+    const at = (stats: (typeof base)[]) => setup({ x: 0, y: 6 }, { x: 0, y: 3 }, stats);
+    expect(tries(at([base, base])).some((i) => i.charge)).toBe(true); // sin cuchillas sí carga
+    expect(tries(at([base, bladed])).some((i) => i.charge)).toBe(false);
+  });
+
+  it('cargando, no voltea hacia un lado que dejaría una cuchilla en el vacío', () => {
+    const at = (stats: (typeof base)[]) => setup({ x: 0, y: 6 }, { x: 0, y: 3, facing: 'right', mode: 'charging', charge: 1, chargeHeld: true }, stats);
+    // Con la carga recién empezada todavía no suelta: primero voltea hacia el rival.
+    const turns = (stats: (typeof base)[]) =>
+      Array.from({ length: 10 }, (_, seed) => think(Object.assign(createBrain(1, knobs, seed + 1), { chargeTarget: 99 }), at(stats)));
+    expect(turns([base, base]).some((i) => i.move === 'down')).toBe(true); // sin cuchillas sí voltea
+    expect(turns([base, bladed]).some((i) => i.move === 'down')).toBe(false);
   });
 });

@@ -73,4 +73,5 @@ Se ponen o quitan en el garaje, robot por robot. En Arcade y en Clásico:
   una cuchilla te empuja a ti y dos embestidas de frente chocan aunque vayan en columnas vecinas.
 - Cargar tarda **35 % más**.
 - **Riesgo:** si una cuchilla abajo queda fuera del ring (o sobre un hueco), pierdes. Sin tambaleo.
-- Los rivales del torneo y la computadora no las usan, pero sí se quitan de tus 3 columnas.
+- Las traen **Ryu, los cinco rivales de México y la computadora en Difícil**; los demás no. Todos se
+  quitan de tus 3 columnas, y los que las usan no cargan si una quedaría fuera del ring.
