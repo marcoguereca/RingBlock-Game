@@ -588,4 +588,8 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   cuchilla central y cuchillas laterales (`render/models/parts.ts` y un archivo por robot). Las
   laterales tienen la forma de las de cada mini-sumo, van **verticales como torres** y bajan al cargar;
   reemplazan a las de sierra. Titan cambió a gris y cobre, sin el logo del felino; Brick y Speedy
-  conservan el aspecto que Marco eligió. Las reglas no cambiaron. 157 pruebas (18 de los modelos).
+  conservan el aspecto que Marco eligió. Las reglas no cambiaron.
+- **Brick ajustado** (Marco aprobó Speedy y Titan): cuchilla central negra y pareja (sin los dos
+  topes), con placa gris y muesca roja; engranes en un hueco del frente; placa atornillada a los
+  costados; y **llantas grandes como las otras dos**, en los huecos de atrás (en su CAD faltaban por
+  olvido). 163 pruebas (24 de los modelos).

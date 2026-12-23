@@ -1,4 +1,4 @@
-import { Box3, Color, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, Color, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildRobotModel } from '../../src/render/models';
 
@@ -14,6 +14,24 @@ describe.each(['brick', 'speedy', 'titan'] as const)('%s por piezas', (robot) =>
   it('se arma con cuerpo, motores, ruedas y cuchilla central', () => {
     const { root } = buildRobotModel(robot, 'b');
     expect(root.children.map((c) => c.name)).toEqual(['cuerpo', 'motores', 'ruedas', 'cuchilla-central']);
+  });
+
+  it('la cuchilla central termina pareja, sin topes que sobresalgan', () => {
+    const center = buildRobotModel(robot, 'b').root.getObjectByName('cuchilla-central')!;
+    center.updateMatrixWorld(true);
+    const front = [-0.27, -0.19, -0.1, 0, 0.1, 0.19, 0.27].map((x) => {
+      const ray = new Raycaster(new Vector3(x, 0.008, 2), new Vector3(0, 0, -1));
+      return ray.intersectObject(center, true)[0].point.z;
+    });
+    expect(Math.max(...front) - Math.min(...front)).toBeLessThan(0.005);
+  });
+
+  it('lleva llantas grandes atrás, que se ven por los lados', () => {
+    const wheels = buildRobotModel(robot, 'b').root.getObjectByName('ruedas')!;
+    const b = bounds(wheels);
+    expect(b.max.y).toBeGreaterThan(0.27);
+    expect(b.max.z).toBeLessThan(0);
+    expect(b.max.x).toBeGreaterThan(0.3);
   });
 
   it('las cuchillas laterales empiezan verticales, como dos torres', () => {
