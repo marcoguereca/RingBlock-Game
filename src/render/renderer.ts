@@ -11,20 +11,24 @@ export function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
 }
 
 /** Ajusta el tamaño y aleja la cámara en pantallas angostas para que siempre se vea todo el ring. */
-export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, maxDpr = 2): void {
+export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, maxDpr = 2, zoom = 1): void {
   const canvas = renderer.domElement;
   const width = Math.max(1, Math.floor(canvas.clientWidth));
   const height = Math.max(1, Math.floor(canvas.clientHeight));
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-  if (canvas.width === Math.floor(width * dpr) && canvas.height === Math.floor(height * dpr)) return;
-  renderer.setPixelRatio(dpr);
-  renderer.setSize(width, height, false);
+  const sized = canvas.width === Math.floor(width * dpr) && canvas.height === Math.floor(height * dpr);
+  if (sized && camera.userData.zoom === zoom) return;
+  camera.userData.zoom = zoom;
+  if (!sized) {
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height, false);
+  }
   camera.aspect = width / height;
   // Pantalla ancha: distancia fija. Angosta (celular parado): se aleja lo justo para que el ring
   // llene casi todo el ancho.
   // Muy ancha (celular acostado): un poco más lejos, para que el marcador de arriba no tape el ring.
   const wide = camera.aspect >= 1.9;
-  const dist = wide ? 21 : camera.aspect >= 1.25 ? 18.5 : camera.aspect >= 0.8 ? 18.5 * (1.25 / camera.aspect) : 18.5 * (0.98 / camera.aspect);
+  const dist = zoom * (wide ? 21 : camera.aspect >= 1.25 ? 18.5 : camera.aspect >= 0.8 ? 18.5 * (1.25 / camera.aspect) : 18.5 * (0.98 / camera.aspect));
   const tilt = THREE.MathUtils.degToRad(52);
   camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist + 0.6);
   // En pantalla muy ancha se mira un poco más atrás: el ring baja y deja libre la franja del marcador.

@@ -24,9 +24,9 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | 4 | Ataque | Rodar hacia el rival lo **empuja 1 casilla**. La **embestida cargada** (mantener y soltar) lo empuja 2 o 3 *(provisional)*. | Empujar es la esencia del sumo. La embestida obliga a decidir: ¿me quedo quieto cargando o no? |
 | 5 | Defensa | **Solo esquivar.** Hay 2 controles: mover y embestir. | Es simple. Esquivar una embestida hace que el atacante se pase de largo. |
 | 6 | Vida | **No hay vida** (sumo puro). El **sobrecalentamiento** queda planeado para después. | Una sola regla clara. El empuje se calcula en un solo lugar, para poder multiplicarlo por el "calor" más adelante. |
-| 7–8 | Modos | **Arcade** (perdona errores) y **Pro** (parecido a una pelea real) *(nombres provisionales)*. Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
+| 7–8 | Modos | **Arcade** (perdona errores) y **Clásico** (parecido a una pelea real; antes se llamaba "Pro", nombre decidido por Marco el 2026-12-23). Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
 | 9 | Robots | **3 robots fijos: Brick, Speedy y Titan**, inspirados en los 3 mini-sumos de Marco (similares, no idénticos; ver §2.9). Sus características se **calculan a partir de sus piezas**. El jugador no los modifica, salvo las **cuchillas laterales** en el garaje (1.1). | Variedad sin cientos de combinaciones. "Pesado, entonces lento" siempre es coherente. |
-| 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Pro, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
+| 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Clásico, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
 | 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. Nadie tiene ventaja en línea por haber jugado más. |
 | 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, solo contra la computadora *(provisional)*. **El modo en línea queda planeado.** | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
 | 13 | Controles | Computadora: J1 `WASD` + `F` y J2 flechas + `L` *(provisional)*. Celular: **cruceta virtual + botón de embestida**. La embestida sale hacia donde mira el robot. | En una pelea la precisión importa. Mover y embestir separados no se confunden. |
@@ -34,7 +34,7 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | 15–16 | Navegación | **Mapa de islitas**: taller-isla con 5 estaciones (Torneo, Partida rápida, 2 jugadores, Garaje y Opciones) y torneo como cadena de islas con niebla. **La versión 1 usa menú plano.** | Rápido como un menú, con encanto. El mapa es trabajo extra y no debe frenar la pelea. |
 | 17 | Estilo | **Juguete brillante con detalles de taller.** Las chispas y el humo también avisan (por ejemplo, de una carga). | Lo primero es que se vea claro dónde está la orilla y dónde está el rival, también en celular. |
 | — | Cámara | Inclinada, fija y mostrando todo el ring. Se acerca un poco cuando el ring se encoge *(provisional)*. | Los dos jugadores tienen que ver todo siempre. |
-| 18 | Sonido | **Efectos hechos con código** (Web Audio). La música llega después, **con permiso antes de descargar nada**. | Sonidos robóticos sin licencias. La música es lo más difícil de hacer con código. |
+| 18 | Sonido | **Efectos y música hechos con código** (Web Audio). La música: elegida así por Marco el 2026-12-23. | Sin archivos, sin licencias y sin costo. |
 | 19 | Código | **Reglas separadas del dibujo.** Corren a pasos fijos, siempre dan el mismo resultado y reciben intenciones. | El servidor del modo en línea reutiliza las mismas reglas. Se prueban sin navegador. |
 | 20 | Guardado | **localStorage** (en el navegador), con número de versión. Cuentas, quizá en la etapa en línea. | Son pocos datos y nada delicados. Sin contraseñas que proteger. |
 | 21 | Publicación | **GitHub Pages con GitHub Actions.** Las pruebas son el portero: si fallan, no se publica. | Gratis y sin cuentas extra. Nunca sale una versión rota. |
@@ -69,7 +69,7 @@ Todos los números son *(provisionales)* y viven en `src/data/`.
 - **Casilla ocupada por el rival:** el rival es **empujado** en esa dirección (ver 2.5) y el que rueda se queda donde estaba.
 - **Casilla fuera del ring (movimiento propio):**
   - **Arcade:** el robot se queda en la orilla **tambaleándose** unos 0.5 s. Si en ese momento lo tocan o vuelve a apretar hacia afuera, se cae. Si se mueve hacia adentro, se salva.
-  - **Pro:** se cae directo.
+  - **Clásico:** se cae directo.
 
 ### 2.4 Embestida
 - **Cargar:** mantener apretado el botón. Mientras carga, el robot **no se mueve**. Hay una carga mínima y una carga máxima.
@@ -91,11 +91,11 @@ Todos los números son *(provisionales)* y viven en `src/data/`.
 - **Partida:** gana quien gane 2 asaltos. Entre asaltos hay una pausa de 2.5 s para ver la caída y el marcador. Cada asalto nuevo vuelve a sortear la salida.
 - **Arcade:** desde los 30 s, la orilla del ring parpadea 1 s y se cae, una capa cada 3 s. El robot que esté en una casilla que se cae, se cae con ella.
   Si a los 45 s nadie ha caído, el ring **sigue encogiéndose** ("¡Muerte súbita!") hasta que alguien cae. En Arcade el asalto nunca se repite por tiempo.
-- **Pro:** el ring no se encoge. Si se acaba el tiempo, el asalto se repite (ver dudas abiertas).
+- **Clásico:** el ring no se encoge. Si se acaba el tiempo, el asalto se repite (ver dudas abiertas).
 
 ### 2.8 Tabla de modos
 
-| Ajuste | Arcade | Pro |
+| Ajuste | Arcade | Clásico |
 |---|---|---|
 | Salto propio hacia afuera | Tambaleo de aviso | Caída directa |
 | Inicio del asalto | Inmediato | Cuenta de 5 s |
@@ -118,15 +118,43 @@ Cada pieza aporta números: peso, velocidad, fuerza, tiempo de carga y alcance. 
 del robot **se calculan** sumando esos números. Cada pieza tiene también su modelo de bloques,
 hecho con código.
 
+**Robots por piezas** (acordado con Marco, 2026-12-23). Cada robot se arma con cinco piezas, y a
+futuro se podrán intercambiar entre los tres. Todas se montan en los mismos puntos:
+
+| Pieza | Qué decide | Titan en el CAD de Marco |
+|---|---|---|
+| Cuerpo (carcasa, tapa y base) | Peso | Carcaza, Base, Tapa |
+| Motores | Velocidad | CoreMotor y su base |
+| Ruedas | Todavía nada (a futuro, p. ej. agarre) | Llanta |
+| **Cuchilla central** (antes "pala") | Empuje y tiempo de carga | Cuchilla AISI1015 |
+| Cuchillas laterales (opcionales) | Golpe de 3 casillas, carga más lenta | Cuchillas laterales, eslabones y servos |
+
+Los modelos buscan parecerse lo más posible a los originales, en bloques. Las cuchillas laterales
+tienen la misma forma que la central: **verticales, como dos torres**, y **bajan a horizontal** al
+cargar. Titan no lleva el logo del felino. Orden: primero Speedy como muestra; con su visto bueno,
+Titan y Brick.
+
 ### 2.9.1 Cuchillas laterales (versión 1.1)
 - **Qué son:** pieza opcional de los 3 robots, que se instala o quita en el garaje. El robot base no la trae.
 - **Cómo funcionan:** al **cargar la embestida** las cuchillas bajan solas. Con ellas abajo, el robot ocupa **3 casillas de ancho** (su casilla y una a cada lado) y la embestida empuja en esas 3 columnas. Al terminar la embestida, suben.
 - **Costo:** con cuchillas, la embestida **carga más lento** *(provisional)*.
-- **Riesgo:** si una casilla de las cuchillas queda **fuera del ring** mientras están abajo, el robot **pierde**, aunque el cuerpo siga adentro. Aplica en Arcade y Pro, sin tambaleo.
+- **Riesgo:** si una casilla de las cuchillas queda **fuera del ring** mientras están abajo, el robot **pierde**, aunque el cuerpo siga adentro. Aplica en Arcade y Clásico, sin tambaleo.
 - **Aviso visual:** la cuchilla se pone roja cuando está a una casilla de salirse.
 
+### 2.9.2 Ambientes y peligros (versión 1.1)
+- **Qué es un ambiente:** un paisaje más, opcionalmente, un peligro. Se describe como datos en `src/data/environments.ts`; cada rival del torneo dice en qué ambiente pelea.
+- **Solo en Arcade:** la tabla de modos tiene `hazards` (Arcade sí, Clásico no). En Clásico solo cambia el paisaje.
+- **Siempre avisan:** cada peligro muestra un aviso (sombra o brillo) antes de pegar. La mitad de las veces apunta cerca de un robot. Usa el azar con semilla del asalto.
+- **Cosas que caen** (bosque de bambú): desde los 4 s, cada 4 s, sombra en una fila de 3 casillas durante 1.5 s; luego el tallo cae y el robot que siga ahí queda **aturdido** 1 s (no se mueve ni carga; lo pueden empujar). Si estaba tambaleándose, se cae.
+- **Casillas que desaparecen** (volcán): desde los 5 s, cada 5 s, 3 casillas de adentro (nunca la orilla) brillan 1.5 s y se vuelven lava 4 s; el que esté encima se cae. Rodar hacia la lava tambalea en Arcade, como en la orilla. El ring que se encoge trata la lava como casilla (no la confunde con la orilla); si la orilla llega a una casilla de lava, esa ya no vuelve.
+- **Empujón** (azotea, viento): desde los 4 s, cada 5 s, flechas por el ring y la orilla de ese lado marcada durante 1.7 s; la ráfaga mueve una casilla a cada robot en pie (si sale del ring, se cae). El que embiste no se mueve; al que se tambalea solo lo tira si sopla hacia donde se asoma.
+- **Resbalar** (monte nevado, hielo): desde los 3 s, cada 5 s, una mancha de 3×2 casillas muestra escarcha 1.5 s y se congela 6 s. Quien llega rodando o empujado al hielo se sigue de largo hasta salir de él; resbalar fuera del ring tira sin tambaleo.
+- **La computadora** ve las casillas avisadas, la orilla marcada por el viento y el hielo (`match.danger`) y se quita según su cuidado de la orilla.
+- **En 1 y 2 jugadores** el lugar sale al azar entre los desbloqueados: el mar siempre, más el de cada rival vencido.
+- Todos los números son *(provisionales)*.
+
 ### 2.10 Rivales de la computadora
-- **Cómo son:** 5 rivales (pilotos con nombres provisionales: Rivet, Gasket, Skid, Jolt y Boulder). Cada uno maneja uno de los 3 robots con colores propios.
+- **Cómo son:** 5 rivales (en Japón, animales de allá: Koi (pez), Tanuki (mapache), Kitsune (zorro), Saru (mono de las nieves) y Ryu (dragón, jefe); antes se llamaban Rivet, Gasket, Skid, Jolt y Boulder). Cada uno maneja uno de los 3 robots con colores propios.
 - **Perillas de cada rival:** retraso de reacción, agresividad (cuánto embiste) y probabilidad de error.
 - **Cómo piensa:** la computadora usa las mismas reglas para "imaginar" la siguiente jugada y luego entrega **intenciones**, igual que un jugador.
 
@@ -197,7 +225,7 @@ RingBlock/
 ## 5. Pruebas
 
 1. **Reglas (Vitest):** se corren en cada cambio. Por ejemplo: "el empujón en la orilla tira al
-   rival", "Arcade tambalea y Pro cae", "el ring se encoge a los 30 s", "Brick se mueve menos que
+   rival", "Arcade tambalea y Clásico cae", "el ring se encoge a los 30 s", "Brick se mueve menos que
    Speedy", "si los dos se caen, el asalto se repite".
 2. **Robot probador (Playwright):** abre el juego, juega una partida apretando teclas, revisa que
    no haya errores en la consola ni pantalla negra y guarda capturas.
@@ -212,7 +240,7 @@ GitHub Actions corre las capas 1 y 2 antes de publicar.
 
 **Versión 1.0 (se publica):**
 - **Pelea:** ring clásico y los 3 robots.
-- **Modos de reglas:** Arcade y Pro.
+- **Modos de reglas:** Arcade y Clásico.
 - **Quién juega:** partida rápida contra la computadora y 2 jugadores en la misma computadora.
 - **Torneo:** 5 rivales, en menú plano, que desbloquean colores.
 - **Guardado:** en el navegador.
@@ -245,9 +273,9 @@ GitHub Actions corre las capas 1 y 2 antes de publicar.
 
 1. **Repositorio público o privado:** no se decidió. GitHub Pages gratis necesita repositorio público *(provisional: público)*.
 2. **Nombres:** revisar que "RingBlock" y "Speedy" no choquen con marcas o juegos existentes antes de publicar.
-3. **Empates en Pro:** si el asalto se repite varias veces por tiempo, ¿cuándo se declara empate?
+3. **Empates en Clásico:** si el asalto se repite varias veces por tiempo, ¿cuándo se declara empate?
 4. **Números de juego:** tamaño del ring, tiempos, empujes y cargas. Se ajustan jugando.
-5. **Nombres de modos y rivales:** "Arcade" y "Pro", y los nombres de los 5 rivales.
+5. ~~**Nombres de modos y rivales**~~ **Resuelta:** modos "Arcade" y "Clásico"; rivales de Japón con nombres de animales japoneses (Koi, Tanuki, Kitsune, Saru y Ryu). "Supervivencia" queda guardado para un posible modo extra (aguantar contra muchos rivales seguidos).
 6. **Servidor en línea:** en qué servicio alojarlo y si es de pago. Se decide en su etapa.
 7. **Música:** de dónde sale y con qué licencia.
 8. **Cámara:** cuánto se acerca cuando el ring se encoge.
@@ -279,7 +307,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Skills:** `threejs-gameplay-systems` y `threejs-game-ui-designer`.
 - **Qué incluye:**
   - Mejor de 3, reloj de 45 s y ring que se encoge.
-  - Tabla de modos Arcade y Pro, con la cuenta de 5 s.
+  - Tabla de modos Arcade y Clásico, con la cuenta de 5 s.
   - HUD (asaltos, reloj, carga) y pantalla de resultado con revancha.
   - Menú plano mínimo.
 - **Se comprueba con:** una partida completa en los dos modos, pruebas de reglas de asaltos y
@@ -327,24 +355,44 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Qué incluye:** taller-isla con 5 estaciones y torneo como cadena de islas con niebla.
 - **Se comprueba con:** se llega a cualquier estación en 1 o 2 toques.
 
-**Etapa 9 — "Arenas con peligro"**
-- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
-- **Qué incluye:** 1 o 2 arenas con peligros, como desbloqueo del torneo.
-- **Se comprueba con:** pruebas de reglas de cada peligro y una partida en cada arena.
+**Etapa 9 — "Japón I: bambú y volcán"**
+- **Skills:** `threejs-gameplay-systems` (peligros) y `threejs-aaa-graphics-builder` (escenarios).
+- **Qué incluye:** sistema de ambientes (paisaje + peligro, como datos), peligros "cosas que caen" y "casillas que desaparecen" (solo en Arcade; en Clásico solo paisaje), Tanuki en el bosque de bambú y Ryu en el volcán.
+- **Se comprueba con:** pruebas de reglas de cada peligro, peleas en los dos lugares y en Clásico sin peligro.
 
-**Etapa 10 — "Garaje, cuchillas y música"**
+**Etapa 10 — "Japón II: azotea y monte nevado"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** peligros "empujón" y "resbalar", Kitsune en la azotea de la torre roja con cerezos y Saru en el monte nevado; ambiente al azar en 1 y 2 jugadores entre los desbloqueados.
+- **Se comprueba con:** la fase de Japón completa, un rival en cada lugar.
+
+**Etapa 11 — "México I: trajinera, mercado y desierto"**
+- **Skills:** `threejs-gameplay-systems`, `threejs-game-ui-designer` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** torneo por fases (México se abre al vencer a Ryu; elegir fase en las islitas), los tres lugares y Axolotl, Colibrí y Coyote con sus pinturas. El guardado convierte el progreso viejo.
+- **Se comprueba con:** pasar de Japón a México; un guardado de la 1.0 sigue funcionando.
+
+**Etapa 12 — "México II: azotea con lluvia y pirámide"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** los dos últimos lugares y Quetzal y Jaguar (jefe).
+- **Se comprueba con:** la fase de México completa.
+
+**Etapa 13 — "Garaje, cuchillas y música"**
 - **Skills:** `threejs-game-ui-designer`, `threejs-gameplay-systems` (regla de las cuchillas) y `threejs-aaa-graphics-builder` (modelos con cuchillas).
 - **Qué incluye:** garaje de apariencias, instalar o quitar las cuchillas laterales (con sus pruebas de reglas) y música, con permiso de licencia.
 - **Se comprueba con:** las apariencias se guardan y la música suena sin cortes.
 
+**Etapa 14 — "Publicar 1.1"**
+- **Skills:** `threejs-qa-release` y `webapp-testing`.
+- **Qué incluye:** revisión final, pull request de `version-1.1` a `main`, etiqueta `v1.1.0` y su Release.
+- **Se comprueba con:** el juego publicado con los dos países, en computadora y celular.
+
 ### Más adelante
 
-**Etapa 11 — "En línea"**
+**Etapa 15 — "En línea"**
 - **Skills:** `colyseus-multiplayer` y `webapp-testing`.
 - **Qué incluye:** `server/` que corre `rules/` y decide, salas para 2 jugadores y reconexión.
 - **Se comprueba con:** dos navegadores pelean en línea, y una prueba que simula conexión lenta.
 
-**Etapa 12 — "Sobrecalentamiento y hasta 4 robots"**
+**Etapa 16 — "Sobrecalentamiento y hasta 4 robots"**
 - **Skill:** `threejs-gameplay-systems`.
 - **Qué incluye:** el sobrecalentamiento y arenas para hasta 4 robots.
 - **Se comprueba con:** pruebas de reglas y una partida de 4.
@@ -453,3 +501,96 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - Nombres: existe un juego de rompecabezas llamado "RingBlocks" (Playgama, otro género); no se encontró una marca registrada "Ring Block". "Speedy" es una palabra común. Decisión pendiente de Marco.
 - Repositorio: https://github.com/marcoguereca/RingBlock-Game · Juego: https://marcoguereca.github.io/RingBlock-Game/ (GitHub Pages con fuente "GitHub Actions", activado por Marco).
 - **Etapa 7 aprobada por Marco** (visto bueno) el 2026-12-23. **Versión 1.0 publicada.** Lo siguiente es la versión 1.1, etapa 8 (Islitas).
+- **Etapa 8 "Islitas" construida** (2026-12-23, rama `version-1.1`):
+  - **Taller-isla** (`render/islandView.ts`, `ui/islandScreen.ts`): islita de 9×9 con camino, árbol y 5 estaciones: Torneo (copa), 1 jugador (ring de práctica), 2 jugadores (postes azul y amarillo), Garaje (cobertizo) y Configuración (engrane). Cada una con letrero; la elegida brilla.
+  - **Moverse:** las flechas llevan a la estación que queda hacia ese lado (el robot rueda por el camino). Clic o toque: el robot va a la estación más cercana al dedo y entra al llegar. Enter entra.
+  - **Arcade/Pro** pasó a un interruptor arriba del taller (tecla `M`). La dificultad de 1 jugador se abre encima del taller.
+  - **Garaje:** la estación existe y avisa "Próximamente" (llega en la etapa 13). En celular, 2 jugadores se ve apagada y avisa que es para computadora.
+  - **Torneo en islitas** (`render/tourView.ts`): cadena en zigzag; vencidos con ✓ y banderín, el siguiente brilla y los bloqueados en niebla. Tarjeta abajo con ◀ ▶, premio y ¡Pelear!; Esc vuelve al taller. La cámara se aleja para que quepan las 5.
+  - El mar ya no tiene hueco bajo el ring (para que el torneo tenga agua alrededor).
+  - Pruebas: 70 (3 nuevas: con las flechas se llega a cualquier estación en 1 o 2 pasos y los caminos van casilla por casilla dentro de la isla). Robot probador actualizado al taller.
+  - **Arreglo:** las teclas no movían al robot en el taller ni cambiaban de islita en el torneo (el teclado de la pelea las apartaba antes). Probado con teclas reales.
+- **Ambientes por país** (decisión de Marco, 2026-12-23, en entrevista):
+  - El torneo se organiza **por países**: cada país es una fase con sus 5 rivales; ganar la fase abre el siguiente país. Fase 1: **Japón** (los 5 rivales actuales); fase 2: **México**. Cada país tiene 5 ambientes, uno por rival (cambio de Marco: antes eran 2 o 3) (ideas de Marco para Japón: mar con torii, volcán, azotea de una torre roja inspirada en la Torre de Tokio con cerezos).
+  - En **1 jugador** y **2 jugadores** el ambiente es **al azar**.
+  - Lugares reales se dibujan *inspirados*, con bloques y sin su nombre ni copia exacta.
+  - **Peligros:** en **Arcade** cada ambiente trae su peligro (ideas provisionales: volcán con casillas que se vuelven lava, azotea con ráfagas de viento avisadas por pétalos; el mar con torii no tiene). En **Pro** solo cambia el paisaje: las reglas son las del ring clásico.
+  - **Alcance:** la versión 1.1 trae **Japón y México completos** (**5 ambientes por país, uno por rival**: 10 en total; 5 rivales nuevos para México). Aviso dado: es más del doble de trabajo que solo Japón, así que la 1.1 tardará más.
+  - **4 tipos de peligro que se repiten con distinta cara** (cada país usa cada tipo una vez, más un lugar base sin peligro):
+
+    | Tipo | Japón | México |
+    |---|---|---|
+    | Sin peligro (base) | Mar con torii | Trajinera en los canales |
+    | Casillas que desaparecen | Volcán (lava) | Pirámide en la selva (se hunden) |
+    | Empujón | Azotea de la torre roja con cerezos (viento) | Desierto con nopales (remolinos) |
+    | Resbalar | Monte nevado con aguas termales (hielo) | Azotea de la ciudad con lluvia (lámina mojada) |
+    | Cosas que caen | Bosque de bambú (tallos) | Mercado (cajas de fruta) |
+
+  - **Orden provisional (de más fácil a jefe):** Japón: Rivet mar → Gasket bambú → Skid azotea → Jolt monte nevado → Boulder volcán. México: trajinera → mercado → desierto → azotea con lluvia → pirámide.
+  - **Azar en 1 y 2 jugadores:** solo entre los ambientes ya desbloqueados en el torneo (al inicio solo el mar con torii; cada rival vencido agrega su lugar). Usa el mismo avance guardado del torneo.
+  - **Rivales de México** (fase 2, juegan mejor que los de Japón): 1 Axolotl (Titan, trajinera, pintura rosa mexicano) · 2 Colibrí (Speedy, mercado, turquesa) · 3 Coyote (Speedy, desierto, arena y café; espera a que cargues para contraatacar) · 4 Quetzal (Titan, azotea con lluvia, verde quetzal; cuida la orilla) · 5 Jaguar, jefe (Brick, pirámide, negro y oro).
+  - **Plan nuevo de la 1.1** (aprobado por Marco): etapas 9 a 14 en §8 (Japón I y II, México I y II, garaje con cuchillas y música, publicar 1.1). En línea y sobrecalentamiento pasan a ser las etapas 15 y 16.
+  - **Ajuste (Marco: las figuras no se entendían):** Torneo = podio oro/plata/bronce con copa (a un lado, para que el robot no lo tape); 1 jugador = un control de videojuego; 2 jugadores = dos controles azul y amarillo; Garaje = cortina metálica y llave inglesa. Figuras 1.6 veces más grandes y letreros más arriba.
+- **Etapa 8 aprobada por Marco** (visto bueno, con el arreglo de teclas y las figuras nuevas) el 2026-12-23. Pendiente: probarla en su iPhone 16 y correr `npm run test:e2e` en su máquina. Lo siguiente es la etapa 9 (Japón I).
+- **Etapa 9 "Japón I: bambú y volcán"** (2026-12-23, rama `version-1.1`; **aprobada por Marco** con el mapa de Japón y los nombres japoneses):
+  - **Ambientes como datos** (`src/data/environments.ts`): mar con torii (sin peligro), bosque de bambú (cosas que caen) y volcán (casillas que desaparecen). Cada rival tiene su `environment`: Gasket → bambú, Boulder → volcán; Rivet, Skid y Jolt siguen en el mar hasta la etapa 10.
+  - **Reglas** (`src/rules/hazards.ts`, puras y con semilla): aviso → golpe; estado nuevo del robot `stunned` (aturdido); `removeTiles` y `stunRobotsAt` en `match.ts`. Reglas detalladas en §2.9.2.
+  - **Solo Arcade:** `hazards: true/false` en la tabla de modos. En Pro el volcán y el bambú se ven, pero no hay peligro.
+  - **Computadora:** evita y abandona las casillas avisadas (más los rivales cuidadosos).
+  - **Dibujo:** `render/scenery.ts` cambia agua, cielo, luces y decoración por lugar. Bambú: estanque verde, tallos alrededor (instancias), linternas de piedra y hojas que se mecen. Volcán: el ring dentro del cráter, lago de lava, paredes de basalto en escalones, ríos de lava, fumarolas y chispas (un cono atrás no se veía con esta cámara). `render/hazardView.ts`: sombra con borde amarillo y un tallo de **bambú seco dorado** (para no confundirlo con el bosque) que se tambalea en la punta de la fila y se vence como árbol cortado. Las casillas que se calientan se ponen rojo oscuro y la lava es amarillo-naranja, hundida.
+  - **Avisos y sonidos:** al empezar la pelea en Arcade aparece el aviso del lugar ("¡Caen tallos! Quítate de la sombra" / "¡Lava! Las casillas que brillan desaparecen"); crujido al avisar, golpe sordo del tallo, burbujeo de la lava; hojas o brasas al golpe; el chapuzón es de lava en el volcán.
+  - **Pantallas:** la tarjeta del torneo y la pantalla de elegir robot dicen el lugar. El taller y las islitas del torneo siguen en el mar. En 1 y 2 jugadores, por ahora, siempre el mar (el azar entre lugares desbloqueados es de la etapa 10).
+  - **Pruebas:** 84 de reglas (88 con el mapa) (14 nuevas: Pro sin peligro, aviso antes del golpe, aturdido y luego se mueve, quitarse a tiempo salva, tambaleo + tallo = caída, lava que desaparece y vuelve sin tocar la orilla, caer en la lava pierde, tambaleo hacia la lava, el ring que se encoge no confunde la lava, misma semilla = mismos peligros, la computadora termina sus partidas con peligros y un rival cuidadoso casi siempre se quita). Robot probador: prueba nueva de ambientes (sin correr aquí). Atajo de prueba `setEnvironment(id)`.
+  - Probado en el navegador de Claude (computadora y celular acostado): sin errores, unos 156 dibujos por cuadro.
+  - **Panel de admin** (pedido de Marco, `src/ui/adminPanel.ts`): botón "Admin" abajo a la izquierda en el taller y el torneo. Desbloquear todo (5 rivales y todas las pinturas), reiniciar el progreso, elegir el lugar de 1 y 2 jugadores (normal, bambú o volcán) y "Pelear ya" contra cualquier rival del torneo. Aparece solo al programar (`npm run dev`) o con `?admin=1` en la dirección (también sirve con `npm run celular`). Desde la 1.1 **no aparece en la página publicada** (`adminAllowed`, decisión de Marco del 2026-12-23); en la 1.0 publicada sigue saliendo hasta que se publique la nueva.
+  - **Mapa de Japón en el torneo** (pedido de Marco: ver el lugar de cada rival antes de entrar): las islitas en zigzag se cambiaron por una isla de bloques con forma de Japón (`render/tourView.ts`; la isla grande, más una isla al sur, otra de enfrente y otra al norte). Marco eligió la **ruta corta**, todo en la isla grande: mar con torii al suroeste (islita en el mar interior) → bambú → azotea de la torre roja (costa este) → monte nevado (montañas del centro) → volcán (al sur de las montañas, el jefe). Lugares *inspirados*, sin nombres reales. Cada parada lleva una **miniatura de su lugar** (torii rojo, bosquecito de bambú que se mece, torre roja y blanca con cerezos, monte nevado con aguas termales y vapor, volcán con cráter de lava y humo), visible también en los rivales bloqueados: la niebla tapa solo al robot. Camino punteado entre paradas. La tarjeta dice el lugar aun bloqueado; Skid y Jolt dicen "(pronto; hoy en el mar)" hasta la etapa 10 (`comingSoon` en `tournament.ts`). Sobre el mapa el agua va tranquila y sin el torii grande. Pruebas nuevas: `tests/rules/tourMap.test.ts` (4). El mapa de México (etapa 11) seguirá el mismo patrón. Ajuste de Marco: Jolt y Boulder quedaban muy pegados; se ensanchó el centro de la isla y se separaron (monte nevado más al norte, volcán más al sur).
+  - **Nombres japoneses** (pedido de Marco; eligió "animales de Japón", igual que México usa animales de allá): Rivet → **Koi** (pez, mar con torii), Gasket → **Tanuki** (mapache, bambú), Skid → **Kitsune** (zorro, azotea), Jolt → **Saru** (mono de las nieves que se baña en aguas termales, monte nevado), Boulder → **Ryu** (dragón, jefe del volcán). Solo cambian nombre e identificador; robot, pintura y forma de pelear son iguales. El guardado no usa los nombres (cuenta rivales vencidos), así que el progreso se conserva. Las entradas viejas de este registro conservan los nombres de entonces.
+- **Modo "Pro" → "Clásico"** (2026-12-23, decisión de Marco entre Competencia, Real y Clásico). Cambia el texto en el interruptor del taller, la pelea, el torneo, el menú de 1 jugador, la página "Cómo funciona", las pruebas y los documentos. El identificador interno sigue siendo `pro` (y el atajo de prueba `-pro`), así que el guardado y la elección del modo no cambian. Las entradas viejas de este registro conservan "Pro".
+- **Etapa 9 guardada** (commit `4defbd6`) y **modo Clásico** (commit `f2c80e7`), subidos a `version-1.1`.
+- **Etapa 10 "Japón II: azotea y monte nevado"** (2026-12-23, rama `version-1.1`; **aprobada por Marco**):
+  - **Ambientes nuevos** (`src/data/environments.ts`): azotea de la torre roja (Kitsune, peligro "empujón") y monte nevado (Saru, peligro "resbalar"). Ya no hay rivales "en el mar por mientras".
+  - **Empujón (viento):** desde los 4 s, cada 5 s, flechas blancas corren por el ring hacia donde va a soplar y la orilla de ese lado se marca con borde amarillo (1.7 s). La ráfaga mueve **una casilla** a cada robot en pie; si eso lo saca del ring, se cae. El que embiste no se mueve; al que se tambalea solo lo tira si el viento sopla hacia donde se asoma. No cuenta como golpe del rival (`blowRobots` en `match.ts`).
+  - **Resbalar (hielo):** desde los 3 s, cada 5 s, una mancha de 3×2 casillas se pone azul (escarcha, 1.5 s) y luego se congela 6 s. Quien llega **rodando o empujado** a una casilla de hielo se sigue de largo hasta salir del hielo; si se sale del ring resbalando, **se cae sin tambaleo**. Las manchas pueden tocar la orilla. Nuevo `match.ice` y evento `slide`. La mancha sale cerca de un robot pero no debajo, para que alcance a verla.
+  - **Computadora:** ve la orilla marcada por el viento y el hielo como casillas de peligro (`match.danger`) y las evita.
+  - **Dibujo:** `render/rooftopScenery.ts` — azotea al atardecer: piso de concreto, barda con franja roja, aparatos de aire, tinaco, antena con foco rojo, cerezos en macetas, pétalos que vuelan con el viento (cambian de dirección con la ráfaga), la ciudad muy abajo con ventanas encendidas y la torre de celosía roja y blanca a un lado. En la azotea no hay agua: "caer" es caer al piso (polvo gris). `render/snowScenery.ts` — aguas termales turquesa alrededor del ring, orillas de nieve y roca, pinos nevados, picos blancos, vapor, nieve que cae y dos monos de las nieves bañándose. `render/hazardView.ts`: flechas del viento (una instancia por casilla). `render/arenaView.ts`: escarcha azul que late y hielo azul claro brillante.
+  - **Sonidos:** silbido antes del viento y ráfaga; tintineo de escarcha, crujido al congelarse y roce al resbalar.
+  - **1 y 2 jugadores:** el lugar sale **al azar entre los desbloqueados** (el mar siempre, más el de cada rival vencido; `unlockedEnvironments` en `save/progress.ts`). El panel de admin puede fijar uno o dejarlo "Al azar".
+  - **Pruebas:** 96 de reglas (8 nuevas: aviso del viento en la orilla correcta, la ráfaga mueve a los dos, quien se queda en la orilla marcada se cae, la computadora cuidadosa se aleja, el hielo aparece y se derrite, resbalar hasta salir del hielo, resbalar fuera del ring tira sin tambaleo, lugares desbloqueados; más Clásico sin peligro y partidas de la computadora que terminan en los 4 lugares).
+  - Probado en el navegador de Claude (computadora y celular acostado): flechas y ráfaga, hielo y resbalón con teclas reales, lugar al azar. Sin errores. Dibujos por cuadro: azotea 185, monte nevado 163, bambú 178 (la torre se juntó en 2 dibujos; antes la azotea llegaba a 251).
+- **Etapa 11 "México I: trajinera, mercado y desierto"** (2026-12-23, rama `version-1.1`):
+  - **Torneo por países** (`PHASES` en `src/data/tournament.ts`): Japón (rivales 1 a 5) y México (6 en adelante) en una sola fila, así que un guardado de la 1.0 sirve sin convertirlo: con Japón completo, México ya está abierto. Pestañas de país en la pantalla del torneo (también `↑` `↓`); México con 🔒 hasta vencer a Ryu. Al vencer a Ryu el mensaje dice "¡Campeón de Japón! Se abrió México." y el botón "Ir a México" lleva al mapa.
+  - **Mapa de México** (`render/tourView.ts`), con paradas y miniaturas: trajinera (centro), mercado (sur), desierto (norte), y "Pronto" en la azotea con lluvia y la pirámide (etapa 12).
+  - **Rivales:** Axolotl (Titan, rosa mexicano), Colibrí (Speedy, turquesa) y Coyote (Speedy, arena y café). Coyote trae una perilla nueva, **contraataque** (`counter` en `ai/brain.ts`): si cargas y no le apuntas, te ataca por el lado.
+  - **Paisajes** (`canalScenery.ts`, `marketScenery.ts`, `desertScenery.ts`): canales verdes con trajineras, chinampas, patos y papel picado; plaza de mercado con puestos, fruta, piñatas y casas de colores; desierto con sahuaros, nopales con tunas, magueyes, mesetas y bolas de ramas que ruedan. `boxBatch.ts` junta muchos bloques en un solo dibujo.
+  - **Peligros** (mismas reglas, otra cara con `look`): mercado = cajas de fruta que caen; desierto = remolino de arena (flechas color arena y un remolino que cruza el ring), cada 4.5 s. La trajinera no tiene peligro.
+  - **Pruebas:** 107 de reglas (11 nuevas: fases y guardado viejo, peligros de México, contraataque de Coyote y mapa de México). Atajo de prueba nuevo `winMatch()`.
+  - Probado en el navegador de Claude (computadora y celular acostado): paso de Japón a México, pestañas, mapa, las tres peleas, Clásico sin peligro, sin errores; 126 a 165 dibujos por cuadro.
+- **Etapa 12 "México II: azotea con lluvia y pirámide"** (2026-12-23, rama `version-1.1`):
+  - **Rivales:** Quetzal (Titan, verde quetzal; cuida la orilla) y Jaguar, el jefe (Brick, negro y oro; reacciona en 3 pasos y contraataca). La fase de México queda completa; al vencer a Jaguar: "¡Eres campeón del torneo!".
+  - **Azotea de la capital con lluvia** (`rainScenery.ts`): tinacos, ropa tendida, tanques de gas, macetas, un perro, charcos, lluvia con ondas y casas de colores abajo. Peligro "resbalar" con **lámina mojada** acanalada (aviso azul oscuro), cada 4.5 s.
+  - **Pirámide en la selva** (`jungleScenery.ts`): losas con musgo, pirámides escalonadas, árboles, helechos, estatuas de jaguar y tucanes. Peligro "casillas que desaparecen": las **losas color arena tiemblan y se hunden** en un hueco (4 a la vez).
+  - **Pruebas:** 109 de reglas (cada país usa los mismos 4 tipos de peligro; las partidas de la computadora terminan en los 10 lugares).
+  - Probado en el navegador de Claude (computadora y celular acostado): lámina, losas, mapa completo y mensaje de campeón; sin errores. Dibujos por cuadro: peleas ~133; el mapa con los 5 rivales a la vista llega a 259 (pantalla de menú, sin pelea).
+- **Etapa 13 "Garaje, cuchillas y música"** (2026-12-23, rama `version-1.1`):
+  - **Garaje** (`ui/garageScreen.ts`): desde la estación del taller, pintura de cada robot y cuchillas puestas o quitadas; se guarda con el progreso (`blades`, los guardados anteriores quedan sin cuchillas). El robot que queda a la vista es con el que sales.
+  - **Reglas** (`rules/match.ts`, §2.9.1): bajan al cargar y suben al terminar; abajo ocupan las dos casillas de al lado (embestida de 3 columnas, rodar contra ellas es chocar, choque de frente en columnas vecinas); fuera del ring o sobre un hueco, se pierde sin tambaleo. Carga 35 % más lenta (`rules/stats.ts`).
+  - **Decisiones tomadas al programar** (cambiables): las usan las personas (también el jugador 2); los rivales y la computadora no, pero sí se quitan de las 3 columnas. Quien ya estaba pegado a un lado al embestir también sale empujado.
+  - **Dibujo** (`render/models/blades.ts`): hojas con dientes, paradas cuando están guardadas y **rojas** cuando ese lado está en la orilla. Las barras de "Carga rápida" lo reflejan y la tarjeta dice "Con cuchillas laterales".
+  - De paso: en celular las 11 pinturas ya caben (usan dos filas).
+  - **Música** (`data/music.ts` y `audio/music.ts`): tres piezas originales escritas como texto y tocadas con Web Audio — taller y menús (tranquila), peleas en Japón (cuerda y tambores) y peleas en México (marimba). Se repiten sin cortes, bajan en pausa y al terminar la partida, y obedecen el control "Música" de Configuración. Empieza con la primera tecla o toque (regla del navegador). Falta que Marco la escuche y diga si le gusta.
+  - **Pruebas:** 128 de reglas (19 nuevas: cuchillas, la computadora, el guardado y la música).
+- **Ajustes de la etapa 13 pedidos por Marco** (2026-12-23):
+  - **Cajas del mercado con impacto:** al que le caen encima **sale volando a una esquina** (nunca fuera del ring) y las cajas **se quedan 5 s como bloques sólidos**: no se rueda ni se empuja a través de ellas, la embestida se estrella, y parpadean antes de desaparecer. El bambú no cambió (aturde en su lugar). Regla en `rules/match.ts` (`launchRobotsAt`, `match.blocks`); la computadora rodea los bloques.
+  - **Música de pelea más intensa:** Japón al estilo *aikata* del teatro kabuki (inspirada en las peleas de One Piece, con melodía original): entrada con palos de madera, shamisen en dieciseisavos, flauta, taiko y campanita. México: trompeta y marimba rápidas. Se apura cuando el ring se va a encoger.
+  - **Pruebas:** 139 de reglas.
+  - Probado en el navegador de Claude (computadora y celular acostado): garaje, guardado, hojas abajo al cargar, aviso rojo, caída por la cuchilla y pelea contra la computadora.
+- **Robots rediseñados por piezas** (2026-12-23, §2.9): los tres se arman con cuerpo, motores, ruedas,
+  cuchilla central y cuchillas laterales (`render/models/parts.ts` y un archivo por robot). Las
+  laterales tienen la forma de las de cada mini-sumo, van **verticales como torres** y bajan al cargar;
+  reemplazan a las de sierra. Titan cambió a gris y cobre, sin el logo del felino; Brick y Speedy
+  conservan el aspecto que Marco eligió. Las reglas no cambiaron.
+- **Brick ajustado** (Marco aprobó Speedy y Titan): cuchilla central negra y pareja (sin los dos
+  topes), con placa gris y muesca roja; engranes en un hueco del frente; placa atornillada a los
+  costados; y **llantas grandes como las otras dos**, en los huecos de atrás (en su CAD faltaban por
+  olvido). 163 pruebas (24 de los modelos).
+- **Etapa 14: versión 1.1 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.1` a `main` con un commit de unión (sin pull request: `gh` no está instalado) y se marcó `v1.1.0`. Revisado antes con la compilación final: abre sin errores, peleas completas en varios lugares y vista de celular acostado. Sin probar: un teléfono real y `npm run test:e2e`. Falta la Release en GitHub (la crea Marco).

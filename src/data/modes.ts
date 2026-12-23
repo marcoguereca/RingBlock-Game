@@ -17,6 +17,7 @@ export const MODES: Record<ModeConfig['id'], ModeConfig> = {
     shrinkStartTicks: 30 * 30, // a los 30 s empieza a parpadear la orilla
     shrinkEveryTicks: 3 * 30, // una capa cada 3 s
     shrinkWarnTicks: 30, // parpadea 1 s antes de caer
+    hazards: true, // cada ambiente trae su peligro
   },
   pro: {
     id: 'pro',
@@ -30,6 +31,7 @@ export const MODES: Record<ModeConfig['id'], ModeConfig> = {
     shrinkStartTicks: 0,
     shrinkEveryTicks: 0,
     shrinkWarnTicks: 0,
+    hazards: false, // en Clásico solo cambia el paisaje
   },
 };
 

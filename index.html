@@ -90,7 +90,7 @@
             <label class="slider">Volumen general <input id="set-master" type="range" min="0" max="100" step="5" /><output for="set-master"></output></label>
             <label class="slider">Efectos <input id="set-sfx" type="range" min="0" max="100" step="5" /><output for="set-sfx"></output></label>
             <label class="slider">Música <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
-            <p class="note">Los efectos de sonido llegan en la etapa 3 y la música más adelante. Lo que elijas ya queda guardado.</p>
+            <p class="note">La música y los efectos se fabrican con código dentro del juego.</p>
           </fieldset>
           <fieldset>
             <legend>Imagen</legend>
@@ -148,6 +148,27 @@
         <p class="select-hint"><span id="select-hint-text">Cuando los dos estén listos empieza la pelea</span> · <kbd>Enter</kbd> empieza ya</p>
       </div>
 
+      <div id="garage" hidden>
+        <header class="select-head">
+          <h2>Garaje</h2>
+          <button id="garage-back" type="button">◀ Taller <kbd>Esc</kbd></button>
+        </header>
+        <section class="pick p0 garage-card" aria-label="Tu robot">
+          <div class="chooser">
+            <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+            <strong class="name" aria-live="polite"></strong>
+            <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+          </div>
+          <p class="tagline"></p>
+          <div class="bars"></div>
+          <div class="paints" role="group" aria-label="Pintura"></div>
+          <span class="paint-name" aria-live="polite"></span>
+          <button type="button" class="blade-toggle" aria-pressed="false">Poner cuchillas laterales <kbd>C</kbd></button>
+          <p class="blade-help">Al cargar bajan y tu embestida pega en <b>3 casillas de ancho</b>. Cargas más lento y, si una queda fuera del ring, <b>pierdes</b>.</p>
+          <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> pintura</p>
+        </section>
+      </div>
+
       <div id="match-over" class="overlay" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden>
         <div class="panel result">
           <h1 id="match-title"></h1>
@@ -160,49 +181,49 @@
         </div>
       </div>
 
-      <div id="tournament" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
-        <div class="panel tour">
-          <div class="step-head">
-            <button type="button" id="tour-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
-            <h2 id="tour-title">Torneo</h2>
-            <span id="tour-progress" class="tour-progress"></span>
+      <div id="island-ui" hidden>
+        <header class="island-top">
+          <h1 id="island-title">RingBlock</h1>
+          <div class="rules" role="radiogroup" aria-label="Reglas de la pelea">
+            <button type="button" role="radio" data-rules="arcade">Arcade</button>
+            <button type="button" role="radio" data-rules="pro">Clásico</button>
           </div>
-          <ol id="tour-list" class="tour-list"></ol>
-          <p class="hint">Vence a cada rival para enfrentar al siguiente y quedarte con su pintura.</p>
+          <p id="rules-desc" class="rules-desc"></p>
+        </header>
+        <div class="station-card" aria-live="polite">
+          <div class="station-text">
+            <b id="station-name">Torneo</b>
+            <span id="station-desc"></span>
+          </div>
+          <button type="button" id="station-enter" class="big">Entrar <kbd>Enter</kbd></button>
+        </div>
+        <p class="island-hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación</p>
+        <p id="install-tip" hidden>Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.</p>
+      </div>
+
+      <div id="tournament" hidden>
+        <header class="tour-top">
+          <button type="button" id="tour-back" class="back" aria-label="Volver al taller">◀ Taller <kbd>Esc</kbd></button>
+          <h2 id="tour-title">Torneo</h2>
+          <span id="tour-progress" class="tour-progress"></span>
+          <div id="tour-phases" class="tour-phases" role="tablist" aria-label="País del torneo"></div>
+        </header>
+        <div class="tour-card" aria-live="polite">
+          <button type="button" id="tour-prev" class="arrow-btn" aria-label="Rival anterior">◀</button>
+          <div class="tour-info">
+            <small id="tour-num">Rival 1 de 5</small>
+            <b id="tour-name">Koi</b>
+            <span id="tour-desc"></span>
+            <span id="tour-prize"></span>
+          </div>
+          <button type="button" id="tour-next" class="arrow-btn" aria-label="Rival siguiente">▶</button>
+          <button type="button" id="tour-fight" class="big">¡Pelear! <kbd>Enter</kbd></button>
         </div>
       </div>
 
-      <div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
-        <div class="panel menu" data-step="start">
-          <div class="menu-step" id="menu-start">
-            <h1 id="menu-title">RingBlock</h1>
-            <p class="tagline">Mini-sumo de bloques · contra la computadora o un amigo</p>
-            <div class="choice-list" role="group" aria-label="Modo">
-              <button type="button" class="choice" data-mode="arcade">
-                <b>Arcade</b>
-                <span>Perdona errores: tambaleo en la orilla y, al final, el ring se encoge.</span>
-              </button>
-              <button type="button" class="choice" data-mode="pro">
-                <b>Pro</b>
-                <span>Como una pelea real: cuenta de 5 s, sin tambaleo y el ring no se encoge.</span>
-              </button>
-            </div>
-            <button id="menu-settings-button" type="button" class="big secondary">Configuración</button>
-            <p class="hint">Mejor de 3 asaltos. Saca al rival del ring para ganar.</p>
-            <p id="install-tip" hidden>Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.</p>
-          </div>
-          <div class="menu-step" id="menu-rival" hidden>
-            <div class="step-head">
-              <button type="button" id="menu-back" class="back" aria-label="Volver a elegir modo">◀ <kbd>Esc</kbd></button>
-              <h2 id="menu-rival-title">Arcade</h2>
-            </div>
-            <div class="choice-list" role="group" aria-label="Cómo jugar">
-              <button type="button" class="choice tour" data-tournament="1"><b>Torneo</b><span id="menu-tour-sub">5 rivales en escalera</span></button>
-              <button type="button" class="choice" data-solo="1"><b>1 jugador</b><span>Partida rápida contra la computadora</span></button>
-              <button type="button" class="choice" data-local="1"><b>2 jugadores</b><span>En el mismo teclado: WASD + F contra flechas + L</span></button>
-            </div>
-          </div>
-          <div class="menu-step" id="menu-level" hidden>
+      <div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-level-title" hidden>
+        <div class="panel menu" data-step="level">
+          <div class="menu-step" id="menu-level">
             <div class="step-head">
               <button type="button" id="menu-level-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
               <h2 id="menu-level-title">1 jugador</h2>

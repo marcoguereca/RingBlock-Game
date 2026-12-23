@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { boxMaker, flushWheels, prism, std, type RobotModel } from './kit';
 
-// Speedy, versiones B y C (inspiradas en el "Qro" de Marco, diseño 1), con formas en rampa.
+// Speedy, versión C guardada (la del juego es speedyKit.ts) (inspiradas en el "Qro" de Marco, diseño 1), con formas en rampa.
 // Regla de estas versiones: la cuña mide exactamente lo mismo que el ancho de las paredes.
 // El frente apunta a +Z.
 
@@ -24,53 +24,6 @@ function materials() {
     wedge: std(C.wedge, { metalness: 0.45, roughness: 0.35, emissive: 0xffe08a, emissiveIntensity: 0 }),
     edge: std(C.edge, { metalness: 0.6, roughness: 0.3 }),
   };
-}
-
-/** B: techo que baja hacia el frente y cuña aparte, como el Qro pero sin aristas de caja. */
-export function buildSpeedyB(): RobotModel {
-  const root = new THREE.Group();
-  root.name = 'speedy-b';
-  const m = materials();
-  const box = boxMaker(root);
-
-  box(W, 0.04, 0.7, m.dark, 0, 0.06, 0.01); // base
-  // Cuerpo central con techo inclinado.
-  const body: [number, number][] = [
-    [-0.34, 0.08],
-    [-0.34, 0.34],
-    [-0.12, 0.4],
-    [0.08, 0.37],
-    [0.16, 0.26],
-    [0.16, 0.08],
-  ];
-  prism(root, body, 0.44, m.black);
-  // Paredes laterales (al frente de las ruedas) con la misma inclinación.
-  for (const s of [-1, 1]) {
-    prism(root, [[-0.06, 0.08], [-0.06, 0.39], [0.08, 0.37], [0.16, 0.26], [0.16, 0.08]], 0.11, m.black, s * (W / 2 - 0.055));
-    for (const z of [0.02, 0.1]) box(0.012, 0.12, 0.05, m.dark, s * (W / 2 + 0.002), 0.24, z); // ventanas de jaula
-  }
-  // Orilla naranja siguiendo el techo y tapa negra encima (se ve el marco naranja).
-  const top = (lift: number): [number, number][] => [
-    [-0.34, 0.34 + lift],
-    [-0.12, 0.4 + lift],
-    [0.08, 0.37 + lift],
-    [0.08, 0.37 + lift + 0.03],
-    [-0.12, 0.4 + lift + 0.03],
-    [-0.34, 0.34 + lift + 0.03],
-  ];
-  prism(root, top(0), 0.48, m.rim);
-  prism(root, top(0.012), 0.36, m.black);
-  // Ventanas moradas en el techo.
-  for (const x of [-0.09, 0.09]) {
-    const win = box(0.12, 0.02, 0.09, m.purple, x, 0.445, -0.02);
-    win.rotation.x = 0.13;
-  }
-  // Cuña: placa inclinada del ancho exacto de las paredes, con filo claro.
-  prism(root, [[0.1, 0.3], [0.4, 0.03], [0.4, 0.055], [0.12, 0.33]], W, m.wedge);
-  prism(root, [[0.36, 0.02], [0.42, 0.012], [0.42, 0.03], [0.38, 0.045]], W, m.edge);
-
-  const wheels = flushWheels(root, W / 2, -0.2, 0.15, 0.1);
-  return finish(root, m, wheels);
 }
 
 /** C: un solo plano inclinado de atrás hacia adelante, como un dardo bajo. */

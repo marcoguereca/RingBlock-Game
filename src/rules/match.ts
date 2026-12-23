@@ -6,6 +6,7 @@ import {
   NO_INTENT,
   OPPOSITE,
   type Arena,
+  type Cell,
   type Dir,
   type GameEvent,
   type Intent,
@@ -34,6 +35,9 @@ export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[]
     winner: null,
     arena: cloneArena(arena), // cada asalto tiene su propia copia: la orilla se puede caer
     mode,
+    danger: [],
+    ice: [],
+    blocks: [],
     robots: robots.map((stats, id) => {
       const s = starts[id];
       return {
@@ -66,6 +70,7 @@ export function step(state: MatchState, intents: readonly Intent[]): GameEvent[]
   const moves = readIntents(state, intents, events);
   stepDashes(state, events);
   resolveMoves(state, moves, events);
+  checkBlades(state, events);
   checkRoundOver(state, events);
   return events;
 }
@@ -73,21 +78,183 @@ export function step(state: MatchState, intents: readonly Intent[]): GameEvent[]
 /**
  * Las casillas dadas se caen (el ring se encoge). Un robot que esté encima se cae con ellas.
  */
-export function collapseTiles(state: MatchState, cells: readonly { x: number; y: number }[]): GameEvent[] {
+export function collapseTiles(state: MatchState, cells: readonly Cell[]): GameEvent[] {
+  return removeTiles(state, cells, { type: 'collapse', cells: cells.map((c) => ({ x: c.x, y: c.y })) });
+}
+
+/**
+ * Quita casillas del ring (orilla que se cae o casillas que se vuelven lava) y tira a quien esté
+ * encima. `event` dice qué pasó, para el dibujo y el sonido.
+ */
+export function removeTiles(state: MatchState, cells: readonly Cell[], event: GameEvent): GameEvent[] {
   const events: GameEvent[] = [];
   if (state.phase === 'over' || cells.length === 0) return events;
   for (const c of cells) state.arena.tiles[c.y][c.x] = false;
-  events.push({ type: 'collapse', cells: cells.map((c) => ({ x: c.x, y: c.y })) });
+  state.blocks = state.blocks.filter((c) => isTile(state.arena, c.x, c.y)); // las cajas caen con la casilla
+  events.push(event);
   for (const r of state.robots) {
     if (r.mode === 'falling' || r.mode === 'out') continue;
     if (!isTile(state.arena, r.x, r.y)) fall(r, r.x, r.y, events);
+  }
+  checkBlades(state, events);
+  checkRoundOver(state, events);
+  return events;
+}
+
+/**
+ * Algo le cae encima a los robots de esas casillas: se quedan aturdidos (sin moverse ni cargar).
+ * Si estaba tambaleándose en la orilla, el golpe lo tira.
+ */
+export function stunRobotsAt(state: MatchState, cells: readonly Cell[], ticks: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  for (const r of state.robots) {
+    if (r.mode === 'falling' || r.mode === 'out') continue;
+    if (!cells.some((c) => c.x === r.x && c.y === r.y)) continue;
+    if (r.mode === 'teetering') {
+      const out = ahead(r.x, r.y, r.teeterDir);
+      fall(r, out.x, out.y, events);
+      continue;
+    }
+    stun(r, ticks);
+    events.push({ type: 'stunned', robot: r.id });
   }
   checkRoundOver(state, events);
   return events;
 }
 
+/**
+ * Cajas del mercado: al que le caen encima sale volando a una esquina del ring (nunca fuera) y queda
+ * aturdido al aterrizar. `pick(n)` elige una de n esquinas (azar con semilla de quien llama).
+ */
+export function launchRobotsAt(state: MatchState, cells: readonly Cell[], ticks: number, pick: (n: number) => number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  const hit = (p: Cell) => cells.some((c) => c.x === p.x && c.y === p.y);
+  for (const r of state.robots) {
+    if (!standing(r) || !hit(r)) continue;
+    if (r.mode === 'teetering') {
+      const out = ahead(r.x, r.y, r.teeterDir);
+      fall(r, out.x, out.y, events);
+      continue;
+    }
+    const free = corners(state.arena).filter((c) => !hit(c) && !isBlocked(state, c.x, c.y) && !robotAt(state, c.x, c.y, r));
+    // Que el vuelo se note: de preferencia a una esquina que no le quede al lado.
+    const far = free.filter((c) => Math.abs(c.x - r.x) + Math.abs(c.y - r.y) >= 3);
+    const options = far.length ? far : free;
+    if (!options.length) {
+      stun(r, ticks);
+      events.push({ type: 'stunned', robot: r.id });
+      continue;
+    }
+    const to = options[pick(options.length)];
+    stun(r, TIMING.launchTicks + ticks);
+    r.motion = { kind: 'launch', fromX: r.x, fromY: r.y, toX: to.x, toY: to.y, total: TIMING.launchTicks, elapsed: 0, dir: r.facing };
+    r.x = to.x;
+    r.y = to.y;
+    events.push({ type: 'launched', robot: r.id });
+  }
+  checkRoundOver(state, events);
+  return events;
+}
+
+/** Las cuatro esquinas del ring como está ahora: la casilla más metida en cada diagonal. */
+function corners(arena: Arena): Cell[] {
+  const cx = (arena.width - 1) / 2;
+  const cy = (arena.height - 1) / 2;
+  const out: Cell[] = [];
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    let best: Cell | null = null;
+    let bestScore = -Infinity;
+    for (let y = 0; y < arena.height; y++)
+      for (let x = 0; x < arena.width; x++) {
+        if (!isTile(arena, x, y)) continue;
+        // Primero lo más lejos en esa diagonal; entre iguales, lo más pegado a la diagonal.
+        const score = 100 * (sx * x + sy * y) - Math.abs(Math.abs(x - cx) - Math.abs(y - cy));
+        if (score > bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+    if (best && !out.some((c) => c.x === best!.x && c.y === best!.y)) out.push(best);
+  }
+  return out;
+}
+
+function stun(r: RobotState, ticks: number): void {
+  r.mode = 'stunned';
+  r.timer = ticks;
+  r.charge = 0;
+  r.dashLeft = 0;
+  r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: r.x, toY: r.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+}
+
+export function isBlocked(state: MatchState, x: number, y: number): boolean {
+  return state.blocks.some((c) => c.x === x && c.y === y);
+}
+
 function cloneArena(arena: Arena): Arena {
   return { ...arena, tiles: arena.tiles.map((row) => row.slice()), starts: arena.starts.map((s) => ({ ...s })) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cuchillas laterales (ARQUITECTURA.md §2.9.1): bajan al cargar la embestida y suben al terminarla.
+
+export function bladesDown(r: RobotState): boolean {
+  return !!r.stats.blades && (r.mode === 'charging' || r.mode === 'dashing');
+}
+
+/** Las dos casillas de las cuchillas: a los lados de (x, y) para un robot que mira hacia `facing`. */
+export function bladeCells(x: number, y: number, facing: Dir): [Cell, Cell] {
+  const v = DIR_VECTORS[facing];
+  return [
+    { x: x + v.dy, y: y - v.dx },
+    { x: x - v.dy, y: y + v.dx },
+  ];
+}
+
+/** La cuchilla que quedó fuera del ring, si hay alguna abajo. */
+function bladeOut(state: MatchState, r: RobotState): Cell | undefined {
+  if (!bladesDown(r)) return undefined;
+  return bladeCells(r.x, r.y, r.facing).find((c) => !isTile(state.arena, c.x, c.y));
+}
+
+/** Con una cuchilla abajo fuera del ring se pierde, aunque el cuerpo siga adentro (sin tambaleo). */
+function checkBlades(state: MatchState, events: GameEvent[]): void {
+  for (const r of state.robots) {
+    const out = bladeOut(state, r);
+    if (out) fall(r, out.x, out.y, events);
+  }
+}
+
+/** El rival al que le pega la embestida de `r` al avanzar a `n` (con cuchillas, 3 columnas). */
+function dashTarget(state: MatchState, r: RobotState, n: Cell): RobotState | undefined {
+  const front = robotAt(state, n.x, n.y, r);
+  if (front || !bladesDown(r)) return front;
+  for (const c of bladeCells(n.x, n.y, r.facing)) {
+    const hit = robotAt(state, c.x, c.y, r);
+    if (hit) return hit;
+  }
+  // Alguien que ya estaba pegado a un lado cuando empezó: también se lo lleva.
+  const beside = bladeCells(r.x, r.y, r.facing);
+  return state.robots.find((o) => o !== r && standing(o) && beside.some((c) => c.x === o.x && c.y === o.y));
+}
+
+/** ¿Dos embestidas se encuentran en este paso? */
+function dashesMeet(a: RobotState, b: RobotState): boolean {
+  const na = ahead(a.x, a.y, a.facing);
+  const nb = ahead(b.x, b.y, b.facing);
+  if (na.x === nb.x && na.y === nb.y) return true;
+  if (b.facing !== OPPOSITE[a.facing]) return false;
+  const v = DIR_VECTORS[a.facing];
+  const along = (b.x - a.x) * v.dx + (b.y - a.y) * v.dy;
+  const side = Math.abs((b.x - a.x) * v.dy - (b.y - a.y) * v.dx);
+  return (along === 1 || along === 2) && side <= (a.stats.blades || b.stats.blades ? 1 : 0);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -106,6 +273,7 @@ function advanceTimers(state: MatchState, events: GameEvent[]): void {
       case 'rolling':
       case 'bumping':
       case 'pushed':
+      case 'stunned':
       case 'recovering':
         if (--r.timer <= 0) r.mode = 'idle';
         break;
@@ -156,6 +324,18 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
       continue;
     }
 
+    const ahead1 = ahead(r.x, r.y, r.motion.dir);
+    if (r.mode === 'idle' && slidingOn(state, r) && !isBlocked(state, ahead1.x, ahead1.y)) {
+      // En el hielo no se frena: sigue de largo hacia donde venía, sin tambaleo en la orilla.
+      const dir = r.motion.dir;
+      r.facing = dir;
+      const { x, y } = ahead(r.x, r.y, dir);
+      events.push({ type: 'slide', robot: r.id });
+      if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
+      else fall(r, x, y, events);
+      continue;
+    }
+
     if (r.mode === 'idle') {
       if (intent.charge) {
         r.mode = 'charging';
@@ -166,7 +346,10 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
       if (intent.move) {
         r.facing = intent.move;
         const { x, y } = ahead(r.x, r.y, intent.move);
-        if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
+        if (isBlocked(state, x, y)) {
+          // Contra las cajas solo se rebota (una vez por tecla, para no repetir el golpe).
+          if (intent.movePressed) bounce({ robot: r, x, y, fromTeeter: false }, null, events);
+        } else if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
         else if (mode.teeter) {
           r.mode = 'teetering';
           r.timer = mode.teeterTicks;
@@ -181,11 +364,49 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
     if (r.mode === 'teetering' && intent.movePressed && intent.move) {
       r.facing = intent.move;
       const { x, y } = ahead(r.x, r.y, intent.move);
+      if (isBlocked(state, x, y)) continue;
       if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: true });
       else fall(r, x, y, events);
     }
   }
   return moves;
+}
+
+/** ¿Acaba de llegar (rodando o empujado) a una casilla con hielo? Entonces se resbala. */
+function slidingOn(state: MatchState, r: RobotState): boolean {
+  if (!state.ice.length) return false;
+  const m = r.motion;
+  if ((m.kind !== 'roll' && m.kind !== 'push') || m.toX !== r.x || m.toY !== r.y) return false;
+  if (m.fromX === r.x && m.fromY === r.y) return false;
+  return state.ice.some((c) => c.x === r.x && c.y === r.y);
+}
+
+/**
+ * Ráfaga de viento: cada robot en pie se mueve `cells` casillas hacia `dir` (si sale del ring, se
+ * cae). El que está embistiendo no se mueve. Al que se tambalea solo lo tira si el viento sopla
+ * hacia donde se asoma.
+ */
+export function blowRobots(state: MatchState, dir: Dir, cells: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  const v = DIR_VECTORS[dir];
+  // Primero el que va más adelante en el viento, para que no se estorben.
+  const order = state.robots.slice().sort((a, b) => b.x * v.dx + b.y * v.dy - (a.x * v.dx + a.y * v.dy));
+  for (const r of order) {
+    if (r.mode === 'falling' || r.mode === 'out' || r.mode === 'dashing') continue;
+    if (r.mode === 'teetering') {
+      if (r.teeterDir === dir) {
+        const out = ahead(r.x, r.y, dir);
+        fall(r, out.x, out.y, events);
+      }
+      continue;
+    }
+    const tmp: GameEvent[] = [];
+    push(state, r, dir, cells, -1, tmp);
+    events.push(...tmp.filter((e) => e.type !== 'push')); // no es un golpe del rival
+  }
+  checkRoundOver(state, events);
+  return events;
 }
 
 function startDash(r: RobotState, minTicks: number, maxTicks: number, mode: ModeConfig, events: GameEvent[]): void {
@@ -214,10 +435,7 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       const a = stepping[i];
       const b = stepping[j];
       if (handled.has(a) || handled.has(b)) continue;
-      const na = ahead(a.x, a.y, a.facing);
-      const nb = ahead(b.x, b.y, b.facing);
-      const meet = (na.x === b.x && na.y === b.y && nb.x === a.x && nb.y === a.y) || (na.x === nb.x && na.y === nb.y);
-      if (!meet) continue;
+      if (!dashesMeet(a, b)) continue;
       handled.add(a);
       handled.add(b);
       events.push({ type: 'clash', robots: [a.id, b.id] });
@@ -237,12 +455,17 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
 
   for (const r of stepping) {
     if (handled.has(r) || r.mode !== 'dashing') continue;
+    const out = bladeOut(state, r); // volteó justo al soltar y una cuchilla quedó fuera
+    if (out) {
+      fall(r, out.x, out.y, events);
+      continue;
+    }
     const n = ahead(r.x, r.y, r.facing);
     if (!isTile(state.arena, n.x, n.y)) {
       fall(r, n.x, n.y, events); // la embestida no perdona: no hay tambaleo
       continue;
     }
-    const target = robotAt(state, n.x, n.y, r);
+    const target = dashTarget(state, r, n);
     if (target) {
       r.dashHit = true;
       endDash(r);
@@ -250,9 +473,24 @@ function stepDashes(state: MatchState, events: GameEvent[]): void {
       push(state, target, r.facing, pushCells(r.dashPush, r.stats, target.stats), r.id, events);
       continue;
     }
-    r.motion = { kind: 'dash', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.dashStepTicks, elapsed: 0, dir: r.facing };
+    const wall = bladesDown(r) ? [n, ...bladeCells(n.x, n.y, r.facing)] : [n];
+    if (wall.some((c) => isBlocked(state, c.x, c.y))) {
+      // Se estrella contra las cajas: se queda donde está, expuesto.
+      endDash(r);
+      r.motion = { kind: 'bump', fromX: r.x, fromY: r.y, toX: n.x, toY: n.y, total: TIMING.bumpTicks, elapsed: 0, dir: r.facing };
+      events.push({ type: 'bump', robot: r.id, target: null });
+      continue;
+    }
+    const fromX = r.x;
+    const fromY = r.y;
+    r.motion = { kind: 'dash', fromX, fromY, toX: n.x, toY: n.y, total: TIMING.dashStepTicks, elapsed: 0, dir: r.facing };
     r.x = n.x;
     r.y = n.y;
+    const off = bladeOut(state, r); // avanzó y una cuchilla quedó en el vacío
+    if (off) {
+      fall(r, off.x, off.y, events, fromX, fromY);
+      continue;
+    }
     r.timer = TIMING.dashStepTicks;
     if (--r.dashLeft <= 0) endDash(r); // se pasó de largo: queda expuesto
   }
@@ -354,7 +592,7 @@ function push(state: MatchState, target: RobotState, dir: Dir, cells: number, at
       fall(target, n.x, n.y, events, startX, startY);
       return;
     }
-    if (robotAt(state, n.x, n.y, target)) break;
+    if (robotAt(state, n.x, n.y, target) || isBlocked(state, n.x, n.y)) break;
     target.x = n.x;
     target.y = n.y;
     movedCells++;
@@ -379,15 +617,25 @@ function fall(r: RobotState, x: number, y: number, events: GameEvent[], fromX = 
 }
 
 function checkRoundOver(state: MatchState, events: GameEvent[]): void {
-  const standing = state.robots.filter((r) => r.mode !== 'falling' && r.mode !== 'out');
-  if (standing.length === state.robots.length || standing.length > 1) return;
+  const left = state.robots.filter(standing);
+  if (left.length === state.robots.length || left.length > 1) return;
   state.phase = 'over';
-  state.winner = standing.length === 1 ? standing[0].id : -1;
+  state.winner = left.length === 1 ? left[0].id : -1;
   events.push({ type: 'roundOver', winner: state.winner });
 }
 
+function standing(r: RobotState): boolean {
+  return r.mode !== 'falling' && r.mode !== 'out';
+}
+
+/** Quién ocupa la casilla: un robot ahí, o una de sus cuchillas si las tiene abajo. */
 function robotAt(state: MatchState, x: number, y: number, except: RobotState): RobotState | undefined {
-  return state.robots.find((o) => o !== except && o.x === x && o.y === y && o.mode !== 'falling' && o.mode !== 'out');
+  return state.robots.find(
+    (o) =>
+      o !== except &&
+      standing(o) &&
+      ((o.x === x && o.y === y) || (bladesDown(o) && bladeCells(o.x, o.y, o.facing).some((c) => c.x === x && c.y === y))),
+  );
 }
 
 function ahead(x: number, y: number, dir: Dir): { x: number; y: number } {

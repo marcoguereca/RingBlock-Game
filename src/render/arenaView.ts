@@ -34,7 +34,27 @@ interface TileView {
   /** Dirección hacia afuera del ring (para ladear la columna al caer). */
   tiltX: number;
   tiltZ: number;
+  /** Desapareció un rato (lava del volcán o losa hundida de la pirámide); luego vuelve. */
+  lava: boolean;
 }
+
+/** Lo que el peligro del ambiente le hace al ring este cuadro. */
+export interface TileHazards {
+  /** Casillas que brillan porque van a desaparecer. */
+  hot: readonly { x: number; y: number }[];
+  /** Casillas que ahora son lava (van a volver). */
+  gone: readonly { x: number; y: number }[];
+  /** Escarcha: van a congelarse (aviso del hielo). */
+  frost?: readonly { x: number; y: number }[];
+  /** Hielo: quien llega aquí se resbala. */
+  ice?: readonly { x: number; y: number }[];
+  /** La casilla que desaparece se hunde en un hueco (pirámide) en vez de volverse lava. */
+  sink?: boolean;
+  /** El hielo es lámina mojada (azotea con lluvia). */
+  wet?: boolean;
+}
+
+const NO_HAZARDS: TileHazards = { hot: [], gone: [] };
 
 export class ArenaView {
   readonly group = new THREE.Group();
@@ -47,6 +67,22 @@ export class ArenaView {
   private readonly lowerOffset: THREE.Matrix4;
   private readonly tmp = new THREE.Matrix4();
   private static readonly HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+  /** Casilla que se calienta (aviso): rojo oscuro que late. */
+  private readonly hotMat = new THREE.MeshStandardMaterial({ color: 0x8a2410, emissive: 0xc8300c, emissiveIntensity: 0.8, roughness: 0.6 });
+  /** Lava: amarillo-naranja brillante, hundida. */
+  private readonly lavaMat = new THREE.MeshStandardMaterial({ color: 0xffb02e, emissive: 0xff7a12, emissiveIntensity: 1.2, roughness: 0.4 });
+  /** Escarcha (aviso): azul pálido que late. */
+  private readonly frostMat = new THREE.MeshStandardMaterial({ color: 0x6f9cb8, emissive: 0x3f86b8, emissiveIntensity: 0.4, roughness: 0.5 });
+  /** Hielo: casi blanco, liso y brillante. */
+  private readonly iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcf5, emissive: 0x5fc0ee, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.15 });
+  /** Losa de la pirámide que va a hundirse: piedra clara agrietada que tiembla. */
+  private readonly crackMat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, emissive: 0x7a4a10, emissiveIntensity: 0.5, roughness: 0.9 });
+  /** Losa hundida: casi negra, en el fondo del hueco. */
+  private readonly pitMat = new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: 1 });
+  /** Lámina que se está mojando (aviso): azul oscuro que late. */
+  private readonly dripMat = new THREE.MeshStandardMaterial({ color: 0x3f6a8c, emissive: 0x2a5f8a, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.3 });
+  /** Lámina mojada: acanalada y brillante. */
+  private readonly sheetMat = new THREE.MeshStandardMaterial({ map: corrugatedTexture(), emissive: 0x35607e, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.45 });
   private readonly warnMat = new THREE.MeshStandardMaterial({
     color: COLORS.warn,
     emissive: COLORS.warn,
@@ -95,7 +131,7 @@ export class ArenaView {
         this.group.add(mesh);
         const w = toWorld(base, x, y);
         const len = Math.hypot(w.x, w.z) || 1;
-        const t: TileView = { mesh, x, y, baseMat, fallSpeed: 0, falling: false, index: this.tiles.length, tiltX: w.x / len, tiltZ: w.z / len };
+        const t: TileView = { mesh, x, y, baseMat, fallSpeed: 0, falling: false, index: this.tiles.length, tiltX: w.x / len, tiltZ: w.z / len, lava: false };
         this.placeTile(t);
         this.tiles.push(t);
       }
@@ -110,16 +146,58 @@ export class ArenaView {
   }
 
   /** `current` = casillas que siguen en pie este asalto; `warning` = las que van a caerse. */
-  update(current: Arena, warning: readonly { x: number; y: number }[], time: number, dt: number): void {
-    const warned = new Set(warning.map((c) => c.y * current.width + c.x));
+  update(current: Arena, warning: readonly { x: number; y: number }[], time: number, dt: number, hazards: TileHazards = NO_HAZARDS): void {
+    const key = (c: { x: number; y: number }) => c.y * current.width + c.x;
+    const warned = new Set(warning.map(key));
+    const hot = new Set(hazards.hot.map(key));
+    const gone = new Set(hazards.gone.map(key));
+    const frost = new Set((hazards.frost ?? []).map(key));
+    const ice = new Set((hazards.ice ?? []).map(key));
+    const frostOn = Math.sin(time * this.blinkSpeed * 0.5) > -0.5;
     const blinkOn = Math.sin(time * this.blinkSpeed) > 0;
+    const hotOn = Math.sin(time * this.blinkSpeed * 0.7) > -0.3;
+    this.lavaMat.emissiveIntensity = 1 + Math.sin(time * 3) * 0.25;
     for (const t of this.tiles) {
+      const k = t.y * current.width + t.x;
       const standing = isTile(current, t.x, t.y);
       if (standing) {
-        if (t.falling) this.placeTile(t); // nuevo asalto: la casilla vuelve
-        t.mesh.material = warned.has(t.y * current.width + t.x) && blinkOn ? this.warnMat : t.baseMat;
+        if (t.falling || t.lava) this.placeTile(t); // nuevo asalto o la lava se enfrió: la casilla vuelve
+        // La losa que va a hundirse tiembla; al pasar el aviso se endereza.
+        const shake = hazards.sink && hot.has(k) ? Math.sin(time * 38 + k) * 0.035 : 0;
+        if (shake !== t.mesh.rotation.z) {
+          t.mesh.rotation.z = shake;
+          this.syncColumn(t);
+        }
+        t.mesh.material =
+          warned.has(k) && blinkOn
+            ? this.warnMat
+            : hot.has(k) && (hotOn || hazards.sink)
+              ? hazards.sink
+                ? this.crackMat
+                : this.hotMat
+              : ice.has(k)
+                ? hazards.wet
+                  ? this.sheetMat
+                  : this.iceMat
+                : frost.has(k) && frostOn
+                  ? hazards.wet
+                    ? this.dripMat
+                    : this.frostMat
+                  : t.baseMat;
         continue;
       }
+      if (gone.has(k)) {
+        // Lava: la casilla se hunde un poco y brilla; su columna se queda. Losa: se hunde en el hueco.
+        if (!t.lava) {
+          t.lava = true;
+          t.mesh.material = hazards.sink ? this.pitMat : this.lavaMat;
+          t.mesh.rotation.z = 0;
+          t.mesh.position.y = -TILE_HEIGHT / 2 - (hazards.sink ? 1.5 : 0.3);
+          this.syncColumn(t);
+        }
+        continue;
+      }
+      t.lava = false;
       if (!t.falling) {
         t.falling = true;
         t.fallSpeed = 0;
@@ -157,7 +235,24 @@ export class ArenaView {
     t.mesh.material = t.baseMat;
     t.mesh.visible = true;
     t.falling = false;
+    t.lava = false;
     t.fallSpeed = 0;
     this.syncColumn(t);
   }
+}
+
+/** Lámina acanalada: franjas claras y oscuras. */
+function corrugatedTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  for (let x = 0; x < 64; x += 16) {
+    ctx.fillStyle = '#c3d6e6';
+    ctx.fillRect(x, 0, 8, 64);
+    ctx.fillStyle = '#6c8aa4';
+    ctx.fillRect(x + 8, 0, 8, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

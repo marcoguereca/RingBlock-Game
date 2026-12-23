@@ -120,6 +120,58 @@ export class Sfx {
     this.tone('sine', 220, 80, 0.25, 0.15);
   }
 
+  /** Golpe sordo de un tallo de bambú que cae. */
+  thud(): void {
+    this.tone('sine', 120, 45, 0.3, 0.4);
+    this.tone('triangle', 340, 180, 0.08, 0.08);
+    this.noise(0.12, 0.2, 900, 'lowpass');
+  }
+
+  /** Salir volando: silbido que sube. */
+  launch(): void {
+    this.tone('square', 240, 1100, 0.32, 0.09, 2600);
+    this.sweep(0.4, 0.12, 500, 2400);
+  }
+
+  /** Crujido que avisa que algo va a caer o a hundirse. */
+  creak(): void {
+    this.tone('sawtooth', 210, 160, 0.35, 0.05, 900);
+    this.noise(0.3, 0.06, 1400, 'bandpass');
+  }
+
+  /** Silbido creciente: se viene una ráfaga de viento. */
+  windWarn(): void {
+    this.sweep(0.8, 0.07, 300, 900);
+  }
+
+  /** Ráfaga de viento. */
+  gust(): void {
+    this.noise(0.7, 0.25, 700, 'bandpass');
+    this.sweep(0.5, 0.06, 900, 250);
+  }
+
+  /** Escarcha que aparece (aviso del hielo): tintineo agudo. */
+  frost(): void {
+    this.notes([1568, 2093, 2637], 0.06, 0.04);
+  }
+
+  /** El hielo se congela: crujido brillante. */
+  freeze(): void {
+    this.noise(0.25, 0.12, 5000, 'highpass');
+    this.tone('triangle', 2400, 1800, 0.15, 0.05);
+  }
+
+  /** Resbalón en el hielo. */
+  slide(): void {
+    this.noise(0.22, 0.08, 3000, 'bandpass');
+  }
+
+  /** Burbujeo de lava cuando las casillas se derriten. */
+  sizzle(): void {
+    this.noise(0.6, 0.22, 4000, 'highpass');
+    this.tone('sine', 90, 60, 0.4, 0.2);
+  }
+
   collapse(): void {
     this.noise(0.5, 0.3, 220, 'lowpass');
   }
@@ -156,6 +208,11 @@ export class Sfx {
   }
 
   // --- Piezas básicas -----------------------------------------------------------------------
+
+  /** El contexto de audio, compartido con la música. */
+  context(): AudioContext | null {
+    return this.ensure();
+  }
 
   private ensure(): AudioContext | null {
     if (!this.ctx) {

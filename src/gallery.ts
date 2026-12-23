@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROBOT_ORDER, ROBOTS } from './data/robots';
-import { buildRobotModel, MODEL_VARIANTS, type RobotModel } from './render/models';
+import { buildRobotModel, MODEL_VARIANTS, type BuiltRobot, type SideBlades } from './render/models';
 
 // Galería para comparar las versiones de los modelos (A, B, C) de los tres robots.
 // Cada robot está sobre una casilla de 1 × 1, igual que en el ring, para ver su tamaño real.
@@ -25,7 +25,7 @@ scene.add(sun);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 const COL = 2.1;
 const ROW = 1.9;
-const items: { model: RobotModel; base: THREE.Vector3 }[] = [];
+const items: { model: BuiltRobot; base: THREE.Vector3; blades?: SideBlades }[] = [];
 const labels = document.getElementById('labels')!;
 const anchors: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
 
@@ -87,6 +87,22 @@ function resize(): void {
 window.addEventListener('resize', resize);
 resize();
 
+// Cuchillas laterales de los robots del juego (B): guardadas → abajo → sin ellas.
+const BLADE_LABELS = ['Sin cuchillas laterales', 'Cuchillas: verticales', 'Cuchillas: abajo'];
+let bladeMode = 0;
+const bladeBtn = document.getElementById('blades')!;
+function showBlades(mode: number): void {
+  bladeMode = mode;
+  bladeBtn.textContent = BLADE_LABELS[bladeMode];
+  items.forEach((it, i) => {
+    if (MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
+    if (bladeMode) it.blades ??= it.model.addSideBlades();
+    if (it.blades) it.blades.root.visible = bladeMode > 0;
+  });
+}
+bladeBtn.addEventListener('click', () => showBlades((bladeMode + 1) % BLADE_LABELS.length));
+showBlades(1);
+
 let angle = 0.6;
 let last = performance.now();
 function frame(now: number): void {
@@ -106,6 +122,7 @@ function draw(now: number): void {
   for (const it of items) {
     it.model.root.rotation.y = gameView && !spinning ? Math.PI / 2 : angle;
     it.model.spinWheels(now / 300);
+    it.blades?.update(bladeMode === 2, [], 0.15);
   }
   renderer.render(scene, camera);
   const w = canvas.clientWidth;

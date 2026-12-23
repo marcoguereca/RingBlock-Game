@@ -20,14 +20,82 @@ controles.
 juega con el celular acostado. En iPhone: Safari → Compartir → Agregar a inicio, para jugar sin
 la barra del navegador.
 
-## Menú
+## El taller-isla (desde la versión 1.1)
 
-1. **Arcade** o **Pro** (ver [reglas](reglas.md)).
-2. **Torneo**, **1 jugador** (eliges Fácil, Normal o Difícil) o **2 jugadores** (solo en computadora).
-3. Elige tu robot y tu pintura.
+Al abrir el juego estás en una islita con tu robot y 5 estaciones:
+
+| Estación | Qué hace |
+|---|---|
+| **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
+| **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
+| **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
+| **Garaje** | Pintura de cada robot y ponerle o quitarle las cuchillas laterales |
+| **Configuración** | Volumen, calidad y más |
+
+- **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
+  el robot va solo y entra al llegar.
+- **Entrar:** `Enter`, `Espacio` o el botón **Entrar**.
+- **Reglas:** el interruptor **Arcade / Clásico** de arriba (o la tecla `M`) decide las reglas de la
+  siguiente pelea (ver [reglas](reglas.md)).
+
+Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al taller.
+
+## Garaje
+
+Elige el robot con `A` `D` (o las flechas), su pintura con `W` `S` y ponle o quítale las
+**cuchillas laterales** con `C` (o tocando el botón). Con `Esc` o `Enter` regresas al taller y sales
+con el robot que dejaste a la vista. Todo se guarda en el navegador.
+
+Las cuchillas **bajan solas al cargar**: tu embestida pega en **3 casillas de ancho** y rodar contra
+una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchilla queda **fuera del
+ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
+ese lado está en la orilla. Las usan las personas; los rivales y la computadora pelean sin ellas.
+
+## Música y sonido
+
+La música se fabrica con código dentro del juego: una pieza tranquila en el taller y los menús, y
+música de pelea rápida en Japón (shamisen y tambores) y en México (trompeta y marimba), que se apura
+cuando el ring está por encogerse. Empieza con tu primera tecla o toque (así lo piden
+los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga).
 
 ## Torneo
 
-Cinco rivales en escalera: **Rivet → Gasket → Skid → Jolt → Boulder**. Solo peleas contra el que
-sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
-pintura**. El avance se guarda en el navegador (en cada dirección por separado).
+El torneo se juega **por países**, en escalera:
+
+- **Japón:** Koi (pez) → Tanuki (mapache) → Kitsune (zorro) → Saru (mono de las nieves) → Ryu (dragón).
+- **México** (se abre al vencer a Ryu): Axolotl → Colibrí → Coyote → Quetzal → Jaguar (el jefe).
+
+Cada rival está en su lugar del mapa. Los vencidos llevan ✓ y banderín, el que sigue brilla y los
+demás están escondidos en la niebla. Con `←` `→` (o tocando su parada) eliges rival y con
+**¡Pelear!** (o `Enter`) peleas. Con las pestañas de arriba (o `↑` `↓`) cambias de país. Solo peleas
+contra el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas
+**su pintura**. El avance se guarda en el navegador (en cada dirección por separado).
+
+Cada rival pelea en **su lugar**: Koi en el mar con torii, Tanuki en el bosque de bambú, Kitsune en
+la azotea de la torre roja, Saru en el monte nevado y Ryu en el volcán. En **Arcade** los lugares
+tienen peligros que siempre avisan (el mar no tiene):
+
+- **Bosque de bambú:** si ves una sombra con borde amarillo y un tallo dorado tambaleándose,
+  quítate: el que se quede debajo queda aturdido un segundo.
+- **Azotea:** cuando las flechas blancas corren por el ring, se viene una ráfaga hacia allá; aléjate
+  de la orilla marcada en amarillo o saldrás volando.
+- **Monte nevado:** la escarcha azul se vuelve hielo; si entras rodando, te sigues de largo hasta salir
+  del hielo (¡cuidado si el hielo llega a la orilla!).
+- **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
+
+En México: Axolotl pelea en una **trajinera en los canales** (sin peligro), Colibrí en el **mercado**
+(caen torres de cajas de fruta: quítate de la sombra o saldrás volando a una esquina, y las cajas quedan estorbando unos segundos) y Coyote en el **desierto** (un remolino de arena
+empuja; aléjate de la orilla hacia donde apuntan las flechas). Ojo con Coyote: cuando cargas, te ataca
+por donde no estás apuntando. Quetzal pelea en la **azotea con lluvia** (la lámina mojada te hace
+resbalar de largo) y Jaguar en la **pirámide en la selva** (las losas color arena que tiemblan se
+hunden y dejan un hueco).
+
+En **Clásico** no hay peligros: solo cambia el paisaje. En **1 y 2 jugadores** el lugar sale al azar
+entre los que ya abriste en el torneo (al principio, solo el mar).
+
+## Panel de admin (para probar)
+
+Al programar (`npm run dev`) o agregando `?admin=1` a la dirección en tu computadora o con
+`npm run celular` (en la página publicada no sale) aparece un botón **Admin** abajo a
+la izquierda del taller. Sirve para desbloquear todo el torneo (y todas las pinturas), reiniciar el
+progreso, elegir el lugar de 1 y 2 jugadores y pelear de inmediato contra cualquier rival.

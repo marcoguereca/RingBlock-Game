@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PAINTS } from '../../src/data/paints';
 import { ROBOTS } from '../../src/data/robots';
-import { RIVALS } from '../../src/data/tournament';
-import {
-  loadProgress,
-  newProgress,
-  PROGRESS_KEY,
-  recordWin,
-  saveProgress,
-  sanitizeProgress,
-  setPaint,
-  unlockedPaints,
-} from '../../src/save/progress';
+import { PHASES, phaseOf, phaseRivals, RIVALS } from '../../src/data/tournament';
+import { isPhaseOpen, phaseBeaten, loadProgress, newProgress, PROGRESS_KEY, recordWin, saveProgress, sanitizeProgress, setPaint, unlockedEnvironments, unlockedPaints, setBlades } from '../../src/save/progress';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -25,20 +16,21 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('torneo', () => {
-  it('son 5 rivales con robot y pintura válidos, y cada uno da una pintura distinta', () => {
-    expect(RIVALS).toHaveLength(5);
+  it('cada rival tiene robot y pintura válidos, y da una pintura distinta', () => {
     for (const r of RIVALS) {
       expect(ROBOTS[r.robot]).toBeDefined();
       expect(PAINTS[r.paint]).toBeDefined();
       expect(r.paint).not.toBe('original');
     }
-    expect(new Set(RIVALS.map((r) => r.paint)).size).toBe(5);
+    expect(new Set(RIVALS.map((r) => r.paint)).size).toBe(RIVALS.length);
   });
 
-  it('los rivales se ponen más difíciles: reaccionan cada vez más rápido', () => {
-    const reaction = RIVALS.map((r) => r.knobs.reactionTicks);
-    expect([...reaction].sort((a, b) => b - a)).toEqual(reaction);
-    expect(reaction[4]).toBeLessThan(reaction[0]);
+  it('dentro de cada país los rivales se ponen más difíciles: reaccionan cada vez más rápido', () => {
+    for (const phase of PHASES) {
+      const reaction = phaseRivals(phase).map((i) => RIVALS[i].knobs.reactionTicks);
+      expect([...reaction].sort((a, b) => b - a), phase.name).toEqual(reaction);
+      expect(reaction[reaction.length - 1], phase.name).toBeLessThan(reaction[0]);
+    }
   });
 
   it('vencer al rival que sigue avanza el torneo y da su pintura', () => {
@@ -52,8 +44,8 @@ describe('torneo', () => {
     const p1 = recordWin(newProgress(), 0).progress;
     expect(recordWin(p1, 0)).toEqual({ progress: p1, newPaint: null });
     expect(recordWin(p1, 3)).toEqual({ progress: p1, newPaint: null });
-    const champ = sanitizeProgress({ beaten: 5 });
-    expect(recordWin(champ, 5).newPaint).toBeNull();
+    const champ = sanitizeProgress({ beaten: RIVALS.length });
+    expect(recordWin(champ, RIVALS.length).newPaint).toBeNull();
   });
 
   it('solo se puede usar una pintura ganada', () => {
@@ -88,7 +80,7 @@ describe('guardado del progreso', () => {
   it('valores fuera de rango o trucados se corrigen', () => {
     const raw = { version: 1, progress: { beaten: 99, paints: { brick: 'oro', speedy: 'arcoiris', titan: 7 } } };
     const p = loadProgress(memoryStorage({ [PROGRESS_KEY]: JSON.stringify(raw) }));
-    expect(p.beaten).toBe(5);
+    expect(p.beaten).toBe(RIVALS.length);
     expect(p.paints).toEqual({ brick: 'oro', speedy: 'original', titan: 'original' });
     // Una pintura que todavía no se gana vuelve a la original.
     const cheat = { version: 1, progress: { beaten: 1, paints: { brick: 'oro' } } };
@@ -108,5 +100,78 @@ describe('guardado del progreso', () => {
     };
     expect(() => saveProgress(broken, newProgress())).not.toThrow();
     expect(loadProgress(broken)).toEqual(newProgress());
+  });
+});
+
+describe('lugares para 1 y 2 jugadores', () => {
+  it('el mar siempre; los demás se abren al vencer a su rival', () => {
+    expect(unlockedEnvironments(newProgress())).toEqual(['mar']);
+    expect(unlockedEnvironments({ ...newProgress(), beaten: 2 })).toEqual(['mar', 'bambu']);
+    expect(unlockedEnvironments({ ...newProgress(), beaten: 5 }).sort()).toEqual(['azotea', 'bambu', 'mar', 'nevado', 'volcan']);
+    expect(unlockedEnvironments({ ...newProgress(), beaten: 8 })).toEqual(expect.arrayContaining(['trajinera', 'mercado', 'desierto']));
+  });
+});
+
+describe('países del torneo', () => {
+  const [japon, mexico] = PHASES;
+
+  it('los primeros 5 son de Japón y los siguientes de México', () => {
+    expect(phaseRivals(japon)).toEqual([0, 1, 2, 3, 4]);
+    expect(phaseRivals(mexico)[0]).toBe(5);
+    RIVALS.forEach((r, i) => expect(r.country, r.name).toBe(phaseOf(i).id));
+  });
+
+  it('México se abre al vencer al último de Japón', () => {
+    expect(isPhaseOpen({ ...newProgress(), beaten: 4 }, mexico)).toBe(false);
+    expect(isPhaseOpen({ ...newProgress(), beaten: 5 }, mexico)).toBe(true);
+  });
+
+  it('un guardado de la 1.0 con Japón completo abre México sin convertir nada', () => {
+    const saved = { version: 1, progress: { beaten: 5, paints: { brick: 'oro', speedy: 'jade', titan: 'original' } } };
+    const p = loadProgress(memoryStorage({ [PROGRESS_KEY]: JSON.stringify(saved) }));
+    expect(p.beaten).toBe(5);
+    expect(p.paints.brick).toBe('oro');
+    expect(isPhaseOpen(p, mexico)).toBe(true);
+    expect(phaseBeaten(p, japon)).toBe(5);
+    expect(phaseBeaten(p, mexico)).toBe(0);
+    expect(recordWin(p, 5).newPaint).toBe(RIVALS[5].paint);
+  });
+});
+
+describe('cuchillas en el garaje', () => {
+  it('ningún robot las trae; se instalan, se guardan y se quitan', () => {
+    const p = newProgress();
+    expect(p.blades).toEqual({ brick: false, speedy: false, titan: false });
+    const on = setBlades(p, 'titan', true);
+    expect(on.blades.titan).toBe(true);
+    expect(p.blades.titan).toBe(false);
+    const storage = memoryStorage();
+    saveProgress(storage, on);
+    expect(loadProgress(storage).blades).toEqual({ brick: false, speedy: false, titan: true });
+    expect(setBlades(on, 'titan', false).blades.titan).toBe(false);
+  });
+
+  it('un guardado anterior o dañado queda sin cuchillas', () => {
+    expect(sanitizeProgress({ beaten: 8 }).blades.brick).toBe(false);
+    expect(sanitizeProgress({ beaten: 0, blades: { brick: 'si', speedy: 1 } }).blades).toEqual(newProgress().blades);
+  });
+
+  it('vencer a un rival no quita las cuchillas', () => {
+    expect(recordWin(setBlades(newProgress(), 'brick', true), 0).progress.blades.brick).toBe(true);
+  });
+});
+
+describe('fin de México', () => {
+  it('son 5 por país y Jaguar es el último', () => {
+    expect(RIVALS).toHaveLength(10);
+    expect(phaseRivals(PHASES[1])).toEqual([5, 6, 7, 8, 9]);
+    expect(RIVALS[9].id).toBe('jaguar');
+    expect(RIVALS[9].robot).toBe('brick');
+  });
+
+  it('un guardado de la etapa 11 (8 vencidos) sigue con Quetzal', () => {
+    const p = sanitizeProgress({ beaten: 8 });
+    expect(RIVALS[p.beaten].id).toBe('quetzal');
+    expect(recordWin(p, 8).newPaint).toBe('quetzal');
   });
 });

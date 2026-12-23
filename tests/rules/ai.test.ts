@@ -47,7 +47,7 @@ describe('computadora', () => {
     expect(a.bout.wins).toEqual(b.bout.wins);
   });
 
-  it('contra sí misma, todas las partidas terminan (Arcade y Pro, todos los robots)', () => {
+  it('contra sí misma, todas las partidas terminan (Arcade y Clásico, todos los robots)', () => {
     let n = 0;
     for (const mode of ['arcade', 'pro'] as const) {
       for (const a of ROBOT_ORDER) {
@@ -80,7 +80,7 @@ describe('computadora', () => {
     expect(easyRounds).toBeGreaterThan(0);
   });
 
-  it('Difícil casi nunca se cae solo en Pro (donde no hay tambaleo)', () => {
+  it('Difícil casi nunca se cae solo en Clásico (donde no hay tambaleo)', () => {
     let falls = 0;
     for (let s = 0; s < 10; s++) falls += play(['dificil', 'dificil'], ['speedy', 'brick'], 'pro', 900 + s).selfFalls.reduce((a, b) => a + b, 0);
     expect(falls).toBeLessThanOrEqual(2);
@@ -102,7 +102,7 @@ describe('computadora', () => {
     });
   });
 
-  it('el campeón (Boulder) le gana casi siempre al primer rival (Rivet)', () => {
+  it('el campeón (Ryu) le gana casi siempre al primer rival (Koi)', () => {
     let wins = 0;
     const n = 12;
     for (let i = 0; i < n; i++) {
@@ -110,5 +110,33 @@ describe('computadora', () => {
       if (res.bout.matchWinner === 1) wins++;
     }
     expect(wins).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe('contraataque (Coyote)', () => {
+  const knobs: AiKnobs = { reactionTicks: 4, aggression: 0, mistakeRate: 0, edgeCaution: 0.95, dodge: 0, chargeFill: 0.5, counter: 1 };
+
+  /** El rival carga mirando a otro lado, a 3 casillas en la misma fila. */
+  function setup(seed: number) {
+    const b = createBout(arena, MODES.arcade, [deriveStats(ROBOTS.speedy.parts), deriveStats(ROBOTS.speedy.parts)], seed);
+    Object.assign(b.match.robots[0], { x: 3, y: 4, facing: 'up', mode: 'charging', chargeHeld: true, charge: 1 });
+    Object.assign(b.match.robots[1], { x: 6, y: 4, facing: 'left', mode: 'idle' });
+    return b;
+  }
+
+  it('si el rival está cargando y no le apunta, lo embiste', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const b = setup(seed);
+      const out = think(createBrain(1, knobs, seed), b.match);
+      expect(out).toEqual({ move: 'left', movePressed: true, charge: true });
+    }
+  });
+
+  it('si la carga le apunta, no se le mete de frente', () => {
+    const b = setup(1);
+    b.match.robots[0].facing = 'right';
+    const out = think(createBrain(1, knobs, 1), b.match);
+    expect(out.charge).toBe(false);
+    expect(out.move).not.toBe('left');
   });
 });

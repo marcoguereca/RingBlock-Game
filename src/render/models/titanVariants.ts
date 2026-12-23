@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { boxMaker, flushWheels, prism, std, type RobotModel } from './kit';
 
-// Titan, versiones B y C (inspiradas en el mini-sumo de Marco, diseño 2): cuerpo mayormente
+// Titan, versión C guardada (la del juego es titanKit.ts) (inspiradas en el mini-sumo de Marco, diseño 2): cuerpo mayormente
 // BLANCO con frente naranja en ángulo, placa electrónica blanca a la vista, ruedas grandes atrás y
 // la cuña más ancha posible: del ancho exacto de las paredes. El frente apunta a +Z.
 
@@ -43,40 +43,6 @@ function board(root: THREE.Object3D, m: ReturnType<typeof materials>, y: number,
   for (let i = 0; i < 5; i++) box(0.014, 0.025, 0.014, m.gold, -w * 0.4 + i * 0.03, y + 0.034, z - d * 0.38);
   const led = box(0.03, 0.03, 0.03, m.led, w * 0.36, y + 0.035, z + d * 0.3);
   led.castShadow = false;
-}
-
-/** B: caja blanca baja, frente naranja inclinado y la placa encima, como el original. */
-export function buildTitanB(): RobotModel {
-  const root = new THREE.Group();
-  root.name = 'titan-b';
-  const m = materials();
-  const box = boxMaker(root);
-
-  box(W, 0.04, 0.72, m.dark, 0, 0.06, 0);
-  const body: [number, number][] = [
-    [-0.34, 0.08],
-    [-0.34, 0.31],
-    [-0.3, 0.34],
-    [0.02, 0.34],
-    [0.17, 0.2],
-    [0.17, 0.08],
-  ];
-  prism(root, body, 0.46, m.white);
-  for (const s of [-1, 1]) {
-    prism(root, [[-0.03, 0.08], [-0.03, 0.34], [0.02, 0.34], [0.17, 0.2], [0.17, 0.08]], 0.11, m.white, s * (W / 2 - 0.055));
-    box(0.012, 0.06, 0.12, m.frame, s * (W / 2 + 0.002), 0.2, 0.06); // ventila
-  }
-  // Frente naranja inclinado con un emblema dorado.
-  prism(root, [[0.02, 0.343], [0.17, 0.203], [0.19, 0.218], [0.04, 0.358]], W - 0.02, m.orange);
-  const emblem = box(0.1, 0.1, 0.02, m.gold, 0, 0.29, 0.115);
-  emblem.rotation.x = -0.75;
-  board(root, m, 0.345, -0.15, 0.4, 0.28);
-  // Cuña ancha: el ancho exacto de las paredes.
-  prism(root, [[0.13, 0.19], [0.41, 0.03], [0.41, 0.055], [0.15, 0.215]], W, m.steel);
-  prism(root, [[0.37, 0.02], [0.43, 0.012], [0.43, 0.03], [0.39, 0.045]], W, m.edge);
-
-  const wheels = flushWheels(root, W / 2, -0.2, 0.16, 0.1, C.orange);
-  return finish(root, m, wheels);
 }
 
 /** C: una sola rampa blanca desde la placa hasta el piso, con costados naranjas. */

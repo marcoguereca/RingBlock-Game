@@ -1,9 +1,9 @@
 # RingBlock
 
-**[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.0
+**[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.1
 
 Mini-sumo de bloques para el navegador: saca al robot rival del ring. Se juega contra la
-computadora, en un torneo de 5 rivales o con un amigo en el mismo teclado. En celular se juega
+computadora, en un torneo de 10 rivales (Japón y México) o con un amigo en el mismo teclado. En celular se juega
 con el teléfono acostado y se puede instalar como app.
 
 Hecho con Three.js, TypeScript y Vite. Los modelos y los sonidos están hechos con código.

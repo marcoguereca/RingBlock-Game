@@ -37,7 +37,12 @@ export interface Arena {
 export interface RobotParts {
   chassis: { id: string; weight: number };
   motors: { id: string; power: number };
+  /** Las ruedas todavía no cambian nada; quedan como pieza aparte para intercambiarlas después. */
+  wheels: { id: string };
+  /** La cuchilla central. */
   shovel: { id: string; force: number; chargeMinTicks: number; chargeMaxTicks: number; reach: number };
+  /** Cuchillas laterales instaladas (pieza opcional del garaje). */
+  blades?: boolean;
 }
 
 export interface RobotStats {
@@ -47,6 +52,8 @@ export interface RobotStats {
   chargeMinTicks: number;
   chargeMaxTicks: number;
   dashRange: number;
+  /** Con cuchillas laterales: al cargar y embestir ocupa 3 casillas de ancho. */
+  blades?: boolean;
 }
 
 export interface ModeConfig {
@@ -62,12 +69,14 @@ export interface ModeConfig {
   countdownTicks: number;
   /** Duración del asalto, en pasos. */
   roundTicks: number;
-  /** Arcade: la orilla se cae por capas desde `shrinkStartTicks`. Pro: no; si se acaba el tiempo, se repite. */
+  /** Arcade: la orilla se cae por capas desde `shrinkStartTicks`. Clásico: no; si se acaba el tiempo, se repite. */
   shrink: boolean;
   shrinkStartTicks: number;
   shrinkEveryTicks: number;
   /** Cuánto parpadea la orilla antes de caerse. */
   shrinkWarnTicks: number;
+  /** Arcade: el ambiente trae su peligro (tallos, lava...). Clásico: solo cambia el paisaje. */
+  hazards: boolean;
 }
 
 export type RobotMode =
@@ -78,13 +87,14 @@ export type RobotMode =
   | 'dashing'
   | 'recovering' // tras una embestida
   | 'pushed'
+  | 'stunned' // le cayó algo encima (peligro del ambiente)
   | 'teetering'
   | 'falling'
   | 'out';
 
 /** Movimiento actual, para que el dibujo lo pueda suavizar. No afecta las reglas. */
 export interface Motion {
-  kind: 'roll' | 'bump' | 'push' | 'dash' | 'fall' | 'none';
+  kind: 'roll' | 'bump' | 'push' | 'dash' | 'fall' | 'launch' | 'none';
   fromX: number;
   fromY: number;
   toX: number;
@@ -128,6 +138,17 @@ export interface MatchState {
   arena: Arena;
   mode: ModeConfig;
   robots: RobotState[];
+  /** Casillas avisadas por el peligro del ambiente (la computadora las evita). Vacío sin peligro. */
+  danger: Cell[];
+  /** Casillas con hielo (peligro "resbalar"): quien llega rodando o empujado se sigue de largo. */
+  ice: Cell[];
+  /** Casillas con cajas apiladas (mercado): sólidas, nadie pasa por encima. */
+  blocks: Cell[];
+}
+
+export interface Cell {
+  x: number;
+  y: number;
 }
 
 export type GameEvent =
@@ -141,4 +162,18 @@ export type GameEvent =
   | { type: 'saved'; robot: number }
   | { type: 'fall'; robot: number }
   | { type: 'roundOver'; winner: number }
-  | { type: 'collapse'; cells: { x: number; y: number }[] };
+  | { type: 'collapse'; cells: { x: number; y: number }[] }
+  | { type: 'stunned'; robot: number }
+  /** Las cajas le cayeron encima y lo lanzaron a una esquina. */
+  | { type: 'launched'; robot: number }
+  /** Las cajas apiladas desaparecen. */
+  | { type: 'blocksGone'; cells: Cell[] }
+  /** Peligro del ambiente: aviso (sombra o brillo), golpe y casillas que vuelven. */
+  | { type: 'hazardWarn'; kind: HazardKind; cells: Cell[]; dir?: Dir }
+  | { type: 'hazardStrike'; kind: HazardKind; cells: Cell[]; dir?: Dir }
+  | { type: 'hazardRestore'; cells: Cell[] }
+  /** Resbaló en el hielo: siguió una casilla más sin querer. */
+  | { type: 'slide'; robot: number };
+
+/** Tipos de peligro (se repite aquí para que rules/ no dependa de data/). */
+export type HazardKind = 'falling' | 'vanishing' | 'wind' | 'ice';

@@ -4,10 +4,43 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [Sin publicar] — versión 1.1 (en la rama `version-1.1`)
+## [1.1.0] — 2026-12-23
 
-- Planeado: taller-isla con 5 estaciones y torneo como cadena de islas (etapa 8), arenas con
-  peligro (etapa 9), garaje con cuchillas laterales y música (etapa 10).
+- **Taller-isla** (etapa 8): el menú de inicio ahora es una islita de bloques con tu robot y 5
+  estaciones (Torneo, 1 jugador, 2 jugadores, Garaje y Configuración). Se llega con las flechas o
+  con un clic o toque, y el interruptor Arcade/Clásico está arriba.
+- **Torneo en islitas** (etapa 8): una islita por rival; las vencidas con banderín, la que sigue
+  brilla y las bloqueadas en la niebla.
+- **El modo Pro ahora se llama Clásico.** Las reglas son las mismas.
+- **Rivales con nombres japoneses:** Koi, Tanuki, Kitsune, Saru y Ryu (antes Rivet, Gasket, Skid,
+  Jolt y Boulder). Pelean igual; tu avance se conserva.
+- **Mapa de Japón en el torneo:** cada rival está en su lugar del mapa, con una miniatura del
+  paisaje donde pelea (torii, bambú, torre roja, monte nevado y volcán), visible desde antes de entrar.
+- **Lugares con peligros** (etapa 9): Tanuki pelea en un **bosque de bambú** donde caen tallos
+  (te dejan aturdido) y Ryu dentro de un **volcán** donde unas casillas se vuelven lava. Los
+  peligros siempre avisan y solo existen en Arcade; en Clásico solo cambia el paisaje.
+- **Azotea y monte nevado** (etapa 10): Kitsune pelea en la **azotea de la torre roja**, donde una
+  ráfaga de viento mueve a todos una casilla (las flechas avisan hacia dónde), y Saru en el **monte
+  nevado**, donde aparecen manchas de hielo en las que te resbalas de largo.
+- **1 y 2 jugadores en lugares al azar**, entre los que ya abriste en el torneo.
+- **México** (etapa 11): al vencer a Ryu se abre la segunda fase, con su mapa. Axolotl pelea en una
+  **trajinera en los canales**, Colibrí en el **mercado** (caen cajas de fruta) y Coyote en el
+  **desierto con nopales** (remolinos). Tres pinturas nuevas: Rosa mexicano, Turquesa y Arena y café.
+- **México completo** (etapa 12): Quetzal pelea en una **azotea con lluvia** (lámina mojada que te
+  hace resbalar) y Jaguar, el jefe, en una **pirámide en la selva** (losas que se hunden). Pinturas
+  Verde quetzal y Negro y oro.
+- **Garaje** (etapa 13): cambia la pintura de cada robot y ponle o quítale las **cuchillas
+  laterales**. Bajan al cargar, hacen que tu embestida pegue en 3 casillas de ancho y la carga sea
+  más lenta; si una queda fuera del ring, pierdes (se pone roja en la orilla).
+- **Música** (etapa 13): tres piezas originales hechas con código, para el taller, las peleas en
+  Japón y las peleas en México. Su volumen se ajusta en Configuración. La de pelea es rápida e
+  intensa (shamisen y taiko en Japón; trompeta y marimba en México) y se apura al final.
+- **Robots rediseñados:** más parecidos a los mini-sumos originales y armados por piezas. Las
+  cuchillas laterales ya no son sierras: tienen la forma de cada robot, van verticales y bajan al
+  cargar.
+- **Cajas del mercado:** si te caen, sales volando a una esquina y quedan como bloques que estorban
+  unos segundos.
+- El panel de admin ya no aparece en la página publicada.
 
 ## [1.0.0] — 2026-12-23
 

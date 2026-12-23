@@ -27,6 +27,8 @@ export class Effects {
   private next = 0;
   /** 1 = normal, 0.5 = "reducir movimiento". */
   amount = 1;
+  /** Colores del chapuzón: agua en el mar y el estanque, lava en el volcán. */
+  splashColors: [number, number] = [0xeaf1f2, 0x7fa3c4];
 
   constructor() {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), MAX);
@@ -62,7 +64,17 @@ export class Effects {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 0.8 + Math.random() * 1.8;
-      this.spawn(x, y, z, Math.cos(a) * sp, 5 + Math.random() * 4, Math.sin(a) * sp, 0.14 + Math.random() * 0.14, 0.9 + Math.random() * 0.4, 12, 0.3, Math.random() < 0.6 ? 0xeaf1f2 : 0x7fa3c4);
+      this.spawn(x, y, z, Math.cos(a) * sp, 5 + Math.random() * 4, Math.sin(a) * sp, 0.14 + Math.random() * 0.14, 0.9 + Math.random() * 0.4, 12, 0.3, Math.random() < 0.6 ? this.splashColors[0] : this.splashColors[1]);
+    }
+  }
+
+  /** Puñado de cubitos de dos colores que saltan desde un punto (hojas, astillas, brasas). */
+  burst(x: number, y: number, z: number, colors: [number, number], count = 10, up = 3): void {
+    const n = Math.round(count * this.amount);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 0.8 + Math.random() * 1.6;
+      this.spawn(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6, Math.cos(a) * sp, up + Math.random() * 2, Math.sin(a) * sp, 0.1 + Math.random() * 0.08, 0.6 + Math.random() * 0.4, 9, 1, Math.random() < 0.5 ? colors[0] : colors[1]);
     }
   }
 

@@ -18,13 +18,38 @@ juego avanza a **30 pasos por segundo**: las reglas siempre dan el mismo resulta
 - Mejor de 3 asaltos de **45 segundos**.
 - Cada robot sale al azar en su mitad del ring, lejos de la orilla, y los dos se miran.
 
-| | Arcade | Pro |
+| | Arcade | Clásico |
 |---|---|---|
 | Salir rodando por la orilla | Te tambaleas 0.5 s: regresa o caes | Caes directo |
 | Inicio | Inmediato | Cuenta de 5 s |
 | Ring que se encoge | Desde los 30 s, una capa cada 3 s | No |
 | Se acaba el tiempo | Muerte súbita: el ring sigue encogiéndose | Se repite el asalto |
 | Embestida | Normal | Carga más lenta y llega 1 casilla más lejos |
+| Peligros del lugar | Sí (tallos, lava...) | No: solo cambia el paisaje |
+
+## Lugares y peligros (desde la versión 1.1)
+
+Cada rival del torneo pelea en su lugar. En **Arcade** el lugar trae su peligro, que **siempre
+avisa antes de pegar**; en **Clásico** solo cambia el paisaje. Números en `src/data/environments.ts`.
+
+| Lugar | Peligro (Arcade) | Cómo funciona |
+|---|---|---|
+| Mar con torii | Ninguno | El ring clásico |
+| Bosque de bambú | Cosas que caen | Desde los 4 s, cada 4 s: sombra con borde amarillo en una fila de 3 casillas y un tallo dorado que se tambalea en la punta. A los 1.5 s cae: el robot que siga ahí queda **aturdido 1 s** (no se mueve ni carga). Si estaba tambaleándose en la orilla, se cae. |
+| Azotea de la torre roja | Empujón | Desde los 4 s, cada 5 s: flechas blancas en el ring muestran hacia dónde va a soplar y la orilla de ese lado se marca en amarillo. A los 1.7 s la **ráfaga mueve una casilla** a cada robot; si eso lo saca del ring, se cae. El que embiste no se mueve. |
+| Monte nevado | Resbalar | Desde los 3 s, cada 5 s: una mancha de 3×2 casillas se pone azul (escarcha). A los 1.5 s se vuelve **hielo** por 6 s: si llegas rodando o empujado, **te sigues de largo** hasta salir del hielo. Resbalar fuera del ring tira sin tambaleo. |
+| Trajinera en los canales | Ninguno | El ring clásico |
+| Mercado | Cosas que caen | Como el bambú, pero con cajas de fruta: al que le caen **sale volando a una esquina** y queda aturdido; las cajas **se quedan 5 s como bloques sólidos** (no se pasa encima, el empujón te deja contra ellas y la embestida se estrella) |
+| Desierto con nopales | Empujón | Como la azotea, con flechas de arena y un remolino; sopla cada 4.5 s |
+| Azotea con lluvia | Resbalar | Como el monte nevado, con lámina mojada; una cada 4.5 s |
+| Pirámide en la selva | Casillas que desaparecen | Desde los 4 s, cada 4 s: **4** losas tiemblan 1.3 s y se hunden 4 s |
+| Volcán | Casillas que desaparecen | Desde los 5 s, cada 5 s: 3 casillas de adentro (nunca la orilla) se ponen rojas. A los 1.5 s se vuelven **lava**: quien esté encima se cae. Vuelven a los 4 s. Rodar hacia la lava tambalea, igual que en la orilla. |
+
+La mitad de las veces el peligro apunta cerca de un robot. La computadora ve los avisos y se
+quita; los rivales cuidadosos casi siempre, los distraídos no tanto.
+
+En **1 y 2 jugadores** el lugar sale al azar entre los que ya abriste: el mar siempre, más el lugar
+de cada rival que hayas vencido en el torneo.
 
 ## Robots
 
@@ -34,6 +59,18 @@ Sus números **se calculan a partir de sus piezas** (`src/data/robots.ts`, `src/
 |---|---|---|
 | **Brick** | Chasis pesado | Lento, pero casi no lo mueven |
 | **Speedy** | Chasis ligero + motores potentes | Rapidísimo, pero sale volando fácil |
-| **Titan** | Pala grande | Su embestida empuja más lejos, pero carga lento |
+| **Titan** | Cuchilla central grande | Su embestida empuja más lejos, pero carga lento |
 
 Las pinturas solo cambian el color, nunca los números.
+
+## Cuchillas laterales (opcionales, desde la versión 1.1)
+
+Se ponen o quitan en el garaje, robot por robot. En Arcade y en Clásico:
+
+- **Bajan** al empezar a cargar y **suben** al terminar la embestida (o si sueltas antes de tiempo,
+  o si te empujan).
+- Abajo, el robot ocupa **3 casillas de ancho**: la embestida pega en las 3 columnas, rodar contra
+  una cuchilla te empuja a ti y dos embestidas de frente chocan aunque vayan en columnas vecinas.
+- Cargar tarda **35 % más**.
+- **Riesgo:** si una cuchilla abajo queda fuera del ring (o sobre un hueco), pierdes. Sin tambaleo.
+- Los rivales del torneo y la computadora no las usan, pero sí se quitan de tus 3 columnas.

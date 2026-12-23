@@ -10,7 +10,7 @@ let NAMES = ['el Jugador 1', 'el Jugador 2'];
 
 /**
  * Contra la computadora, el jugador 2 se llama "Computadora" en la barra y en los avisos; en el
- * torneo, con el nombre del rival ("¡Gana Rivet!").
+ * torneo, con el nombre del rival ("¡Gana Koi!").
  */
 export function setCpuOpponent(cpu: boolean, rivalName: string | null = null): void {
   NAMES = ['el Jugador 1', rivalName ?? (cpu ? 'la computadora' : 'el Jugador 2')];
@@ -32,6 +32,8 @@ export class Hud {
   private readonly matchTitle: HTMLElement;
   private readonly matchScore: HTMLElement;
   private last = '';
+  /** Aviso del ambiente al empezar ("¡Caen tallos!"), solo donde hay peligro. */
+  private tip: string | null = null;
 
   constructor(root: Document) {
     const el = (id: string) => root.getElementById(id)!;
@@ -47,6 +49,11 @@ export class Hud {
     this.matchOver = el('match-over');
     this.matchTitle = el('match-title');
     this.matchScore = el('match-score');
+  }
+
+  setTip(tip: string | null): void {
+    this.tip = tip;
+    this.last = '';
   }
 
   update(bout: BoutState): void {
@@ -73,7 +80,7 @@ export class Hud {
     this.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     this.clock.classList.toggle('low', bout.phase === 'fighting' && secs <= 10);
     this.roundLabel.textContent = `Asalto ${bout.round}${bout.repeats ? ' · repetición' : ''}`;
-    this.modeLabel.textContent = mode.id === 'pro' ? 'Pro' : 'Arcade';
+    this.modeLabel.textContent = mode.id === 'pro' ? 'Clásico' : 'Arcade';
     bout.wins.forEach((w, i) => this.pips[i]?.forEach((p, k) => p.classList.toggle('on', k < w)));
 
     this.alert.hidden = !alert;
@@ -111,6 +118,7 @@ export class Hud {
 
   private alertFor(bout: BoutState): string | null {
     const { mode } = bout;
+    if (bout.phase === 'fighting' && this.tip && bout.hazard.def && bout.clock < 3 * TICK_RATE) return this.tip;
     if (bout.phase !== 'fighting' || !mode.shrink) return null;
     if (bout.clock >= mode.roundTicks) return '¡Muerte súbita!';
     if (bout.clock >= mode.shrinkStartTicks) return '¡El ring se encoge!';

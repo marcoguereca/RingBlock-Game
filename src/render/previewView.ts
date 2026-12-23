@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { disposeObject3D } from './dispose';
-import { buildRobotModel, type RobotModel } from './models';
+import { buildRobotModel, type BuiltRobot } from './models';
 import { PLAYER_COLORS } from './robotView';
 
 // Robot grande que gira sobre el ring en la pantalla de elegir robot.
 
 export class PreviewView {
   readonly root = new THREE.Group();
-  private model: RobotModel | null = null;
+  private model: BuiltRobot | null = null;
   private current = '';
   private spin = 0;
   private pulse = 0;
@@ -27,8 +27,9 @@ export class PreviewView {
     this.root.visible = false;
   }
 
-  setRobot(id: RobotId, paint: PaintId = 'original'): void {
-    const key = `${id}:${paint}`;
+  /** `blades` = trae cuchillas laterales (se muestran guardadas, como torres). */
+  setRobot(id: RobotId, paint: PaintId = 'original', blades = false): void {
+    const key = `${id}:${paint}:${blades}`;
     if (key === this.current) return;
     const sameRobot = this.current.startsWith(`${id}:`);
     if (this.model) {
@@ -39,6 +40,7 @@ export class PreviewView {
     this.model = buildRobotModel(id, undefined, paint);
     this.model.root.scale.setScalar(2);
     this.model.root.position.y = 0.05;
+    if (blades) this.model.addSideBlades();
     this.root.add(this.model.root);
     if (!sameRobot) this.pulse = 1; // pequeño salto al cambiar de robot (no al cambiar de pintura)
   }

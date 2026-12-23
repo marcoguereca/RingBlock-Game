@@ -14,6 +14,11 @@ export const MOTORS = {
   potente: { id: 'motor-potente', power: 1.6 },
 } as const;
 
+export const WHEELS = {
+  normales: { id: 'ruedas-normales' },
+} as const;
+
+/** Cuchillas centrales. */
 export const SHOVELS = {
   normal: { id: 'pala-normal', force: 1, chargeMinTicks: 8, chargeMaxTicks: 24, reach: 4 },
   grande: { id: 'pala-grande', force: 1.4, chargeMinTicks: 12, chargeMaxTicks: 34, reach: 4 },
@@ -34,27 +39,33 @@ export const ROBOTS: Record<RobotId, RobotDef> = {
     id: 'brick',
     name: 'Brick',
     tagline: 'Chasis pesado: lento, pero casi no lo mueven.',
-    parts: { chassis: CHASSIS.pesado, motors: MOTORS.normal, shovel: SHOVELS.normal },
+    parts: { chassis: CHASSIS.pesado, motors: MOTORS.normal, wheels: WHEELS.normales, shovel: SHOVELS.normal },
   },
   speedy: {
     id: 'speedy',
     name: 'Speedy',
     tagline: 'Motores potentes: rapidísimo, pero sale volando fácil.',
-    parts: { chassis: CHASSIS.ligero, motors: MOTORS.potente, shovel: SHOVELS.normal },
+    parts: { chassis: CHASSIS.ligero, motors: MOTORS.potente, wheels: WHEELS.normales, shovel: SHOVELS.normal },
   },
   titan: {
     id: 'titan',
     name: 'Titan',
-    tagline: 'Pala grande: su embestida empuja más lejos, pero carga lento.',
-    parts: { chassis: CHASSIS.normal, motors: MOTORS.normal, shovel: SHOVELS.grande },
+    tagline: 'Cuchilla grande: su embestida empuja más lejos, pero carga lento.',
+    parts: { chassis: CHASSIS.normal, motors: MOTORS.normal, wheels: WHEELS.normales, shovel: SHOVELS.grande },
   },
 };
 
 export const ROBOT_ORDER: RobotId[] = ['brick', 'speedy', 'titan'];
 
+/** Las mismas piezas, con o sin las cuchillas laterales del garaje. */
+export function withBlades(parts: RobotParts, on: boolean): RobotParts {
+  return { ...parts, blades: on };
+}
+
 /** Robot "normal" que usan las pruebas de reglas. */
 export const PROTOTIPO: RobotParts = {
   chassis: CHASSIS.normal,
   motors: MOTORS.normal,
+  wheels: WHEELS.normales,
   shovel: SHOVELS.normal,
 };

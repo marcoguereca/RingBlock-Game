@@ -1,0 +1,451 @@
+import * as THREE from 'three';
+import type { PaintId } from '../data/paints';
+import type { RobotId } from '../data/robots';
+import { disposeObject3D } from './dispose';
+import { buildRobotModel, type BuiltRobot } from './models';
+import { WATER_Y } from './arenaView';
+import { makeTag } from './label';
+
+// Taller-isla (etapa 8, versión 1.1): una islita de bloques con 5 estaciones unidas por un camino.
+// Tu robot rueda de una estación a otra. Solo dibuja: qué hace cada estación lo decide el juego.
+
+export type StationId = 'torneo' | 'solo' | 'dos' | 'garaje' | 'config';
+
+export interface StationInfo {
+  id: StationId;
+  name: string;
+  /** Casilla de la estación en la isla (x, z), con el centro de la isla en 0, 0. */
+  at: [number, number];
+  /** Dónde va su objeto: a un lado o detrás, para no tapar al robot ni el camino. */
+  prop: [number, number];
+}
+
+/** En orden alrededor de la isla: ← y → (o A y D) van a la anterior y a la siguiente. */
+export const STATIONS: readonly StationInfo[] = [
+  { id: 'torneo', name: 'Torneo', at: [0, -3], prop: [1.4, -3.6] },
+  { id: 'solo', name: '1 jugador', at: [3, -1], prop: [3.9, -1.5] },
+  { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
+  { id: 'garaje', name: 'Garaje', at: [-2, 3], prop: [-2, 2] },
+  { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
+];
+
+const C = {
+  grass: 0x7fb069,
+  grass2: 0x74a65f,
+  sand: 0xe8d6a8,
+  path: 0xb9ab8c,
+  stoneTop: 0xb8ad97,
+  stone: 0x8f8574,
+  stoneDark: 0x4d463d,
+  pad: 0xf3ecdc,
+  gold: 0xe5b53a,
+  goldDark: 0xb08420,
+  red: 0xc8352b,
+  ink: 0x1d2330,
+  wood: 0x9a6b3f,
+  roof: 0x3f4a63,
+  blue: 0x2f8cff,
+  yellow: 0xffd23f,
+  steel: 0x9aa0aa,
+};
+
+const mats = new Map<number, THREE.MeshStandardMaterial>();
+const mat = (color: number) => {
+  let m = mats.get(color);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.05 });
+    mats.set(color, m);
+  }
+  return m;
+};
+
+function box(parent: THREE.Object3D, w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/**
+ * Terreno de bloques: una casilla por celda (color de arriba a elegir) y debajo una columna de
+ * piedra hasta el agua. Todo con instancias: 2 dibujos sin importar cuántas casillas haya.
+ */
+export function buildLand(cells: { x: number; z: number; color: number }[], topY = 0): THREE.Group {
+  const g = new THREE.Group();
+  const topH = 0.5;
+  const tops = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, topH, 0.98), new THREE.MeshStandardMaterial({ roughness: 0.85 }), cells.length);
+  const colH = topY - topH - WATER_Y + 1.2;
+  const cols = new THREE.InstancedMesh(new THREE.BoxGeometry(1, colH, 1), mat(C.stone), cells.length);
+  const m = new THREE.Matrix4();
+  const color = new THREE.Color();
+  cells.forEach((c, i) => {
+    tops.setMatrixAt(i, m.makeTranslation(c.x, topY - topH / 2, c.z));
+    tops.setColorAt(i, color.setHex(c.color));
+    cols.setMatrixAt(i, m.makeTranslation(c.x, topY - topH - colH / 2, c.z));
+  });
+  tops.receiveShadow = true;
+  cols.receiveShadow = true;
+  g.add(tops, cols);
+  return g;
+}
+
+/** Camino de casilla en casilla entre dos puntos: primero a lo ancho y luego a lo largo. */
+export function pathBetween(a: [number, number], b: [number, number]): [number, number][] {
+  const out: [number, number][] = [];
+  let [x, z] = a;
+  while (x !== b[0]) {
+    x += Math.sign(b[0] - x);
+    out.push([x, z]);
+  }
+  while (z !== b[1]) {
+    z += Math.sign(b[1] - z);
+    out.push([x, z]);
+  }
+  return out;
+}
+
+/** Recorrido de una estación a otra siguiendo el camino, por el lado más corto. */
+export function routeBetween(from: number, to: number): [number, number][] {
+  const n = STATIONS.length;
+  const fwd = (to - from + n) % n;
+  const step = fwd <= n - fwd ? 1 : -1;
+  const pts: [number, number][] = [];
+  for (let i = from; i !== to; i = (i + step + n) % n) {
+    const j = (i + step + n) % n;
+    pts.push(...pathBetween(STATIONS[i].at, STATIONS[j].at));
+  }
+  return pts;
+}
+
+/**
+ * Estación a la que lleva una flecha: la que queda más en esa dirección (si ninguna queda hacia
+ * ese lado, el robot no se mueve). El robot llega siguiendo el camino.
+ */
+export function stationInDirection(from: number, dx: number, dz: number): number {
+  const [fx, fz] = STATIONS[from].at;
+  let best = -1;
+  let bestScore = 0.45;
+  STATIONS.forEach((s, i) => {
+    if (i === from) return;
+    const vx = s.at[0] - fx;
+    const vz = s.at[1] - fz;
+    const len = Math.hypot(vx, vz);
+    const score = (vx * dx + vz * dz) / len - len * 0.02;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best >= 0 ? best : from;
+}
+
+/** Control de videojuego de bloques, parado y mirando a la cámara. */
+function gamepad(body: number, grip: number): THREE.Group {
+  const g = new THREE.Group();
+  box(g, 0.78, 0.32, 0.16, body, 0, 0, 0); // cuerpo
+  box(g, 0.26, 0.36, 0.16, grip, -0.34, -0.18, 0); // agarraderas
+  box(g, 0.26, 0.36, 0.16, grip, 0.34, -0.18, 0);
+  box(g, 0.22, 0.07, 0.05, C.ink, -0.2, 0.02, 0.09); // cruceta
+  box(g, 0.07, 0.22, 0.05, C.ink, -0.2, 0.02, 0.09);
+  box(g, 0.09, 0.09, 0.05, C.red, 0.26, 0.05, 0.09); // botones
+  box(g, 0.09, 0.09, 0.05, 0x3fcf6b, 0.15, -0.05, 0.09);
+  g.rotation.x = -0.3; // un poco inclinado hacia atrás, como en un exhibidor
+  return g;
+}
+
+/** Objeto de bloques que identifica cada estación (se tiene que entender sin leer el letrero). */
+function stationProp(id: StationId): THREE.Group {
+  const g = new THREE.Group();
+  switch (id) {
+    case 'torneo': {
+      // Podio de 3 escalones (oro, plata y bronce) con una copa en el primer lugar.
+      box(g, 0.42, 0.5, 0.45, 0xf3ecdc, 0, 0.25, 0);
+      box(g, 0.42, 0.06, 0.45, C.gold, 0, 0.53, 0);
+      box(g, 0.42, 0.34, 0.45, 0xf3ecdc, -0.44, 0.17, 0);
+      box(g, 0.42, 0.06, 0.45, 0xc9ced6, -0.44, 0.37, 0);
+      box(g, 0.42, 0.24, 0.45, 0xf3ecdc, 0.44, 0.12, 0);
+      box(g, 0.42, 0.06, 0.45, 0xc7803a, 0.44, 0.27, 0);
+      box(g, 0.28, 0.08, 0.22, C.goldDark, 0, 0.6, 0); // copa: base,
+      box(g, 0.08, 0.16, 0.08, C.gold, 0, 0.72, 0); // tallo,
+      box(g, 0.36, 0.3, 0.3, C.gold, 0, 0.95, 0); // vaso
+      box(g, 0.08, 0.2, 0.08, C.gold, -0.23, 0.98, 0); // y asas
+      box(g, 0.08, 0.2, 0.08, C.gold, 0.23, 0.98, 0);
+      break;
+    }
+    case 'solo': {
+      // Un control de videojuego: juegas tú solo.
+      box(g, 0.1, 0.45, 0.1, C.stoneDark, 0, 0.22, 0);
+      const pad = gamepad(0xf3ecdc, C.blue);
+      pad.position.y = 0.66;
+      g.add(pad);
+      break;
+    }
+    case 'dos': {
+      // Dos controles, azul y amarillo (los colores del jugador 1 y del 2).
+      const a = gamepad(C.blue, 0x1f5fb0);
+      const b = gamepad(C.yellow, 0xc99a12);
+      a.scale.setScalar(0.62);
+      b.scale.setScalar(0.62);
+      a.position.set(-0.3, 0.62, 0);
+      b.position.set(0.3, 0.62, 0);
+      a.rotation.z = 0.12;
+      b.rotation.z = -0.12;
+      box(g, 0.08, 0.4, 0.08, C.stoneDark, -0.3, 0.2, 0);
+      box(g, 0.08, 0.4, 0.08, C.stoneDark, 0.3, 0.2, 0);
+      g.add(a, b);
+      break;
+    }
+    case 'garaje': {
+      // Taller con cortina metálica y una llave inglesa grande recargada.
+      box(g, 1.1, 0.75, 0.8, 0xe9e1cf, 0, 0.375, -0.05);
+      box(g, 0.66, 0.6, 0.04, C.ink, 0, 0.3, 0.36);
+      for (let i = 0; i < 6; i++) box(g, 0.58, 0.06, 0.03, 0xb9bec7, 0, 0.06 + i * 0.09, 0.39); // tablillas de la cortina
+      const l = box(g, 0.68, 0.08, 1.0, C.roof, -0.27, 0.88, -0.05);
+      l.rotation.z = 0.5;
+      const r = box(g, 0.68, 0.08, 1.0, C.roof, 0.27, 0.88, -0.05);
+      r.rotation.z = -0.5;
+      const wrench = new THREE.Group();
+      box(wrench, 0.12, 0.62, 0.07, 0xf07a1a, 0, 0, 0); // mango
+      box(wrench, 0.34, 0.14, 0.07, 0xf07a1a, 0, 0.36, 0); // cabeza
+      box(wrench, 0.09, 0.16, 0.07, 0xf07a1a, -0.13, 0.5, 0); // quijadas
+      box(wrench, 0.09, 0.16, 0.07, 0xf07a1a, 0.13, 0.5, 0);
+      wrench.position.set(0.7, 0.36, 0.3);
+      wrench.rotation.z = -0.3;
+      g.add(wrench);
+      break;
+    }
+    case 'config': {
+      // Engrane de bloques parado, que gira despacio.
+      const gear = new THREE.Group();
+      gear.name = 'gear';
+      box(gear, 0.6, 0.6, 0.16, C.steel, 0, 0, 0);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const t = box(gear, 0.18, 0.18, 0.16, C.steel, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0);
+        t.rotation.z = a;
+      }
+      box(gear, 0.2, 0.2, 0.2, C.ink, 0, 0, 0);
+      gear.position.y = 0.75;
+      box(g, 0.12, 0.45, 0.12, C.stoneDark, 0, 0.22, 0);
+      g.add(gear);
+      break;
+    }
+  }
+  return g;
+}
+
+interface StationView {
+  info: StationInfo;
+  pad: THREE.Mesh;
+  glow: THREE.MeshStandardMaterial;
+  prop: THREE.Group;
+  tag: THREE.Sprite;
+  tagOn: THREE.Sprite;
+  disabled: boolean;
+}
+
+const ANGLE = (dx: number, dz: number) => Math.atan2(dx, dz);
+
+export class IslandView {
+  readonly group = new THREE.Group();
+  private readonly stations: StationView[] = [];
+  private readonly holder = new THREE.Group();
+  private model: BuiltRobot | null = null;
+  private modelKey = '';
+  private current = 0;
+  private route: [number, number][] = [];
+  private pos = new THREE.Vector2();
+  private angle = 0;
+  private wheel = 0;
+  private time = 0;
+  private bump = 0;
+  /** Se llama cuando el robot llega a la estación pedida. */
+  onArrive: ((index: number) => void) | null = null;
+
+  constructor() {
+    this.group.name = 'isla';
+    // Isla redonda de 9×9 con orilla de arena.
+    const pathCells = new Set<string>();
+    STATIONS.forEach((s, i) => {
+      const next = STATIONS[(i + 1) % STATIONS.length];
+      for (const [x, z] of pathBetween(s.at, next.at)) pathCells.add(`${x},${z}`);
+    });
+    const cells: { x: number; z: number; color: number }[] = [];
+    for (let z = -4; z <= 4; z++) {
+      for (let x = -4; x <= 4; x++) {
+        const d = Math.hypot(x, z);
+        if (d > 4.6) continue;
+        const color = pathCells.has(`${x},${z}`) ? C.path : d > 3.7 ? C.sand : (x + z) % 2 ? C.grass : C.grass2;
+        cells.push({ x, z, color });
+      }
+    }
+    this.group.add(buildLand(cells));
+
+    // Árbol de bloques al centro: el taller tiene sombra.
+    const tree = new THREE.Group();
+    box(tree, 0.3, 1.1, 0.3, C.wood, 0, 0.55, 0);
+    box(tree, 1.2, 0.7, 1.2, 0x4f8a4a, 0, 1.35, 0);
+    box(tree, 0.8, 0.5, 0.8, 0x5f9a55, 0, 1.9, 0);
+    tree.position.set(0, 0, 0.5);
+    this.group.add(tree);
+
+    for (const info of STATIONS) {
+      const glow = new THREE.MeshStandardMaterial({ color: C.pad, emissive: 0xffd23f, emissiveIntensity: 0, roughness: 0.7 });
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.12, 1.08), glow);
+      pad.position.set(info.at[0], 0.06, info.at[1]);
+      pad.receiveShadow = true;
+      pad.userData.station = this.stations.length;
+      const prop = stationProp(info.id);
+      prop.position.set(info.prop[0], 0, info.prop[1]);
+      // Grandes, para que se reconozcan desde la cámara y en un celular.
+      prop.userData.baseScale = info.id === 'garaje' ? 1.3 : 1.6;
+      prop.scale.setScalar(prop.userData.baseScale);
+      prop.traverse((o) => (o.userData.station = this.stations.length));
+      // Letrero con el nombre: claro normalmente y amarillo en la estación elegida.
+      const tag = makeTag(info.name, 0xfffdf7, '#1d2330', 0.42);
+      const tagOn = makeTag(info.name, 0xffd23f, '#10131a', 0.52);
+      for (const t of [tag, tagOn]) {
+        t.position.set((info.at[0] + info.prop[0]) / 2, 2.2, (info.at[1] + info.prop[1]) / 2);
+        this.group.add(t);
+      }
+      this.group.add(pad, prop);
+      this.stations.push({ info, pad, glow, prop, tag, tagOn, disabled: false });
+    }
+    this.holder.position.y = 0.12;
+    this.group.add(this.holder);
+    this.snapTo(0);
+  }
+
+  get index(): number {
+    return this.current;
+  }
+
+  get moving(): boolean {
+    return this.route.length > 0;
+  }
+
+  setRobot(id: RobotId, paint: PaintId, blades = false): void {
+    const key = `${id}:${paint}:${blades}`;
+    if (key === this.modelKey) return;
+    if (this.model) {
+      this.holder.remove(this.model.root);
+      disposeObject3D(this.model.root);
+    }
+    this.modelKey = key;
+    this.model = buildRobotModel(id, undefined, paint);
+    if (blades) this.model.addSideBlades(); // guardadas
+    this.holder.add(this.model.root);
+  }
+
+  /** Pone el robot en una estación sin animar. */
+  snapTo(index: number): void {
+    this.current = index;
+    this.route = [];
+    const [x, z] = STATIONS[index].at;
+    this.pos.set(x, z);
+    this.angle = 0; // mirando a la cámara
+    this.paintSelection();
+  }
+
+  /** Rueda hasta la estación `index` siguiendo el camino (si ya iba a otra, sigue de largo). */
+  goTo(index: number): void {
+    if (index === this.current) {
+      if (!this.moving) this.onArrive?.(index);
+      return;
+    }
+    this.route = this.route.concat(routeBetween(this.current, index));
+    this.current = index;
+    this.paintSelection();
+  }
+
+  /** Estación que no se puede usar aquí (por ejemplo 2 jugadores en celular): se ve apagada. */
+  setDisabled(index: number, disabled: boolean): void {
+    const s = this.stations[index];
+    s.disabled = disabled;
+    s.prop.scale.setScalar(s.prop.userData.baseScale * (disabled ? 0.8 : 1));
+    s.tag.material.opacity = disabled ? 0.45 : 1;
+  }
+
+  /**
+   * Estación tocada: la más cercana al dedo en la pantalla (su plataforma, su objeto o su letrero),
+   * si está a menos de ~1/8 del alto de la pantalla. Así no hay que atinarle a un bloque chiquito.
+   */
+  hit(ndc: THREE.Vector2, camera: THREE.PerspectiveCamera): number | null {
+    const p = new THREE.Vector3();
+    let best: number | null = null;
+    let bestD = 0.25;
+    this.stations.forEach((s, i) => {
+      const points: [number, number, number][] = [
+        [s.info.at[0], 0.2, s.info.at[1]],
+        [s.info.prop[0], 0.5, s.info.prop[1]],
+        [s.tag.position.x, s.tag.position.y, s.tag.position.z],
+      ];
+      for (const [x, y, z] of points) {
+        p.set(x, y, z).project(camera);
+        const d = Math.hypot((p.x - ndc.x) * camera.aspect, p.y - ndc.y);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+    });
+    return best;
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    // Rodar por el camino: 7 casillas por segundo.
+    if (this.route.length) {
+      let step = dt * 7;
+      while (step > 0 && this.route.length) {
+        const [tx, tz] = this.route[0];
+        const dx = tx - this.pos.x;
+        const dz = tz - this.pos.y;
+        const d = Math.hypot(dx, dz);
+        if (d > 1e-4) this.angle = ANGLE(dx, dz);
+        if (d <= step) {
+          this.pos.set(tx, tz);
+          this.route.shift();
+          step -= d;
+        } else {
+          this.pos.x += (dx / d) * step;
+          this.pos.y += (dz / d) * step;
+          step = 0;
+        }
+        this.wheel += dt * 14;
+      }
+      if (!this.route.length) {
+        this.bump = 1;
+        this.onArrive?.(this.current);
+      }
+    } else {
+      // Al llegar, voltea a ver a la cámara.
+      let diff = 0 - this.angle;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      this.angle += diff * Math.min(1, dt * 8);
+    }
+    this.bump = Math.max(0, this.bump - dt * 4);
+    this.holder.position.set(this.pos.x, 0.12 + Math.sin(this.bump * Math.PI) * 0.12, this.pos.y);
+    this.holder.rotation.y = this.angle;
+    this.model?.spinWheels(this.wheel);
+    for (const [i, s] of this.stations.entries()) {
+      const on = i === this.current;
+      s.glow.emissiveIntensity = on ? 0.35 + Math.sin(this.time * 4) * 0.15 : 0;
+      s.prop.position.y = on && !s.disabled ? Math.abs(Math.sin(this.time * 3)) * 0.08 : 0;
+      s.tag.visible = !on;
+      s.tagOn.visible = on;
+      const gear = s.prop.getObjectByName('gear');
+      if (gear) gear.rotation.z += dt * (on ? 1.6 : 0.4);
+    }
+  }
+
+  private paintSelection(): void {
+    for (const [i, s] of this.stations.entries()) s.glow.color.setHex(i === this.current ? 0xfff4cc : C.pad);
+  }
+
+  dispose(): void {
+    disposeObject3D(this.group);
+  }
+}

@@ -40,7 +40,7 @@ describe('inicio del asalto', () => {
     expect(b.match.robots[0].x).toBe(3);
   });
 
-  it('Pro tiene cuenta de 5 s y no deja moverse antes', () => {
+  it('Clásico tiene cuenta de 5 s y no deja moverse antes', () => {
     const b = bout('pro');
     expect(b.phase).toBe('countdown');
     run(b, MODES.pro.countdownTicks - 1, [press('right'), N]);
@@ -148,7 +148,7 @@ describe('Arcade: el ring se encoge', () => {
   });
 });
 
-describe('Pro: tiempo', () => {
+describe('Clásico: tiempo', () => {
   it('el ring no se encoge y, si se acaba el tiempo, el asalto se repite', () => {
     const b = bout('pro');
     const tiles = tileCount(b.match.arena);

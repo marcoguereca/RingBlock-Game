@@ -1,7 +1,7 @@
 import { isTile } from '../rules/arena';
 import { createSeededRandom } from '../rules/random';
 import { isEdge } from '../rules/spawn';
-import { DIR_VECTORS, NO_INTENT, type Arena, type Dir, type Intent, type MatchState, type RobotState } from '../rules/types';
+import { DIR_VECTORS, NO_INTENT, type Arena, type Cell, type Dir, type Intent, type MatchState, type RobotState } from '../rules/types';
 
 // Cerebro de la computadora. Solo LEE el estado de la pelea y devuelve una intención, igual que el
 // teclado: no mueve robots ni hace trampa. Sin 3D, sin reloj y con azar de semilla, para que se
@@ -20,6 +20,8 @@ export interface AiKnobs {
   dodge: number;
   /** 0..1: cuánto llena la carga antes de soltar (0 = lo mínimo, 1 = lo máximo). */
   chargeFill: number;
+  /** 0..1: qué tanto aprovecha que el rival está cargando (quieto) para atacarlo por donde no apunta. */
+  counter?: number;
 }
 
 export interface AiBrain {
@@ -55,7 +57,9 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   const contact = (r: RobotState) => r.mode === 'pushed' || r.mode === 'bumping' || r.mode === 'dashing';
   brain.quiet = contact(me) || contact(foe) ? 0 : brain.quiet + 1;
 
-  if (me.mode === 'charging') return keepCharging(brain, state, me, foe);
+  // Las cajas apiladas: para decidir, esas casillas no existen (no se rueda ni se embiste por ahí).
+  const arena = withoutBlocks(state);
+  if (me.mode === 'charging') return keepCharging(brain, state, arena, me, foe);
 
   // Entre decisiones no aprieta nada (así rueda de casilla en casilla, no de corrido).
   if (brain.cooldown > 0) {
@@ -78,31 +82,59 @@ export function think(brain: AiBrain, state: MatchState): Intent {
     return press(OPP[me.teeterDir]);
   }
 
+  const danger = state.danger;
+
+  // Peligro del ambiente: si estoy en una casilla avisada, salirme (los cuidadosos casi siempre).
+  if (danger.length && onCell(danger, me) && rng() < 0.35 + 0.6 * knobs.edgeCaution) {
+    const away = DIRS.filter((d) => safeStep(arena, me, d, foe, 0, danger));
+    const any = away.length ? away : DIRS.filter((d) => safeStep(arena, me, d, foe, 1, danger));
+    if (any.length) return press(any[Math.floor(rng() * any.length)]);
+  }
+
   // Error: una dirección cualquiera.
   if (rng() < knobs.mistakeRate) return press(DIRS[Math.floor(rng() * 4)]);
 
-  const arena = state.arena;
-  const line = lineTo(me, foe);
+  const line = sight(state, arena, me, foe);
 
   // Esquivar: el rival está cargando y me apunta.
-  if (foe.mode === 'charging' && foe.chargeHeld && lineTo(foe, me) === foe.facing && rng() < knobs.dodge) {
-    const side = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1));
+  if (foe.mode === 'charging' && foe.chargeHeld && inLane(foe, me, foe.facing) && rng() < knobs.dodge) {
+    // Con cuchillas su embestida mide 3 casillas de ancho: hay que irse hacia el lado que más aleja.
+    const out = (d: Dir) => offLane(foe, after(me, d), foe.facing);
+    const open = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger) && out(d) > offLane(foe, me, foe.facing));
+    const best = Math.max(...open.map(out));
+    const side = open.filter((d) => out(d) === best);
     if (side.length) return press(side[Math.floor(rng() * side.length)]);
   }
 
+  // Contraataque: mientras el rival carga no se mueve. Si no me apunta, ir por él.
+  if (knobs.counter && foe.mode === 'charging' && !inLane(foe, me, foe.facing) && rng() < knobs.counter) {
+    const range = me.stats.dashRange + state.mode.dashRangeExtra;
+    if (line && distance(me, foe) === 1) return press(line);
+    if (line && distance(me, foe) <= range && dashIsSafe(arena, me, line, null, range)) {
+      brain.chargeTarget = Math.round(me.stats.chargeMinTicks * state.mode.chargeTimeMult);
+      brain.chargeWaiting = 0;
+      return { move: line, movePressed: true, charge: true };
+    }
+    // Acercarse sin ponerse delante de su pala.
+    const flank = DIRS.filter((d) => {
+      return safeStep(arena, me, d, foe, 0, danger) && !inLane(foe, after(me, d), foe.facing);
+    }).sort((a, b) => distAfter(me, a, foe) - distAfter(me, b, foe));
+    if (flank.length) return press(flank[0]);
+  }
+
   // Acorralado: el rival me tiene en línea y detrás de mí está la orilla. Salirme de la línea.
-  const threat = lineTo(foe, me);
+  const threat = lineTo(foe, me) ?? DIRS.find((d) => inLane(foe, me, d));
   if (threat && distance(me, foe) <= foe.stats.dashRange + state.mode.dashRangeExtra + 1 && edgeBehind(arena, me, threat, 3)) {
     if (rng() < knobs.edgeCaution * 0.9) {
-      const side = PERP[threat].filter((d) => safeStep(arena, me, d, foe, 0));
-      const any = side.length ? side : PERP[threat].filter((d) => safeStep(arena, me, d, foe, 1));
+      const side = PERP[threat].filter((d) => safeStep(arena, me, d, foe, 0, danger));
+      const any = side.length ? side : PERP[threat].filter((d) => safeStep(arena, me, d, foe, 1, danger));
       if (any.length) return press(any[Math.floor(rng() * any.length)]);
     }
   }
 
   // Orilla: si estoy en la orilla y el rival está cerca, alejarme hacia el centro.
   if (isEdge(arena, me.x, me.y) && rng() < knobs.edgeCaution) {
-    const inward = towardCenter(arena, me).filter((d) => safeStep(arena, me, d, foe, 0));
+    const inward = towardCenter(arena, me).filter((d) => safeStep(arena, me, d, foe, 0, danger));
     if (inward.length && distance(me, foe) > 1) return press(inward[0]);
   }
 
@@ -127,30 +159,30 @@ export function think(brain: AiBrain, state: MatchState): Intent {
 
   // Acercarse a la casilla "de atrás" del rival (del lado del centro), para empujarlo hacia afuera.
   const target = behind(arena, foe);
-  const options = DIRS.filter((d) => safeStep(arena, me, d, foe, knobs.edgeCaution > rng() ? 0 : 1)).sort(
+  const options = DIRS.filter((d) => safeStep(arena, me, d, foe, knobs.edgeCaution > rng() ? 0 : 1, danger)).sort(
     (a, b) => distAfter(me, a, target) - distAfter(me, b, target),
   );
   if (options.length) return press(options[0]);
   return NO_INTENT;
 }
 
-function keepCharging(brain: AiBrain, state: MatchState, me: RobotState, foe: RobotState): Intent {
+function keepCharging(brain: AiBrain, state: MatchState, arena: Arena, me: RobotState, foe: RobotState): Intent {
   const range = me.stats.dashRange + state.mode.dashRangeExtra;
-  const line = lineTo(me, foe);
+  const line = sight(state, arena, me, foe);
   const aim = line && distance(me, foe) <= range + 1 ? line : null;
   if (aim) brain.chargeWaiting = 0;
   else brain.chargeWaiting++;
 
   const max = Math.round(me.stats.chargeMaxTicks * state.mode.chargeTimeMult);
   const ready = me.charge >= Math.min(brain.chargeTarget, max);
-  if (aim && ready && dashIsSafe(state.arena, me, aim, brain.knobs.edgeCaution >= 0.8 ? null : foe, range)) {
+  if (aim && ready && dashIsSafe(arena, me, aim, brain.knobs.edgeCaution >= 0.8 ? null : foe, range)) {
     return { move: null, movePressed: false, charge: false };
   }
   if (aim) return { move: aim, movePressed: false, charge: true };
 
   // El rival se salió de la línea: seguir cargando un rato y, si no vuelve, soltar hacia donde sea seguro.
   if (brain.chargeWaiting > brain.knobs.reactionTicks * 3 && me.charge >= Math.round(me.stats.chargeMinTicks * state.mode.chargeTimeMult)) {
-    const safe = DIRS.find((d) => dashIsSafe(state.arena, me, d, null, range));
+    const safe = DIRS.find((d) => dashIsSafe(arena, me, d, null, range));
     if (safe && safe !== me.facing) return { move: safe, movePressed: false, charge: true }; // primero voltear
     if (safe) return NO_INTENT; // soltar
   }
@@ -158,6 +190,26 @@ function keepCharging(brain: AiBrain, state: MatchState, me: RobotState, foe: Ro
 }
 
 // --- Ayudas de casillas ------------------------------------------------------------------------
+
+function withoutBlocks(state: MatchState): Arena {
+  if (!state.blocks.length) return state.arena;
+  const tiles = state.arena.tiles.map((row) => row.slice());
+  for (const c of state.blocks) tiles[c.y][c.x] = false;
+  return { ...state.arena, tiles };
+}
+
+/** Como lineTo, pero sin línea si hay cajas en medio. */
+function sight(state: MatchState, arena: Arena, a: { x: number; y: number }, b: { x: number; y: number }): Dir | null {
+  const d = lineTo(a, b);
+  if (!d || !state.blocks.length) return d;
+  const v = DIR_VECTORS[d];
+  for (let i = 1; i < distance(a, b); i++) if (!isTile(arena, a.x + v.dx * i, a.y + v.dy * i)) return null;
+  return d;
+}
+
+function onCell(cells: readonly Cell[], p: { x: number; y: number }): boolean {
+  return cells.some((c) => c.x === p.x && c.y === p.y);
+}
 
 function press(dir: Dir): Intent {
   return { move: dir, movePressed: true, charge: false };
@@ -174,13 +226,31 @@ function lineTo(a: { x: number; y: number }, b: { x: number; y: number }): Dir |
   return null;
 }
 
+function after(p: { x: number; y: number }, d: Dir): { x: number; y: number } {
+  return { x: p.x + DIR_VECTORS[d].dx, y: p.y + DIR_VECTORS[d].dy };
+}
+
+/** Qué tan a un lado está `p` de la línea que sale de `from` hacia `d` (0 = justo enfrente). */
+function offLane(from: RobotState, p: { x: number; y: number }, d: Dir): number {
+  const v = DIR_VECTORS[d];
+  return Math.abs((p.x - from.x) * v.dy - (p.y - from.y) * v.dx);
+}
+
+/** ¿Una embestida de `from` hacia `d` alcanzaría a `p`? Cuenta las columnas de sus cuchillas. */
+function inLane(from: RobotState, p: { x: number; y: number }, d: Dir): boolean {
+  const v = DIR_VECTORS[d];
+  const forward = (p.x - from.x) * v.dx + (p.y - from.y) * v.dy;
+  return forward > 0 && offLane(from, p, d) <= (from.stats.blades ? 1 : 0);
+}
+
 /** ¿Puedo dar un paso en esa dirección sin salirme (y, si avoidEdge, sin quedar en la orilla)? */
-function safeStep(arena: Arena, me: RobotState, d: Dir, foe: RobotState, edgeOk: number): boolean {
+function safeStep(arena: Arena, me: RobotState, d: Dir, foe: RobotState, edgeOk: number, danger: readonly Cell[] = []): boolean {
   const v = DIR_VECTORS[d];
   const x = me.x + v.dx;
   const y = me.y + v.dy;
   if (!isTile(arena, x, y)) return false;
   if (x === foe.x && y === foe.y) return false;
+  if (danger.length && onCell(danger, { x, y })) return false;
   return edgeOk > 0 || !isEdge(arena, x, y);
 }
 

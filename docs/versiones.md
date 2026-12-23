@@ -10,7 +10,7 @@ trabajo) y **etiquetas** (marcas fijas en un momento del código).
 | `main` | Lo que está publicado. Cada cambio aquí se prueba y, si pasa, se publica solo. |
 | `version-1.1` | El trabajo de la versión 1.1. No se publica hasta unirla a `main`. |
 
-Así la 1.0 sigue en línea, estable, mientras se construye la 1.1.
+Así lo publicado sigue en línea, estable, mientras se construye la siguiente versión.
 
 ## Cómo sale una versión nueva
 
@@ -24,6 +24,7 @@ Así la 1.0 sigue en línea, estable, mientras se construye la 1.1.
 ## Etiquetas y Releases
 
 - `v1.0.0`: la primera versión pública (2026-12-23).
+- `v1.1.0`: taller-isla, México, garaje con cuchillas, música y robots por piezas (2026-12-23).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

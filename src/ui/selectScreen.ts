@@ -1,6 +1,6 @@
 import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
 import { ROBOT_ORDER, ROBOTS, type RobotId } from '../data/robots';
-import { deriveStats } from '../rules/stats';
+import { BAR_LABELS, barValues } from './robotBars';
 
 // Pantalla para elegir robot: cada jugador cambia con sus flechas y confirma con su botón de
 // embestida. También se puede usar el mouse o el dedo.
@@ -8,24 +8,6 @@ import { deriveStats } from '../rules/stats';
 const KEYS = [
   { prev: 'KeyA', next: 'KeyD', ready: 'KeyF', paintPrev: 'KeyW', paintNext: 'KeyS' },
   { prev: 'ArrowLeft', next: 'ArrowRight', ready: 'KeyL', paintPrev: 'ArrowUp', paintNext: 'ArrowDown' },
-];
-
-interface StatBar {
-  label: string;
-  value: (id: RobotId) => number;
-}
-
-const ALL = ROBOT_ORDER.map((id) => ({ id, s: deriveStats(ROBOTS[id].parts) }));
-const norm = (f: (s: ReturnType<typeof deriveStats>) => number) => {
-  const max = Math.max(...ALL.map((r) => f(r.s)));
-  return (id: RobotId) => f(ALL.find((r) => r.id === id)!.s) / max;
-};
-
-const BARS: StatBar[] = [
-  { label: 'Velocidad', value: norm((s) => 1 / s.moveTicks) },
-  { label: 'Peso', value: norm((s) => s.weight) },
-  { label: 'Empuje', value: norm((s) => s.force) },
-  { label: 'Carga rápida', value: norm((s) => 1 / s.chargeMaxTicks) },
 ];
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
@@ -43,6 +25,8 @@ export interface SelectOptions {
   cpuLabel: string | null;
   /** Rival del torneo: su robot y su pintura no se pueden cambiar. */
   rivalFixed?: boolean;
+  /** ¿Ese jugador pelea con cuchillas laterales en ese robot? (se instalan en el garaje) */
+  blades(player: number, robot: RobotId): boolean;
 }
 
 export class SelectScreen {
@@ -57,6 +41,7 @@ export class SelectScreen {
     { brick: 'original', speedy: 'original', titan: 'original' },
   ];
   private unlocked: PaintId[] = ['original'];
+  private hasBlades: SelectOptions['blades'] = () => false;
   private readonly onKey = (e: KeyboardEvent) => {
     if (!this.visible || e.repeat) return;
     if (!this.root.getElementById('settings')!.hidden) return;
@@ -97,7 +82,8 @@ export class SelectScreen {
       card.querySelector('.next')!.addEventListener('click', () => this.cycle(p, 1));
       card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
       const bars = card.querySelector('.bars')!;
-      bars.innerHTML = BARS.map((b) => `<div class="bar"><span>${b.label}</span><i><b></b></i></div>`).join('');
+      bars.innerHTML = BAR_LABELS.map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
+      bars.insertAdjacentHTML('beforebegin', '<p class="blade-note" hidden>⚔ Con cuchillas laterales</p>');
       const paints = card.querySelector('.paints')!;
       paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');
       paints.insertAdjacentHTML('afterend', '<span class="paint-name" aria-live="polite"></span>');
@@ -118,6 +104,7 @@ export class SelectScreen {
     this.picks = opts.picks.slice();
     this.paints = [{ ...opts.paints[0] }, { ...opts.paints[1] }];
     this.unlocked = opts.unlocked.slice();
+    this.hasBlades = opts.blades;
     this.cpu = opts.cpuLabel !== null;
     this.rival = this.cpu && !!opts.rivalFixed;
     this.ready = [false, this.cpu];
@@ -188,8 +175,11 @@ export class SelectScreen {
       const def = ROBOTS[this.picks[p]];
       card.querySelector('.name')!.textContent = def.name;
       card.querySelector('.tagline')!.textContent = def.tagline;
+      const blades = this.hasBlades(p, def.id);
+      card.querySelector<HTMLElement>('.blade-note')!.hidden = !blades;
+      const bars = barValues(def.id, blades);
       card.querySelectorAll<HTMLElement>('.bar b').forEach((el, i) => {
-        el.style.transform = `scaleX(${BARS[i].value(def.id).toFixed(3)})`;
+        el.style.transform = `scaleX(${bars[i].toFixed(3)})`;
       });
       const robot = this.picks[p];
       const chosen = this.paints[p][robot];

@@ -33,9 +33,9 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/data/` | Robots y piezas, ring, modos, tiempos, rivales, pinturas, niveles de la computadora | Solo números y mapas |
 | `src/ai/` | Cerebro de la computadora: lee el estado y entrega intenciones | No hace trampa: usa las mismas intenciones que un jugador |
 | `src/input/` | Teclado y cruceta táctil → intenciones | No toca el estado |
-| `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara | Solo lee el estado |
-| `src/audio/` | Efectos de sonido hechos con Web Audio | Solo reacciona a eventos |
-| `src/ui/` | Menú, torneo, elegir robot, HUD, pausa, configuración | Sin reglas del juego |
+| `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, taller-isla (`islandView.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
+| `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
+| `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, garaje (`garageScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
 | `src/save/` | Opciones y progreso del torneo en `localStorage`, con número de versión | Un guardado dañado nunca rompe el juego |
 | `src/game/` | El director: ciclo de paso fijo, cambia de pantalla y conecta todo | El único que conoce a todos |
 
@@ -49,13 +49,16 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Que la computadora juegue distinto | `src/data/ai.ts` y `src/data/tournament.ts` |
 | Una pintura nueva | `src/data/paints.ts` |
 | Cambiar la forma de un robot | `src/render/models/` (la versión del juego es la B) |
+| La música | `src/data/music.ts` (las notas están escritas como texto) |
+| Las cuchillas laterales | Reglas en `src/rules/match.ts`, lentitud de carga en `src/rules/stats.ts`, dibujo en `src/render/models/` (cada robot en su archivo `...Kit.ts`; la bisagra en `parts.ts`) |
 | Cambiar el ring | `src/data/arenas.ts` (es un mapa de texto) |
+| Lugares y sus peligros (cada cuánto, cuánto avisa...) | `src/data/environments.ts`; el lugar de cada rival en `src/data/tournament.ts` |
 
 ## Pruebas
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 67 pruebas de reglas, computadora, torneo y guardado (Vitest, en segundos) |
+| `npm test` | 166 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

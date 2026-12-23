@@ -25,15 +25,22 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   expect(await canvasIsDrawn(page)).toBe(true);
 
-  // Al abrir se ve el menú.
-  await expect(page.locator('#menu')).toBeVisible();
+  // Al abrir se ve el taller-isla (etapa 8), con el robot en la estación del Torneo.
+  await expect(page.locator('#island-ui')).toBeVisible();
+  await expect(page.locator('#station-name')).toHaveText('Torneo');
 
   if (info.project.name.includes('mobile')) {
     // Celular (etapa 5): solo contra la computadora, con cruceta y botón de embestida.
     const frames = (n: number) => page.evaluate((f) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(f), n);
-    await page.locator('[data-mode="pro"]').tap();
-    await expect(page.locator('[data-local]')).toBeHidden();
-    await page.locator('[data-solo]').tap();
+    await page.locator('#island-ui [data-rules="pro"]').tap();
+    // 2 jugadores no se puede en celular: su estación queda apagada.
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#station-name')).toHaveText('2 jugadores');
+    await expect(page.locator('#station-enter')).toBeDisabled();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#station-name')).toHaveText('1 jugador');
+    await page.locator('#station-enter').tap();
     await page.locator('[data-level="facil"]').tap();
     await page.locator('#pick-0 .ready').tap();
     await expect(page.locator('#touch-controls')).toBeVisible();
@@ -41,7 +48,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
       const hooks = window.__THREE_GAME_TEST_HOOKS__!;
       hooks.setPausedForScreenshot(true);
       hooks.setState('fixed-start-pro');
-      hooks.advanceFrames(5 * 60 + 5); // cuenta regresiva de Pro
+      hooks.advanceFrames(5 * 60 + 5); // cuenta regresiva de Clásico
     });
     const start = (await diag(page)).robots[0];
     // Dedo en la flecha de arriba de la cruceta: el robot sube una casilla.
@@ -52,7 +59,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
     await page.mouse.up();
     await frames(20);
     expect((await diag(page)).robots[0]).toMatchObject({ x: start.x, y: start.y - 1 });
-    await info.attach('mobile', { body: await page.screenshot({ path: `artifacts/etapa5-${info.project.name}-pelea.png` }), contentType: 'image/png' });
+    await info.attach('mobile', { body: await page.screenshot({ path: `artifacts/etapa8-${info.project.name}-pelea.png` }), contentType: 'image/png' });
     expect(errors).toEqual([]);
     return;
   }
@@ -60,8 +67,9 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   // El juego se avanza cuadro por cuadro (60/s) para no depender de la velocidad de la máquina.
   const frames = (n: number) => page.evaluate((f) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(f), n);
   // Contra la computadora (Difícil): elegir robot con F y dejar que juegue sola hasta ganar.
-  await page.locator('[data-mode="arcade"]').click();
-  await page.locator('[data-solo]').click();
+  await page.keyboard.press('ArrowRight'); // Torneo → 1 jugador
+  await expect(page.locator('#station-name')).toHaveText('1 jugador');
+  await page.locator('#station-enter').click();
   await page.locator('[data-level="dificil"]').click();
   await expect(page.locator('#pick-1 .who')).toHaveText('Computadora · Difícil');
   await page.keyboard.press('KeyF');
@@ -69,12 +77,14 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   expect((await diag(page)).screen).toBe('playing');
   for (let i = 0; i < 60 && (await diag(page)).bout.phase !== 'matchOver'; i++) await frames(60);
   await expect(page.locator('#match-title')).toHaveText('¡Gana la computadora!');
-  await info.attach('cpu', { body: await page.screenshot({ path: `artifacts/etapa4-${info.project.name}-cpu.png` }), contentType: 'image/png' });
+  await info.attach('cpu', { body: await page.screenshot({ path: `artifacts/etapa8-${info.project.name}-cpu.png` }), contentType: 'image/png' });
   await page.locator('#menu-button').click();
 
   // Elegir robot (2 jugadores): Jugar abre la pantalla, cada jugador cambia y confirma, y empieza la pelea.
-  await page.locator('[data-mode="arcade"]').click();
-  await page.locator('[data-local]').click();
+  await expect(page.locator('#island-ui')).toBeVisible();
+  await page.keyboard.press('ArrowDown'); // 1 jugador → 2 jugadores
+  await expect(page.locator('#station-name')).toHaveText('2 jugadores');
+  await page.keyboard.press('Enter');
   await expect(page.locator('#select')).toBeVisible();
   await page.keyboard.press('KeyD');
   await expect(page.locator('#pick-0 .name')).toHaveText('Speedy');
@@ -82,7 +92,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   await page.keyboard.press('KeyL');
   await frames(2);
   expect((await diag(page)).screen).toBe('playing');
-  await info.attach('elegir', { body: await page.screenshot({ path: `artifacts/etapa3-${info.project.name}-pelea.png` }), contentType: 'image/png' });
+  await info.attach('elegir', { body: await page.screenshot({ path: `artifacts/etapa8-${info.project.name}-pelea.png` }), contentType: 'image/png' });
 
   const tap = async (key: string) => {
     await page.keyboard.down(key);
@@ -144,7 +154,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   await page.keyboard.press('Escape');
   await page.locator('#quit-button').click();
   await frames(1);
-  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#island-ui')).toBeVisible();
 
   // El botón con forma de control abre y cierra el panel de controles.
   await page.locator('#controls-button').click();
@@ -172,19 +182,25 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
 
-  await page.locator('[data-mode="arcade"]').click();
-  await expect(page.locator('#menu-tour-sub')).toContainText('Rivet');
-  await page.locator('[data-tournament]').click();
+  await expect(page.locator('#station-name')).toHaveText('Torneo');
+  await expect(page.locator('#station-desc')).toContainText('Koi');
+  await page.locator('#station-enter').click();
   await expect(page.locator('#tournament')).toBeVisible();
-  await expect(page.locator('.rival-row.current')).toContainText('Rivet');
-  await expect(page.locator('.rival-row.locked')).toHaveCount(4);
+  await expect(page.locator('#tour-name')).toHaveText('Koi');
+  await expect(page.locator('#tournament')).toHaveAttribute('data-state', 'current');
+  // La siguiente islita está en la niebla: se ve, pero no se puede pelear.
+  await page.locator('#tour-next').click();
+  await expect(page.locator('#tour-name')).toHaveText('???');
+  await expect(page.locator('#tour-fight')).toBeDisabled();
+  await expect(page.locator('#tour-desc')).toContainText('Bosque de bambú'); // el lugar se ve aunque esté bloqueado
+  await page.locator('#tour-prev').click();
 
-  // Contra Rivet sin moverse: gana el rival y el torneo no avanza.
-  await page.locator('.rival-row.current').click();
-  await expect(page.locator('#pick-1 .who')).toContainText('Rivet');
+  // Contra Koi sin moverse: gana el rival y el torneo no avanza.
+  await page.locator('#tour-fight').click();
+  await expect(page.locator('#pick-1 .who')).toContainText('Koi');
   await page.keyboard.press('KeyF');
   for (let i = 0; i < 400 && (await diag(page)).bout.phase !== 'matchOver'; i++) await frames(60);
-  await expect(page.locator('#match-title')).toHaveText('¡Gana Rivet!');
+  await expect(page.locator('#match-title')).toHaveText('¡Gana Koi!');
   await expect(page.locator('#rematch-button')).toContainText('Revancha');
   await expect(page.locator('#menu-button')).toHaveText('Torneo');
   await expect(page.locator('#match-reward')).toBeHidden();
@@ -193,9 +209,86 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setProgress(2));
   await page.reload();
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
-  await page.locator('[data-mode="pro"]').click();
-  await expect(page.locator('#menu-tour-sub')).toContainText('Skid');
-  await page.locator('[data-tournament]').click();
-  await expect(page.locator('.rival-row.beaten')).toHaveCount(2);
+  await page.locator('#island-ui [data-rules="pro"]').click();
+  await expect(page.locator('#station-desc')).toContainText('Kitsune');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tour-title')).toHaveText('Torneo · Clásico');
+  await expect(page.locator('#tour-progress')).toHaveText('2 de 5 vencidos');
+  await expect(page.locator('#tour-name')).toHaveText('Kitsune');
+  expect(errors).toEqual([]);
+});
+
+test('ambientes: Tanuki pelea en el bambú con tallos y en Clásico el volcán no tiene lava', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
+  const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
+
+  // Arcade contra Tanuki: bosque de bambú y, a los 4 s, la primera sombra de un tallo.
+  await page.evaluate(() => {
+    const h = window.__THREE_GAME_TEST_HOOKS__!;
+    h.setProgress(5);
+    h.startRival(1);
+  });
+  await expect(page.locator('#pick-1 .who')).toContainText('Bosque de bambú');
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState('fight'));
+  expect((await diag(page)).environment).toBe('bambu');
+  let warned = false;
+  for (let i = 0; i < 40 && !warned; i++) {
+    await frames(30);
+    const d = await diag(page);
+    warned = d.hazard.warning > 0 || d.bout.phase !== 'fighting';
+  }
+  expect(warned).toBe(true);
+  expect(await canvasIsDrawn(page)).toBe(true);
+
+  // Clásico contra Ryu: paisaje de volcán, sin casillas de lava.
+  await page.evaluate(() => {
+    const h = window.__THREE_GAME_TEST_HOOKS__!;
+    h.setState('tournament-pro');
+    h.startRival(4);
+    h.setState('fight-pro');
+  });
+  const pro = await diag(page);
+  expect(pro.environment).toBe('volcan');
+  expect(pro.hazard.kind).toBeNull();
+  await frames(60 * 12);
+  expect((await diag(page)).hazard.gone).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('ambientes: viento en la azotea y hielo en el monte nevado (2 jugadores quietos)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  for (const [env, kind] of [
+    ['azotea', 'wind'],
+    ['nevado', 'ice'],
+  ] as const) {
+    await page.evaluate((e) => {
+      const h = window.__THREE_GAME_TEST_HOOKS__!;
+      h.setPausedForScreenshot(true);
+      h.setOpponent(null);
+      h.setEnvironment(e);
+      h.setState('fight');
+      h.advanceFrames(1);
+    }, env);
+    const d = await diag(page);
+    expect(d.environment).toBe(env);
+    expect(d.hazard.kind).toBe(kind);
+    let warned = false;
+    for (let i = 0; i < 40 && !warned; i++) {
+      await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(30));
+      warned = (await diag(page)).hazard.warning > 0;
+    }
+    expect(warned, env).toBe(true);
+    expect(await canvasIsDrawn(page)).toBe(true);
+  }
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setEnvironment(null));
   expect(errors).toEqual([]);
 });
