@@ -1,6 +1,6 @@
 # Fase 1: listo para mostrar (versión 1.5) — diseño
 
-2026-12-23. **Por aprobar.** Sale de la entrevista y del orden de fases de `docs/plan-en-linea.md`.
+2026-12-23. **Aprobado por Marco el 2026-12-23.** Sale de la entrevista y del orden de fases de `docs/plan-en-linea.md`.
 
 ## Para qué
 
