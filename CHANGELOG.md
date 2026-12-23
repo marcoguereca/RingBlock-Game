@@ -8,8 +8,8 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Pantalla de bienvenida:** la cámara baja del cielo al mar, los tres robots caen al ring y pelean
   con explosiones hasta que presionas **Jugar**. No es una pelea de verdad: es una animación.
-  Arranca sola al cargar; el sonido entra desde el principio si el navegador lo permite, y si no, con
-  el primer toque o tecla.
+  Arranca sola al cargar. Si el navegador no deja sonar todavía, con el primer toque vuelve a empezar
+  desde el cielo para que la animación y la música vayan juntas.
 - **Rivales difíciles más variados:** desde Ryu se alternan. Ryu, Colibrí y Quetzal traen las
   cuchillas laterales; Axolotl, Coyote y Jaguar no, pero traen un **robot mejorado** (pesa y empuja un
   poco más y carga antes). La computadora en Difícil usa cuchillas.

@@ -4,6 +4,8 @@ export class IntroScreen {
   private readonly el: HTMLElement;
   private readonly title: HTMLElement;
   private readonly playButton: HTMLButtonElement;
+  /** ¿Se está apretando "Jugar"? Entonces el jugador ya se va: no hay que repetir la animación. */
+  pressingPlay = false;
   private readonly onKey = (e: KeyboardEvent) => {
     if (this.el.hidden || e.repeat) return;
     if (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'Escape') return;
@@ -19,11 +21,13 @@ export class IntroScreen {
     this.title = root.getElementById('intro-title')!;
     this.playButton = root.getElementById('intro-play') as HTMLButtonElement;
     this.playButton.addEventListener('click', onPlay);
+    this.playButton.addEventListener('pointerdown', () => (this.pressingPlay = true));
     window.addEventListener('keydown', this.onKey);
   }
 
   show(): void {
     this.el.hidden = false;
+    this.pressingPlay = false;
     this.title.classList.remove('on');
     this.playButton.focus();
   }

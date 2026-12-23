@@ -18,6 +18,19 @@ export class Sfx {
     window.addEventListener('click', this.unlock);
   }
 
+  /** Llama a `fn` una vez cuando ya se pueda oír: enseguida, o con el primer toque o tecla. */
+  whenAudible(fn: () => void): void {
+    const c = this.ensure();
+    if (!c) return;
+    if (c.state === 'running') return fn();
+    const check = () => {
+      if (c.state !== 'running') return;
+      c.removeEventListener('statechange', check);
+      fn();
+    };
+    c.addEventListener('statechange', check);
+  }
+
   /** ¿Ya se puede oír algo? (el navegador lo permite). No crea nada. */
   get audible(): boolean {
     return this.ctx?.state === 'running';

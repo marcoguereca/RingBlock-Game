@@ -472,9 +472,15 @@ export class Game {
     this.tournament.hide();
     this.intro.start(this.settings.reducedMotion);
     this.introUi.show();
-    // Si el navegador ya deja sonar esta página, la música arranca de una vez. Si no, entra con el
-    // primer toque o tecla (ningún sitio puede sonar antes de eso).
-    void this.sfx.context()?.resume().then(() => this.music.start());
+    // Si el navegador ya deja sonar esta página, la música arranca de una vez. Si no (ningún sitio
+    // puede sonar antes de un toque), con el primer toque la animación vuelve a empezar desde el cielo
+    // para que vayan juntas.
+    this.sfx.whenAudible(() => {
+      this.music.start();
+      if (this.screen !== 'intro' || this.introUi.pressingPlay) return;
+      this.intro.start(this.settings.reducedMotion);
+      this.introUi.show();
+    });
     this.input.clear();
   }
 
