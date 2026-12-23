@@ -13,20 +13,61 @@ function playEvenInSilentMode(): void {
   if (session) session.type = 'playback';
 }
 
+/** Un instante de silencio: en iPhones viejos es lo que de verdad abre la salida de audio. */
+function playSilence(c: AudioContext): void {
+  if (!c.createBufferSource) return;
+  const src = c.createBufferSource();
+  src.buffer = c.createBuffer(1, 1, 22050);
+  src.connect(c.destination);
+  src.start(0);
+}
+
 export class Sfx {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private volume = 0.64;
   private readonly whines = new Map<number, { osc: OscillatorNode; gain: GainNode }>();
-  private readonly unlock = () => this.ensure();
+  /** ¿El motor actual se creó dentro de un toque o una tecla? */
+  private fromGesture = false;
+  /** Quienes esperan a que se pueda oír. */
+  private readonly waiting = new Set<() => void>();
+  private readonly prime = () => this.ensure();
+  private readonly unlock = () => this.unlockNow();
 
   constructor() {
+    // En celulares, lo que cuenta como permiso para sonar es el toque completo (clic o al levantar el
+    // dedo); al apoyarlo (pointerdown) todavía no.
+    window.addEventListener('pointerdown', this.prime);
     window.addEventListener('keydown', this.unlock);
-    window.addEventListener('pointerdown', this.unlock);
-    // En celulares, lo que cuenta como permiso para sonar es el toque completo (clic o al levantar el dedo).
     window.addEventListener('click', this.unlock);
     window.addEventListener('touchend', this.unlock);
+  }
+
+  /**
+   * Para llamar dentro de un toque o una tecla. Si el motor sigue callado y se creó solo, al cargar la
+   * página (o el sistema lo interrumpió), se cambia por uno nuevo: el iPhone no siempre revive el viejo.
+   */
+  unlockNow(): void {
+    const old = this.ctx;
+    if (old && old.state !== 'running' && (!this.fromGesture || (old.state as string) === 'interrupted')) {
+      this.ctx = null;
+      this.out = null;
+      this.noiseBuf = null;
+      this.whines.clear();
+      void old.close?.().catch(() => {});
+    }
+    const born = !this.ctx;
+    const c = this.ensure();
+    if (!c) return;
+    if (born) this.fromGesture = true;
+    if (c.state !== 'running') playSilence(c);
+    this.flush();
+  }
+
+  /** Para el botón «Probar sonido»: qué dice el navegador. */
+  get status(): string {
+    return this.ctx?.state ?? 'sin crear';
   }
 
   /** Llama a `fn` una vez cuando ya se pueda oír: enseguida, o con el primer toque o tecla. */
@@ -34,12 +75,14 @@ export class Sfx {
     const c = this.ensure();
     if (!c) return;
     if (c.state === 'running') return fn();
-    const check = () => {
-      if (c.state !== 'running') return;
-      c.removeEventListener('statechange', check);
-      fn();
-    };
-    c.addEventListener('statechange', check);
+    this.waiting.add(fn);
+  }
+
+  private flush(): void {
+    if (this.ctx?.state !== 'running') return;
+    const ready = [...this.waiting];
+    this.waiting.clear();
+    ready.forEach((fn) => fn());
   }
 
   /** ¿Ya se puede oír algo? (el navegador lo permite). No crea nada. */
@@ -234,7 +277,7 @@ export class Sfx {
 
   dispose(): void {
     window.removeEventListener('keydown', this.unlock);
-    window.removeEventListener('pointerdown', this.unlock);
+    window.removeEventListener('pointerdown', this.prime);
     window.removeEventListener('click', this.unlock);
     window.removeEventListener('touchend', this.unlock);
     void this.ctx?.close();
@@ -256,6 +299,7 @@ export class Sfx {
       this.out = this.ctx.createGain();
       this.out.gain.value = this.volume;
       this.out.connect(this.ctx.destination);
+      this.ctx.addEventListener?.('statechange', () => this.flush());
     }
     // El iPhone lo deja en 'interrupted' (no 'suspended') tras una llamada o al cambiar de app.
     if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => {});

@@ -4,6 +4,13 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.4.1] — sin publicar
+
+- **Sonido en iPhone:** si el motor de sonido se quedó bloqueado al cargar la página (o lo interrumpió
+  una llamada), el siguiente toque crea uno nuevo.
+- **Configuración → Probar sonido:** toca una fanfarria y dice si el navegador tiene el sonido
+  bloqueado o el volumen está en 0.
+
 ## [1.4.0] — 2026-12-23
 
 - **Battle Royale:** estación nueva al centro del estadio. Todos contra todos con 3 o 4 robots en un

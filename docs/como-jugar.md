@@ -86,7 +86,8 @@ las usan, pero traen un **robot mejorado** (la tarjeta dice «★ Robot mejorado
 La música se fabrica con código dentro del juego: una pieza tranquila en los menús, y
 música de pelea rápida en Japón (shamisen y tambores) y en México (trompeta y marimba), que se apura
 cuando el ring está por encogerse. Empieza con tu primera tecla o toque (así lo piden
-los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga).
+los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga). Si no se oye, **Configuración → Probar
+sonido** dice qué pasa.
 
 ## Torneo
 
