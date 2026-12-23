@@ -66,7 +66,7 @@ export class Game {
   private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   private readonly input: KeyboardInput;
   private readonly touch: TouchControls;
-  /** Pantalla táctil (o ?tactil=1 para probar en computadora): cruceta, botón y solo contra la computadora. */
+  /** Pantalla táctil (o ?tactil=1 para probar en computadora): palanca, botón y solo contra la computadora. */
   private readonly isTouch =
     new URLSearchParams(window.location.search).get('tactil') === '1' || window.matchMedia('(pointer: coarse)').matches;
   private readonly hud = new Hud(document);

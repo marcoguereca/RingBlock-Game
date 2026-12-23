@@ -57,8 +57,8 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
       hooks.advanceFrames(5 * 60 + 5); // cuenta regresiva de Clásico
     });
     const start = (await diag(page)).robots[0];
-    // Dedo en la flecha de arriba de la cruceta: el robot sube una casilla.
-    const pad = (await page.locator('.dpad').boundingBox())!;
+    // Dedo en la parte de arriba de la palanca: el robot sube una casilla.
+    const pad = (await page.locator('.stick').boundingBox())!;
     await page.mouse.move(pad.x + pad.width / 2, pad.y + 14);
     await page.mouse.down();
     await frames(8);

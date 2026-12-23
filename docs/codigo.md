@@ -32,7 +32,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/rules/` | Casillas, rodar, empujes, embestidas, caídas, asaltos | Sin Three.js, sin página, sin reloj, sin azar sin semilla (hay pruebas que lo vigilan) |
 | `src/data/` | Robots y piezas, ring, modos, tiempos, rivales, pinturas, niveles de la computadora | Solo números y mapas |
 | `src/ai/` | Cerebro de la computadora: lee el estado y entrega intenciones | No hace trampa: usa las mismas intenciones que un jugador |
-| `src/input/` | Teclado y cruceta táctil → intenciones | No toca el estado |
+| `src/input/` | Teclado, palanca y botón táctiles → intenciones | No toca el estado |
 | `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, taller-isla (`islandView.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
 | `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
 | `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |

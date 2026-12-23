@@ -11,7 +11,7 @@ Hecho con Three.js, TypeScript y Vite. Los modelos y los sonidos están hechos c
 ## Jugar
 
 - **Computadora:** WASD o flechas para rodar, `F` o `L` (mantener y soltar) para embestir.
-- **Celular:** cruceta a la izquierda y botón de embestir a la derecha.
+- **Celular:** palanca (joystick) a la izquierda y botón de embestir a la derecha.
 
 ## Programar
 
