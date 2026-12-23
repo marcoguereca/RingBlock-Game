@@ -16,7 +16,7 @@ Contra la computadora sirven las dos combinaciones de teclas. `Esc` o `P` pausa 
 `R` da la revancha al terminar. El botón con forma de control (arriba a la derecha) muestra los
 controles.
 
-**Celular:** cruceta a la izquierda y botón **Embestir** a la derecha (mantener y soltar). Se
+**Celular:** palanca (joystick) a la izquierda y botón **Embestir** a la derecha (mantener y soltar). Se
 juega con el celular acostado. En iPhone: Safari → Compartir → Agregar a inicio, para jugar sin
 la barra del navegador.
 

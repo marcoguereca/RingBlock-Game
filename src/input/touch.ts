@@ -1,16 +1,15 @@
 import type { Dir } from '../rules/types';
 import type { KeyboardInput } from './keyboard';
+import { knobOffset, stickDir } from './stick';
 
-// Controles táctiles (ARQUITECTURA.md, decisión 13): cruceta a la izquierda y botón de embestida a la
-// derecha. No deciden nada: aprietan y sueltan las mismas teclas virtuales que el teclado del
+// Controles táctiles (ARQUITECTURA.md, decisión 13): palanca (joystick) a la izquierda y botón de
+// embestida a la derecha. No deciden nada: aprietan y sueltan las mismas teclas virtuales que el teclado del
 // jugador 1, así que las reglas reciben exactamente las mismas intenciones.
-
-/** Distancia mínima al centro de la cruceta (fracción del radio) para que cuente una dirección. */
-const DEAD_ZONE = 0.22;
 
 export class TouchControls {
   readonly root: HTMLElement;
   private readonly pad: HTMLElement;
+  private readonly knob: HTMLElement;
   private readonly dash: HTMLElement;
   private dir: Dir | null = null;
   private padPointer: number | null = null;
@@ -23,10 +22,11 @@ export class TouchControls {
     private readonly player = 0,
   ) {
     this.root = doc.getElementById('touch-controls')!;
-    this.pad = this.root.querySelector('.dpad')!;
+    this.pad = this.root.querySelector('.stick')!;
+    this.knob = this.root.querySelector('.knob')!;
     this.dash = this.root.querySelector('.dash')!;
 
-    // Cruceta: un solo dedo; se puede deslizar entre direcciones sin levantarlo.
+    // Palanca: un solo dedo; se puede girar de una dirección a otra sin levantarlo.
     this.on(this.pad, 'pointerdown', (e) => {
       if (this.padPointer !== null) return;
       this.padPointer = e.pointerId;
@@ -41,7 +41,7 @@ export class TouchControls {
       this.on(this.pad, type, (e) => {
         if (e.pointerId !== this.padPointer) return;
         this.padPointer = null;
-        this.setDir(null);
+        this.center();
       });
     }
 
@@ -91,7 +91,7 @@ export class TouchControls {
     this.padPointer = null;
     this.dashPointer = null;
     this.dash.classList.remove('down');
-    this.setDir(null);
+    this.center();
     this.input.release(this.player, 'charge');
   }
 
@@ -99,8 +99,19 @@ export class TouchControls {
     const r = this.pad.getBoundingClientRect();
     const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
     const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-    if (Math.hypot(dx, dy) < DEAD_ZONE) return this.setDir(null);
-    this.setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    this.moveKnob(knobOffset(dx, dy));
+    this.setDir(stickDir(dx, dy, this.dir));
+  }
+
+  /** Suelta la palanca: la perilla regresa al centro. */
+  private center(): void {
+    this.moveKnob({ x: 0, y: 0 });
+    this.setDir(null);
+  }
+
+  private moveKnob(at: { x: number; y: number }): void {
+    this.knob.style.setProperty('--x', at.x.toFixed(2));
+    this.knob.style.setProperty('--y', at.y.toFixed(2));
   }
 
   private setDir(dir: Dir | null): void {

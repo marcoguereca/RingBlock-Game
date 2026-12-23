@@ -7,6 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
+import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
 import { Scenery } from '../render/scenery';
@@ -66,7 +67,7 @@ export class Game {
   private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   private readonly input: KeyboardInput;
   private readonly touch: TouchControls;
-  /** Pantalla táctil (o ?tactil=1 para probar en computadora): cruceta, botón y solo contra la computadora. */
+  /** Pantalla táctil (o ?tactil=1 para probar en computadora): palanca, botón y solo contra la computadora. */
   private readonly isTouch =
     new URLSearchParams(window.location.search).get('tactil') === '1' || window.matchMedia('(pointer: coarse)').matches;
   private readonly hud = new Hud(document);
@@ -90,6 +91,8 @@ export class Game {
   private garageId: FighterId = 'brick';
   private readonly thumbs = createPartThumbs();
   private readonly prize = new PrizeScreen(document);
+  /** Encoge las ventanas y tarjetas que no quepan en la pantalla. */
+  private readonly unfit = keepFitted(document, '.overlay .panel, #prize .prize-box, #controls-panel .panel, #select .pick, #garage .stats-card');
   private readonly workshop = new WorkshopView();
   /** Robot grande que gira en la mesa del taller. */
   private readonly garagePreview: PreviewView;
@@ -1305,6 +1308,7 @@ export class Game {
     this.tournament.dispose();
     this.introUi.dispose();
     this.prize.dispose();
+    this.unfit();
     this.islandUi.dispose();
     this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
     this.canvas.removeEventListener('pointerup', this.onCanvasUp);

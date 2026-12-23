@@ -162,34 +162,31 @@ kbd {
 .panel button:focus-visible, .mode:has(input:focus-visible) { outline: 3px solid var(--p0); outline-offset: 2px; }
 .hint { margin: 12px 0 0; font-size: 13px; opacity: 0.75; }
 
-/* Controles táctiles: cruceta a la izquierda, embestida a la derecha (solo en pantallas táctiles). */
+/* Controles táctiles: palanca a la izquierda, embestida a la derecha (solo en pantallas táctiles). */
 #touch-controls {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: none; pointer-events: none;
   justify-content: space-between; align-items: flex-end;
   padding: 0 max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 body.touch[data-screen="playing"] #touch-controls:not([hidden]) { display: flex; }
-.dpad, .dash { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.dpad {
-  position: relative; width: 156px; height: 156px; border-radius: 22px;
-  background: rgba(255, 255, 255, 0.82); box-shadow: 0 4px 0 var(--ink);
+.stick, .dash { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stick {
+  position: relative; width: 148px; height: 148px; border-radius: 50%;
+  border: 3px solid var(--ink); background: rgba(255, 255, 255, 0.62); box-shadow: 0 4px 0 var(--ink);
 }
-.dpad::before { /* cruz */
-  content: ""; position: absolute; inset: 52px 10px; border-radius: 10px; background: rgba(29, 35, 48, 0.12);
-  box-shadow: 0 0 0 0 transparent;
+.stick .knob {
+  position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; margin: -33px 0 0 -33px; border-radius: 50%;
+  background: var(--p0); border: 3px solid var(--ink); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+  /* --x y --y van de -1 a 1: la perilla llega hasta 44px del centro. */
+  transform: translate(calc(var(--x, 0) * 44px), calc(var(--y, 0) * 44px));
 }
-.dpad::after { content: ""; position: absolute; inset: 10px 52px; border-radius: 10px; background: rgba(29, 35, 48, 0.12); }
-.dpad .arrow {
-  position: absolute; width: 0; height: 0; border: 15px solid transparent; z-index: 1; transition: transform 60ms;
-}
-.dpad .up { left: 63px; top: 14px; border-bottom: 20px solid var(--ink); border-top-width: 0; }
-.dpad .down { left: 63px; bottom: 14px; border-top: 20px solid var(--ink); border-bottom-width: 0; }
-.dpad .left { top: 63px; left: 14px; border-right: 20px solid var(--ink); border-left-width: 0; }
-.dpad .right { top: 63px; right: 14px; border-left: 20px solid var(--ink); border-right-width: 0; }
-.dpad[data-dir="up"] .up { border-bottom-color: var(--p0); transform: scale(1.25); }
-.dpad[data-dir="down"] .down { border-top-color: var(--p0); transform: scale(1.25); }
-.dpad[data-dir="left"] .left { border-right-color: var(--p0); transform: scale(1.25); }
-.dpad[data-dir="right"] .right { border-left-color: var(--p0); transform: scale(1.25); }
+.stick[data-dir=""] .knob { transition: transform 90ms; }
+.stick .arrow { position: absolute; width: 0; height: 0; border: 9px solid transparent; opacity: 0.45; }
+.stick .up { left: calc(50% - 9px); top: 7px; border-bottom: 12px solid var(--ink); border-top-width: 0; }
+.stick .down { left: calc(50% - 9px); bottom: 7px; border-top: 12px solid var(--ink); border-bottom-width: 0; }
+.stick .left { top: calc(50% - 9px); left: 7px; border-right: 12px solid var(--ink); border-left-width: 0; }
+.stick .right { top: calc(50% - 9px); right: 7px; border-left: 12px solid var(--ink); border-right-width: 0; }
+.stick[data-dir="up"] .up, .stick[data-dir="down"] .down, .stick[data-dir="left"] .left, .stick[data-dir="right"] .right { opacity: 1; }
 .dash {
   position: relative; width: 112px; height: 112px; border: 3px solid var(--ink); border-radius: 26px; overflow: hidden;
   background: rgba(255, 255, 255, 0.88); box-shadow: 0 4px 0 var(--ink); color: var(--ink); padding: 0; cursor: pointer;
@@ -217,7 +214,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .panel.small { width: min(340px, 100%); text-align: center; }
 .stack { display: grid; gap: 10px; margin-top: 18px; }
 .panel button.secondary { margin-top: 10px; }
-.panel.settings { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.panel.settings { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .panel.settings fieldset { border: 0; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #f3f6fa; display: grid; gap: 10px; }
 .panel.settings legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-weight: 900; font-size: 15px; }
 .slider { display: grid; grid-template-columns: 9.5em 1fr 3ch; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
@@ -389,7 +386,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   body.touch .player.p1 { right: calc(max(12px, env(safe-area-inset-right)) + 54px); }
   body.touch #pause-button { top: max(8px, env(safe-area-inset-top)); }
   body.touch .player b { font-size: 13px; }
-  .dpad { transform: scale(0.92); transform-origin: bottom left; }
+  .stick { transform: scale(0.92); transform-origin: bottom left; }
   .dash { transform-origin: bottom right; }
   #touch-controls { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
@@ -635,3 +632,17 @@ body.prize-open #match-over { visibility: hidden; }
 @keyframes prize-float { 50% { translate: 0 -6px; } }
 @keyframes prize-text { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 .prize-box button { padding: 10px 26px; border-radius: 12px; border: 2px solid var(--ink); background: #ffd23f; color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
+/* Pantalla bajita: Configuración en dos columnas y el taller con solo la lista de piezas desplazable. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel.settings { width: min(720px, 100%); max-height: calc(100dvh - 16px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .panel.settings h2 { grid-column: 1 / -1; margin: 0; font-size: 20px; text-align: center; }
+  .panel.settings fieldset { margin: 0; padding: 8px 10px; gap: 6px; align-content: start; }
+  .panel.settings .actions { grid-column: 1 / -1; }
+  .panel.settings .actions button { padding: 6px 16px; font-size: 14px; }
+  .panel.settings .slider { grid-template-columns: 7.5em 1fr 3ch; gap: 6px; font-size: 13px; }
+  .panel.settings .note { font-size: 11px; }
+  .pick.garage-card { display: flex; flex-direction: column; }
+  .garage-card > * { flex: none; }
+  .garage-card > .options { flex: 1 1 0; min-height: 60px; max-height: none; align-content: start; }
+  .garage-card > .options[hidden] { display: none; }
+}

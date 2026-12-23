@@ -47,3 +47,44 @@ describe('aviso de que ya se puede oír', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 });
+
+/** Lo que pide el iPhone para que un juego suene. */
+describe('sonido en iPhone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubPhone(state: string): { resume: ReturnType<typeof vi.fn>; session: { type: string }; win: EventTarget } {
+    const resume = vi.fn(() => Promise.resolve());
+    class FakeContext extends EventTarget {
+      state = state;
+      destination = {};
+      createGain() {
+        return { gain: { value: 0 }, connect: () => {} };
+      }
+      resume = resume;
+    }
+    const win = Object.assign(new EventTarget(), { AudioContext: FakeContext });
+    const session = { type: 'auto' };
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('navigator', { audioSession: session });
+    return { resume, session, win };
+  }
+
+  it('pide sonar aunque el teléfono esté en modo silencio', () => {
+    const phone = stubPhone('running');
+    new Sfx().context();
+    expect(phone.session.type).toBe('playback');
+  });
+
+  it('se reanuda si el sistema lo interrumpió (llamada, otra app)', () => {
+    const phone = stubPhone('interrupted');
+    new Sfx().context();
+    expect(phone.resume).toHaveBeenCalled();
+  });
+
+  it('un toque terminado (touchend) también lo desbloquea', () => {
+    const phone = stubPhone('suspended');
+    new Sfx();
+    phone.win.dispatchEvent(new Event('touchend'));
+    expect(phone.resume).toHaveBeenCalled();
+  });
+});

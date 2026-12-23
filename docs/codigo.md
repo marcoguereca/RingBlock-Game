@@ -32,7 +32,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/rules/` | Casillas, rodar, empujes, embestidas, caídas, asaltos | Sin Three.js, sin página, sin reloj, sin azar sin semilla (hay pruebas que lo vigilan) |
 | `src/data/` | Robots y piezas, ring, modos, tiempos, rivales, pinturas, niveles de la computadora | Solo números y mapas |
 | `src/ai/` | Cerebro de la computadora: lee el estado y entrega intenciones | No hace trampa: usa las mismas intenciones que un jugador |
-| `src/input/` | Teclado y cruceta táctil → intenciones | No toca el estado |
+| `src/input/` | Teclado, palanca y botón táctiles → intenciones | No toca el estado |
 | `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, taller-isla (`islandView.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
 | `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
 | `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
@@ -47,6 +47,8 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Las piezas de los rivales: números, nombres y en qué orden se sueltan | `src/data/parts.ts` |
 | El cuarto del taller | `src/render/workshopView.ts` |
 | El estadio del menú de inicio | `src/render/stadium.ts` |
+| La palanca del celular | `src/input/stick.ts`, `src/input/touch.ts` |
+| El ajuste de ventanas al tamaño de la pantalla | `src/ui/fit.ts` |
 | Las imágenes de las piezas y la animación del premio | `src/render/partThumbs.ts`, `src/ui/prizeScreen.ts` |
 | Qué robots se pueden elegir en cada pantalla | `src/save/roster.ts` |
 | Cambiar tiempos de asalto, tambaleo o encogimiento | `src/data/modes.ts` |
@@ -63,7 +65,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 247 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
+| `npm test` | 259 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

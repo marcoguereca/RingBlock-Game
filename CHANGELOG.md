@@ -4,6 +4,12 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.3.1] — 2026-12-23
+
+- **Sonido en iPhone:** se oye aunque el teléfono esté en modo silencio y se recupera al volver a la app.
+- **Celular:** la cruceta es ahora una palanca (joystick).
+- **Ventanas:** Configuración, elegir robot, taller y las demás se ajustan al tamaño de la pantalla.
+
 ## [1.3.0] — 2026-12-23
 
 - **Piezas:** diez rivales con robots propios (cinco de Japón y cinco de México) que sueltan una pieza
