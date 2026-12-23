@@ -76,7 +76,7 @@ la azotea de la torre roja, Saru en el monte nevado y Ryu en el volcán. En **Ar
 tienen peligros que siempre avisan (el mar no tiene):
 
 - **Bosque de bambú:** si ves una sombra con borde amarillo y un tallo dorado tambaleándose,
-  quítate: el que se quede debajo queda aturdido un segundo.
+  quítate: al que le pegue sale volando a una esquina, y los tallos estorban unos segundos.
 - **Azotea:** cuando las flechas blancas corren por el ring, se viene una ráfaga hacia allá; aléjate
   de la orilla marcada en amarillo o saldrás volando.
 - **Monte nevado:** la escarcha azul se vuelve hielo; si entras rodando, te sigues de largo hasta salir

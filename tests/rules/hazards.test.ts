@@ -81,21 +81,21 @@ describe('cosas que caen (bosque de bambú)', () => {
     expect(b.match.danger).toEqual([]);
   });
 
-  it('al que le cae se queda aturdido y luego vuelve a moverse', () => {
+  it('al que le cae sale volando, queda aturdido y luego vuelve a moverse', () => {
     const b = bout('bambu');
     const warn = until(b, 'hazardWarn');
     if (warn.type !== 'hazardWarn') throw new Error();
     place(b, warn.cells[1], farFrom(b, warn.cells));
-    let stunned = false;
-    for (let i = 0; i < BAMBU.warnTicks; i++) stunned ||= stepBout(b, [N, N]).some((e) => e.type === 'stunned' && e.robot === 0);
-    expect(stunned).toBe(true);
+    let launched = false;
+    for (let i = 0; i < BAMBU.warnTicks; i++) launched ||= stepBout(b, [N, N]).some((e) => e.type === 'launched' && e.robot === 0);
+    expect(launched).toBe(true);
     const me = b.match.robots[0];
     expect(me.mode).toBe('stunned');
-    const at = { x: me.x, y: me.y };
-    for (let i = 0; i < BAMBU.stunTicks - 1; i++) stepBout(b, [press('up'), N]);
-    expect({ x: me.x, y: me.y }).toEqual(at); // aturdido: no se mueve
-    for (let i = 0; i < 3; i++) stepBout(b, [press('up'), N]);
-    expect(me.y).toBe(at.y - 1);
+    const at = { x: me.x, y: me.y }; // ya está en su esquina
+    for (let i = 0; i < BAMBU.stunTicks; i++) stepBout(b, [press('up'), N]);
+    expect({ x: me.x, y: me.y }).toEqual(at); // en el aire y aturdido: no se mueve
+    for (let i = 0; i < 90 && me.mode === 'stunned'; i++) stepBout(b, [N, N]);
+    expect(me.mode).toBe('idle');
   });
 
   it('quitarse de la sombra a tiempo salva', () => {
@@ -106,7 +106,7 @@ describe('cosas que caen (bosque de bambú)', () => {
     const events: BoutEvent[] = [];
     for (let i = 0; i < BAMBU.warnTicks; i++) events.push(...stepBout(b, [N, N]));
     expect(events.some((e) => e.type === 'hazardStrike')).toBe(true);
-    expect(events.some((e) => e.type === 'stunned')).toBe(false);
+    expect(events.some((e) => e.type === 'stunned' || e.type === 'launched')).toBe(false);
   });
 
   it('un robot que se tambalea en la orilla se cae si le pega el tallo', () => {
@@ -326,7 +326,7 @@ describe('peligros y computadora', () => {
       place(b, farFrom(b, warn.cells), warn.cells[1]); // la computadora justo bajo la sombra
       const brain = createBrain(1, RIVALS[4].knobs, seed);
       for (let t = 0; t < BAMBU.warnTicks; t++) {
-        if (stepBout(b, [N, think(brain, b.match)]).some((e) => e.type === 'stunned' && e.robot === 1)) hit++;
+        if (stepBout(b, [N, think(brain, b.match)]).some((e) => e.type === 'launched' && e.robot === 1)) hit++;
       }
     }
     expect(hit).toBeLessThanOrEqual(tries * 0.25);

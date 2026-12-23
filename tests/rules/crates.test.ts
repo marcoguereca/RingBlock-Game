@@ -117,12 +117,13 @@ describe('cajas del mercado', () => {
     expect(b.match.blocks.some((c) => cells.some((o) => key(o) === key(c)))).toBe(false);
   });
 
-  it('en el bambú nada cambia: aturde en su lugar y no deja bloques', () => {
+  it('el bambú pega igual: lanza a una esquina y los tallos quedan estorbando', () => {
     const b = bout('bambu');
     const { events, cells } = strike(b);
-    expect(events.some((e) => e.type === 'launched')).toBe(false);
-    expect(key(b.match.robots[0])).toBe(key(cells[1]));
-    expect(b.match.blocks).toEqual([]);
+    stepBout(b, [N, N]);
+    expect(events).toContainEqual({ type: 'launched', robot: 0 });
+    expect(CORNERS).toContain(key(b.match.robots[0]));
+    expect(b.match.blocks.map(key).sort()).toEqual(cells.map(key).sort());
   });
 });
 

@@ -823,14 +823,14 @@ export class Game {
         const m = robots[e.robot].motion;
         const w = toWorld(this.bout.match.arena, m.fromX, m.fromY);
         this.effects.sparks(w.x, 0.4, w.z, 2);
-        this.effects.burst(w.x, 0.4, w.z, [0xc19159, 0x7a5230], 10, 4);
+        this.effects.burst(w.x, 0.4, w.z, this.debrisColors(), 10, 4);
         this.sfx.launch();
         break;
       }
       case 'blocksGone':
         for (const c of e.cells) {
           const w = toWorld(this.bout.match.arena, c.x, c.y);
-          this.effects.burst(w.x, 0.4, w.z, [0xc19159, 0x7a5230], 6, 2);
+          this.effects.burst(w.x, 0.4, w.z, this.debrisColors(), 6, 2);
         }
         this.sfx.creak();
         break;
@@ -935,6 +935,12 @@ export class Game {
     const min = Math.round(r.stats.chargeMinTicks * mode.chargeTimeMult);
     const charging = r.mode === 'charging';
     this.touch.setCharge(charging ? r.charge / max : 0, charging && r.charge >= min);
+  }
+
+  /** Colores de las astillas de lo que cae: madera de las cajas o bambú. */
+  private debrisColors(): [number, number] {
+    const def = this.bout.hazard.def;
+    return def?.kind === 'falling' && def.look === 'cajas' ? [0xc19159, 0x7a5230] : [0xe0c45a, 0x9fbf4f];
   }
 
   /** Humo al cargar, chapuzón al tocar el agua y fin del zumbido si se soltó la carga. */
