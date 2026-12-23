@@ -1,6 +1,6 @@
 # Cómo está hecho el código
 
-Versión en dibujo: [como-funciona.html](https://marcoguereca.github.io/RingBlock/como-funciona.html)
+Versión en dibujo: [como-funciona.html](https://marcoguereca.github.io/RingBlock-Game/como-funciona.html)
 (el archivo está en `public/como-funciona.html`).
 
 ## La idea principal

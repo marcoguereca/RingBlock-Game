@@ -499,7 +499,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - Los atajos de prueba solo existen al programar o con `?pruebas=1`; la versión publicada no los trae. Probado con la compilación final: abre sin errores, con manifiesto e íconos.
 - `.github/workflows/publicar.yml`: en cada cambio a `main` corre pruebas + tipos + compilación y, si pasan, publica en GitHub Pages. Si algo falla, no se publica.
 - Nombres: existe un juego de rompecabezas llamado "RingBlocks" (Playgama, otro género); no se encontró una marca registrada "Ring Block". "Speedy" es una palabra común. Decisión pendiente de Marco.
-- Repositorio: https://github.com/marcoguereca/RingBlock · Juego: https://marcoguereca.github.io/RingBlock/ (GitHub Pages con fuente "GitHub Actions", activado por Marco).
+- Repositorio: https://github.com/marcoguereca/RingBlock-Game · Juego: https://marcoguereca.github.io/RingBlock-Game/ (GitHub Pages con fuente "GitHub Actions", activado por Marco).
 - **Etapa 7 aprobada por Marco** (visto bueno) el 2026-12-23. **Versión 1.0 publicada.** Lo siguiente es la versión 1.1, etapa 8 (Islitas).
 - **Etapa 8 "Islitas" construida** (2026-12-23, rama `version-1.1`):
   - **Taller-isla** (`render/islandView.ts`, `ui/islandScreen.ts`): islita de 9×9 con camino, árbol y 5 estaciones: Torneo (copa), 1 jugador (ring de práctica), 2 jugadores (postes azul y amarillo), Garaje (cobertizo) y Configuración (engrane). Cada una con letrero; la elegida brilla.

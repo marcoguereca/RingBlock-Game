@@ -3,8 +3,8 @@
 RingBlock es un mini-sumo de bloques para el navegador: dos robots se empujan en un ring
 hasta que uno cae al agua.
 
-**Jugar:** <https://marcoguereca.github.io/RingBlock/> ·
-**Cómo funciona, en un dibujo:** <https://marcoguereca.github.io/RingBlock/como-funciona.html>
+**Jugar:** <https://marcoguereca.github.io/RingBlock-Game/> ·
+**Cómo funciona, en un dibujo:** <https://marcoguereca.github.io/RingBlock-Game/como-funciona.html>
 
 | Página | Para quién | Qué tiene |
 |---|---|---|
