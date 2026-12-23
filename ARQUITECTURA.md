@@ -445,9 +445,10 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Ajuste del menú (2026-12-22, pedido de Marco):** después de Arcade o Pro, el paso "cómo jugar" tiene tres opciones: **Torneo**, **1 jugador** y **2 jugadores** (en celular solo las dos primeras). "1 jugador" abre un paso aparte con la dificultad (Fácil, Normal, Difícil). `Esc` o ◀ regresan un paso.
 - **Etapa 6 aprobada por Marco** (visto bueno, con el ajuste del menú) el 2026-12-22. Lo siguiente es la etapa 7.
 
-**Etapa 7 — "Publicar 1.0"** (2026-12-22, en curso)
+**Etapa 7 — "Publicar 1.0"** (2026-12-22)
 - Repositorio **público** (decisión de Marco), para usar GitHub Pages gratis.
 - `vite.config.ts` usa rutas relativas (`base: './'`), así funciona en `usuario.github.io/repositorio/`.
 - Los atajos de prueba solo existen al programar o con `?pruebas=1`; la versión publicada no los trae. Probado con la compilación final: abre sin errores, con manifiesto e íconos.
 - `.github/workflows/publicar.yml`: en cada cambio a `main` corre pruebas + tipos + compilación y, si pasan, publica en GitHub Pages. Si algo falla, no se publica.
 - Nombres: existe un juego de rompecabezas llamado "RingBlocks" (Playgama, otro género); no se encontró una marca registrada "Ring Block". "Speedy" es una palabra común. Decisión pendiente de Marco.
+- Repositorio: https://github.com/marcoguereca/RingBlock · Juego: https://marcoguereca.github.io/RingBlock/ (GitHub Pages con fuente "GitHub Actions", activado por Marco).
