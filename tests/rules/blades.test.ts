@@ -4,10 +4,10 @@ import { RING_CLASICO } from '../../src/data/arenas';
 import { AI_LEVELS } from '../../src/data/ai';
 import { MODES } from '../../src/data/modes';
 import { RIVALS } from '../../src/data/tournament';
-import { PROTOTIPO, withBlades } from '../../src/data/robots';
+import { PROTOTIPO, ROBOTS, withBlades } from '../../src/data/robots';
 import { parseArena } from '../../src/rules/arena';
 import { collapseTiles, createMatch, step } from '../../src/rules/match';
-import { deriveStats } from '../../src/rules/stats';
+import { boostStats, deriveStats } from '../../src/rules/stats';
 import { NO_INTENT, type Dir, type GameEvent, type Intent, type MatchState, type RobotState } from '../../src/rules/types';
 
 const arena = parseArena(RING_CLASICO);
@@ -136,11 +136,26 @@ describe('cuchillas laterales: rivales difíciles', () => {
   /** Lo primero que haría la computadora (robot 1) con varias semillas. */
   const tries = (m: MatchState) => Array.from({ length: 40 }, (_, seed) => think(createBrain(1, knobs, seed + 1), m));
 
-  it('las usan el jefe de Japón, todos los de México y la computadora en Difícil', () => {
-    expect(RIVALS.filter((r) => r.blades).map((r) => r.id)).toEqual(['ryu', 'axolotl', 'colibri', 'coyote', 'quetzal', 'jaguar']);
+  it('desde el jefe de Japón se alternan: uno con cuchillas y el siguiente mejorado', () => {
+    const kind = RIVALS.slice(4).map((r) => (r.blades ? (r.boost ? 'ambos' : 'cuchillas') : r.boost ? 'mejorado' : 'normal'));
+    expect(kind).toEqual(['cuchillas', 'mejorado', 'cuchillas', 'mejorado', 'cuchillas', 'mejorado']);
+    expect(RIVALS.slice(0, 4).some((r) => r.blades || r.boost)).toBe(false);
     expect(AI_LEVELS.dificil.blades).toBe(true);
     expect(AI_LEVELS.facil.blades).toBeFalsy();
     expect(AI_LEVELS.normal.blades).toBeFalsy();
+  });
+
+  it('un robot mejorado carga antes, pesa más y empuja más', () => {
+    for (const id of ['brick', 'speedy', 'titan'] as const) {
+      const s = deriveStats(ROBOTS[id].parts);
+      const b = boostStats(s);
+      expect(b.moveTicks).toBe(s.moveTicks);
+      expect(b.chargeMaxTicks).toBeLessThan(s.chargeMaxTicks);
+      expect(b.chargeMinTicks).toBeLessThan(s.chargeMinTicks);
+      expect(b.weight).toBeGreaterThan(s.weight);
+      expect(b.force).toBeGreaterThan(s.force);
+      expect(b.dashRange).toBe(s.dashRange);
+    }
   });
 
   it('la computadora no carga si al bajarlas una quedaría fuera del ring', () => {

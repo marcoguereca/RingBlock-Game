@@ -23,7 +23,7 @@ import { createRenderer, resizeRenderer } from '../render/renderer';
 import { RobotView } from '../render/robotView';
 import { parseArena } from '../rules/arena';
 import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
-import { deriveStats } from '../rules/stats';
+import { boostStats, deriveStats } from '../rules/stats';
 import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
 import { Hud } from '../ui/hud';
@@ -307,17 +307,10 @@ export class Game {
       () => (this.userPaused ? this.resume() : this.pause()),
     );
     this.scene.add(this.intro.group);
-    this.introUi = new IntroScreen(
-      document,
-      () => {
-        this.showIsland();
-        this.sfx.ui();
-      },
-      () => {
-        this.sfx.context(); // con este toque ya se puede sonar
-        this.intro.start(this.settings.reducedMotion);
-      },
-    );
+    this.introUi = new IntroScreen(document, () => {
+      this.showIsland();
+      this.sfx.ui();
+    });
     window.addEventListener('keydown', this.onGlobalKey);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
@@ -377,8 +370,8 @@ export class Game {
   }
 
   /**
-   * Las personas ponen sus cuchillas en el garaje, robot por robot. Los rivales difíciles y la
-   * computadora en Difícil las traen siempre.
+   * Las personas ponen sus cuchillas en el garaje, robot por robot. Algunos rivales y la computadora
+   * en Difícil las traen siempre.
    */
   private hasBlades(player: number, robot: RobotId = this.picks[player]): boolean {
     if (player === 0 || this.opponent.kind === 'local') return this.progress.blades[robot];
@@ -454,6 +447,7 @@ export class Game {
           : null,
       rivalFixed: !!rival,
       blades: (player, robot) => this.hasBlades(player, robot),
+      boosted: rival?.boost ? 1 : undefined,
     });
     this.input.clear();
   }
@@ -478,11 +472,16 @@ export class Game {
     this.tournament.hide();
     this.intro.start(this.settings.reducedMotion);
     this.introUi.show();
+    // Si el navegador ya deja sonar esta página, la música arranca de una vez. Si no, entra con el
+    // primer toque o tecla (ningún sitio puede sonar antes de eso).
+    void this.sfx.context()?.resume().then(() => this.music.start());
     this.input.clear();
   }
 
-  /** Sonidos de la animación (solo se oyen si ya se tocó algo: regla de los navegadores). */
+  /** Sonidos de la animación. */
   private introSound(kind: Cue['kind']): void {
+    // Sin permiso todavía: los sonidos se quedarían guardados y saldrían todos juntos después.
+    if (!this.sfx.audible) return;
     if (kind === 'boom') this.sfx.clash();
     else if (kind === 'big') {
       this.sfx.clash();
@@ -695,7 +694,11 @@ export class Game {
   }
 
   private newBout(mode: ModeId): void {
-    const stats = Array.from({ length: PLAYERS }, (_, i) => deriveStats(withBlades(ROBOTS[this.picks[i]].parts, this.hasBlades(i))));
+    const boost = this.tourIndex !== null && !!RIVALS[this.tourIndex].boost;
+    const stats = Array.from({ length: PLAYERS }, (_, i) => {
+      const s = deriveStats(withBlades(ROBOTS[this.picks[i]].parts, this.hasBlades(i)));
+      return boost && i === 1 ? boostStats(s) : s;
+    });
     this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed(), ENVIRONMENTS[this.env].hazard);
     this.makeBrain();
     this.input.clear();
@@ -945,7 +948,7 @@ export class Game {
     const inRing = !inIsland && !inTour;
     const inIntro = this.screen === 'intro';
     if (inIntro) {
-      if (!this.introUi.waiting) this.intro.update(animDt);
+      this.intro.update(animDt);
       this.intro.applyCamera(this.camera, this.scene);
       if (this.intro.elapsed > 2.6) this.introUi.revealTitle();
     }

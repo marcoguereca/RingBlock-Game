@@ -49,7 +49,8 @@ con el robot que dejaste a la vista. Todo se guarda en el navegador.
 Las cuchillas **bajan solas al cargar**: tu embestida pega en **3 casillas de ancho** y rodar contra
 una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchilla queda **fuera del
 ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
-ese lado está en la orilla. Los rivales difíciles (Ryu y los cinco de México) y la computadora en **Difícil** también las traen.
+ese lado está en la orilla. También las traen Ryu, Colibrí, Quetzal y la computadora en **Difícil**. Axolotl, Coyote y Jaguar no
+las usan, pero traen un **robot mejorado** (la tarjeta dice «★ Robot mejorado»).
 
 ## Música y sonido
 

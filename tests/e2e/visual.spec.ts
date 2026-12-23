@@ -19,7 +19,6 @@ const diag = (page: Page) => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS
 /** Abre el juego y pasa la pantalla de bienvenida. */
 async function open(page: Page): Promise<void> {
   await page.goto('/');
-  await page.locator('#intro-start').click();
   await page.locator('#intro-play').click();
 }
 
