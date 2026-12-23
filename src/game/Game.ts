@@ -28,6 +28,9 @@ import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
 import { RIVALS } from '../data/tournament';
 import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, unlockedPaints, type Progress } from '../save/progress';
 import { TournamentScreen } from '../ui/tournamentScreen';
+import { IslandScreen } from '../ui/islandScreen';
+import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
+import { TourView } from '../render/tourView';
 import type { RobotPaints } from '../ui/selectScreen';
 import { setCpuOpponent } from '../ui/hud';
 import { PauseMenu } from '../ui/pauseMenu';
@@ -38,7 +41,8 @@ import { browserStorage, loadSettings, saveSettings, type Settings } from '../sa
 
 const TICK = 1 / TICK_RATE;
 const PLAYERS = 2;
-type Screen = 'menu' | 'select' | 'playing';
+/** island = taller-isla · menu = dificultad de 1 jugador (sobre la isla) · tour = islitas del torneo. */
+type Screen = 'island' | 'menu' | 'tour' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
 
 export class Game {
@@ -104,7 +108,14 @@ export class Game {
   private readonly tournament: TournamentScreen;
   private shownMatch: MatchState | null = null;
   private views: RobotView[] = [];
-  private screen: Screen = 'menu';
+  private screen: Screen = 'island';
+  private readonly island = new IslandView();
+  private readonly tourView = new TourView();
+  private readonly islandUi: IslandScreen;
+  /** Al llegar el robot a la estación, entrar (se pidió con clic o toque). */
+  private enterOnArrive = false;
+  /** Acercamiento de la cámara: 1 en el ring y el taller; más lejos para ver toda la cadena del torneo. */
+  private camZoom = 1;
   private accumulator = 0;
   private last = 0;
   private frame = 0;
@@ -129,9 +140,22 @@ export class Game {
     this.scene.add(sun);
     this.arenaView = new ArenaView(this.arena);
     this.scene.add(this.arenaView.group);
-    this.sea = new SeaView(WATER_Y, (this.arena.width - 3.5) / 2);
+    // Sin hueco bajo el ring: así el torneo (islitas sueltas) también tiene agua alrededor.
+    this.sea = new SeaView(WATER_Y, 0);
     this.scene.add(this.sea.group);
     this.scene.add(this.effects.mesh);
+    this.island.group.visible = false;
+    this.tourView.group.visible = false;
+    this.scene.add(this.island.group, this.tourView.group);
+    this.island.onArrive = (i) => {
+      this.updateStationCard();
+      if (this.enterOnArrive) {
+        this.enterOnArrive = false;
+        this.enterStation(i);
+      }
+    };
+    canvas.addEventListener('pointerdown', this.onCanvasDown);
+    canvas.addEventListener('pointerup', this.onCanvasUp);
 
     this.input = new KeyboardInput(window, undefined, (code) => {
       if (code === 'KeyR' && this.screen === 'playing' && this.bout.phase === 'matchOver' && !this.panelOpen && !this.settingsPanel.isOpen) this.rematchAction();
@@ -144,9 +168,7 @@ export class Game {
       const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       document.getElementById('install-tip')!.hidden = !(ios && !installed);
       // Al elegir modo (un toque real) se pide pantalla completa y celular acostado.
-      document.addEventListener('click', (e) => {
-        if ((e.target as Element | null)?.closest?.('[data-mode]')) void goLandscape();
-      });
+      document.addEventListener('click', () => void goLandscape());
       // Si giran el celular a vertical a media pelea, se pausa.
       window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
         if (isPortrait() && this.screen === 'playing' && !this.userPaused) this.pause();
@@ -169,14 +191,33 @@ export class Game {
       },
       () => this.rematchAction(),
       () => this.backFromMatch(),
-      () => this.settingsPanel.open(),
-      (mode) => this.showTournament(mode),
+      () => this.showIsland(),
     );
     this.tournament = new TournamentScreen(
       document,
       (i) => this.startTournamentRival(i),
-      () => this.showMenu('rival'),
+      () => this.showIsland(),
+      (i) => this.tourView.select(i),
     );
+    this.islandUi = new IslandScreen(
+      document,
+      ({ dx, dz }) => {
+        this.enterOnArrive = false;
+        this.island.goTo(stationInDirection(this.island.index, dx, dz));
+        this.updateStationCard();
+        this.sfx.ui();
+      },
+      () => {
+        if (this.island.moving) this.enterOnArrive = true;
+        else this.enterStation(this.island.index);
+      },
+      (mode) => {
+        this.pendingMode = mode;
+        this.sfx.ui();
+      },
+      () => this.settingsPanel.isOpen || this.menu.visible,
+    );
+    if (this.isTouch) this.island.setDisabled(STATIONS.findIndex((s) => s.id === 'dos'), true);
     this.select = new SelectScreen(
       document,
       this.picks,
@@ -188,7 +229,7 @@ export class Game {
         this.choose(picks, paints);
         this.startBout(this.pendingMode);
       },
-      () => (this.tourIndex !== null ? this.showTournament(this.pendingMode) : this.showMenu(this.opponent.kind === 'cpu' ? 'level' : 'rival')),
+      () => (this.tourIndex !== null ? this.showTournament(this.pendingMode) : this.opponent.kind === 'cpu' ? this.showLevel() : this.showIsland()),
     );
     this.previews = [0, 1].map((p) => {
       const w = toWorld(this.arena, p === 0 ? 2 : 6, 4);
@@ -219,7 +260,7 @@ export class Game {
     window.addEventListener('keydown', this.onGlobalKey);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
-    this.showMenu();
+    this.showIsland();
     // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
     // para que el juego publicado no los tenga a la mano.
     if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
@@ -286,6 +327,7 @@ export class Game {
     this.screen = 'select';
     this.menu.hide();
     this.tournament.hide();
+    this.islandUi.hide();
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) this.picks[1] = rival.robot;
     const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
@@ -306,19 +348,104 @@ export class Game {
     this.input.clear();
   }
 
-  private showMenu(step: 'start' | 'rival' | 'level' = 'start'): void {
+  /** Taller-isla: tu robot entre las 5 estaciones (versión 1.1, etapa 8). */
+  private showIsland(): void {
     this.select.hide();
     this.tournament.hide();
-    this.screen = 'menu';
-    this.menu.setMode(this.pendingMode);
-    const b = this.progress.beaten;
-    this.menu.setTournamentInfo(
-      isChampion(this.progress) ? '¡Eres campeón! Repite a cualquier rival' : `Sigue: ${RIVALS[b].name} (rival ${b + 1} de ${RIVALS.length})`,
-    );
-    this.menu.show(step);
+    this.menu.hide();
+    this.screen = 'island';
     document.getElementById('match-over')!.hidden = true;
+    this.island.setRobot(this.picks[0], this.progress.paints[this.picks[0]]);
+    this.islandUi.setMode(this.pendingMode);
+    this.islandUi.show();
+    this.updateStationCard();
     this.input.clear();
   }
+
+  /** Dificultad de "1 jugador", encima del taller. */
+  private showLevel(): void {
+    this.showIsland();
+    this.screen = 'menu';
+    this.menu.show(this.pendingMode);
+  }
+
+  /** Texto de la tarjeta según la estación donde está el robot. */
+  private updateStationCard(): void {
+    const st = STATIONS[this.island.index];
+    const b = this.progress.beaten;
+    const desc: Record<StationId, string> = {
+      torneo: isChampion(this.progress) ? '¡Eres campeón! Repite a cualquier rival' : `Sigue: ${RIVALS[b].name} · rival ${b + 1} de ${RIVALS.length}`,
+      solo: 'Partida rápida contra la computadora',
+      dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
+      garaje: 'Próximamente: pinturas y cuchillas laterales',
+      config: 'Volumen, calidad y más',
+    };
+    const can = !(st.id === 'dos' && this.isTouch) && st.id !== 'garaje';
+    this.islandUi.setStation(st.name, desc[st.id], can);
+  }
+
+  /** Entrar a la estación donde está el robot. */
+  private enterStation(index: number): void {
+    const st = STATIONS[index];
+    this.sfx.ui();
+    switch (st.id) {
+      case 'torneo':
+        this.showTournament(this.pendingMode);
+        break;
+      case 'solo':
+        this.showLevel();
+        break;
+      case 'dos':
+        if (this.isTouch) {
+          this.islandUi.note('2 jugadores se juega en computadora, con teclado.');
+          return;
+        }
+        this.opponent = { kind: 'local' };
+        this.tourIndex = null;
+        this.showSelect(this.pendingMode);
+        break;
+      case 'garaje':
+        this.islandUi.note('El garaje abre en una próxima actualización.');
+        break;
+      case 'config':
+        this.settingsPanel.open();
+        break;
+    }
+  }
+
+  private readonly downAt = { x: 0, y: 0 };
+  private readonly onCanvasDown = (e: PointerEvent) => {
+    this.downAt.x = e.clientX;
+    this.downAt.y = e.clientY;
+  };
+
+  /** Clic o toque en la escena: en el taller va a la estación; en el torneo elige la islita. */
+  private readonly onCanvasUp = (e: PointerEvent) => {
+    if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 12) return;
+    if (this.settingsPanel.isOpen) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    if (this.screen === 'island') {
+      const i = this.island.hit(ndc, this.camera);
+      if (i === null) return;
+      if (i === this.island.index && !this.island.moving) {
+        this.enterStation(i);
+        return;
+      }
+      this.enterOnArrive = true;
+      this.island.goTo(i);
+      this.updateStationCard();
+      this.sfx.ui();
+    } else if (this.screen === 'tour') {
+      const i = this.tourView.hit(ndc, this.camera);
+      if (i === null) return;
+      if (i === this.tournament.selected) this.tournament.fight();
+      else {
+        this.tournament.select(i);
+        this.sfx.ui();
+      }
+    }
+  };
 
   /** Lista de rivales del torneo, en el modo elegido (Arcade o Pro). */
   private showTournament(mode: ModeId): void {
@@ -326,9 +453,10 @@ export class Game {
     this.pendingMode = mode;
     this.select.hide();
     this.menu.hide();
-    this.screen = 'menu';
+    this.islandUi.hide();
+    this.screen = 'tour';
     document.getElementById('match-over')!.hidden = true;
-    if (this.bout.mode.id !== mode || this.bout.phase !== 'fighting' || this.views.length === 0) this.newBout(mode);
+    this.tourView.build(this.progress);
     this.tournament.show(this.progress, mode === 'pro' ? 'Pro' : 'Arcade', focus);
     this.input.clear();
   }
@@ -352,7 +480,7 @@ export class Game {
   /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
   private backFromMatch(): void {
     if (this.tourIndex !== null) this.showTournament(this.pendingMode);
-    else this.showMenu();
+    else this.showIsland();
   }
 
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
@@ -385,6 +513,8 @@ export class Game {
     this.screen = 'playing';
     this.menu.hide();
     this.select.hide();
+    this.islandUi.hide();
+    this.tournament.hide();
     this.shownMatch = null;
     this.canvas.focus();
   }
@@ -537,7 +667,13 @@ export class Game {
   /** `animDt` mueve las animaciones del escenario (casillas que caen); 0 = congeladas. */
   private render(dt: number, animDt = this.paused ? 0 : dt): void {
     this.frame++;
-    resizeRenderer(this.renderer, this.camera, this.maxDpr);
+    // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
+    // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
+    const wide = this.camera.aspect >= 1.9;
+    const zoomTarget = this.screen === 'tour' ? (wide ? 1.45 : 1.7) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.9 : 1.18) : 1;
+    this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
+    if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
+    resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
     // La niebla se aleja junto con la cámara (en celular parado la cámara está más lejos).
     const fog = this.scene.fog as THREE.Fog;
     const camDist = this.camera.position.length();
@@ -558,7 +694,17 @@ export class Game {
     match.robots.forEach((r, i) => this.views[i].update(match, r, alpha, this.elapsed));
     this.robotEffects(match, animDt);
     const selecting = this.screen === 'select';
-    for (const v of this.views) v.root.visible = !selecting;
+    // Qué lugar se ve: el ring (elegir robot y pelea), el taller-isla o las islitas del torneo.
+    const inIsland = this.screen === 'island' || this.screen === 'menu';
+    const inTour = this.screen === 'tour';
+    const inRing = !inIsland && !inTour;
+    this.arenaView.group.visible = inRing;
+    this.effects.mesh.visible = inRing;
+    this.island.group.visible = inIsland;
+    this.tourView.group.visible = inTour;
+    if (inIsland) this.island.update(animDt);
+    if (inTour) this.tourView.update(animDt);
+    for (const v of this.views) v.root.visible = inRing && !selecting;
     for (const p of this.previews) {
       p.root.visible = selecting;
       if (selecting) p.update(dt, performance.now() / 1000);
@@ -651,8 +797,13 @@ export class Game {
       },
       setState: (name: string) => {
         // 'menu' | 'fight' | 'fight-pro' | 'fixed-start' | 'fixed-start-pro'
-        if (name === 'menu') {
-          this.showMenu();
+        if (name === 'menu' || name === 'island') {
+          this.showIsland();
+          return { state: name };
+        }
+        if (name === 'level' || name === 'level-pro') {
+          this.pendingMode = name === 'level' ? 'arcade' : 'pro';
+          this.showLevel();
           return { state: name };
         }
         if (name === 'tournament' || name === 'tournament-pro') {
@@ -714,6 +865,9 @@ export class Game {
     this.controls.dispose();
     this.menu.dispose();
     this.tournament.dispose();
+    this.islandUi.dispose();
+    this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
+    this.canvas.removeEventListener('pointerup', this.onCanvasUp);
     this.select.dispose();
     this.sfx.dispose();
     window.removeEventListener('keydown', this.onGlobalKey);

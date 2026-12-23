@@ -327,24 +327,44 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Qué incluye:** taller-isla con 5 estaciones y torneo como cadena de islas con niebla.
 - **Se comprueba con:** se llega a cualquier estación en 1 o 2 toques.
 
-**Etapa 9 — "Arenas con peligro"**
-- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
-- **Qué incluye:** 1 o 2 arenas con peligros, como desbloqueo del torneo.
-- **Se comprueba con:** pruebas de reglas de cada peligro y una partida en cada arena.
+**Etapa 9 — "Japón I: bambú y volcán"**
+- **Skills:** `threejs-gameplay-systems` (peligros) y `threejs-aaa-graphics-builder` (escenarios).
+- **Qué incluye:** sistema de ambientes (paisaje + peligro, como datos), peligros "cosas que caen" y "casillas que desaparecen" (solo en Arcade; en Pro solo paisaje), Gasket en el bosque de bambú y Boulder en el volcán.
+- **Se comprueba con:** pruebas de reglas de cada peligro, peleas en los dos lugares y en Pro sin peligro.
 
-**Etapa 10 — "Garaje, cuchillas y música"**
+**Etapa 10 — "Japón II: azotea y monte nevado"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** peligros "empujón" y "resbalar", Skid en la azotea de la torre roja con cerezos y Jolt en el monte nevado; ambiente al azar en 1 y 2 jugadores entre los desbloqueados.
+- **Se comprueba con:** la fase de Japón completa, un rival en cada lugar.
+
+**Etapa 11 — "México I: trajinera, mercado y desierto"**
+- **Skills:** `threejs-gameplay-systems`, `threejs-game-ui-designer` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** torneo por fases (México se abre al vencer a Boulder; elegir fase en las islitas), los tres lugares y Axolotl, Colibrí y Coyote con sus pinturas. El guardado convierte el progreso viejo.
+- **Se comprueba con:** pasar de Japón a México; un guardado de la 1.0 sigue funcionando.
+
+**Etapa 12 — "México II: azotea con lluvia y pirámide"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** los dos últimos lugares y Quetzal y Jaguar (jefe).
+- **Se comprueba con:** la fase de México completa.
+
+**Etapa 13 — "Garaje, cuchillas y música"**
 - **Skills:** `threejs-game-ui-designer`, `threejs-gameplay-systems` (regla de las cuchillas) y `threejs-aaa-graphics-builder` (modelos con cuchillas).
 - **Qué incluye:** garaje de apariencias, instalar o quitar las cuchillas laterales (con sus pruebas de reglas) y música, con permiso de licencia.
 - **Se comprueba con:** las apariencias se guardan y la música suena sin cortes.
 
+**Etapa 14 — "Publicar 1.1"**
+- **Skills:** `threejs-qa-release` y `webapp-testing`.
+- **Qué incluye:** revisión final, pull request de `version-1.1` a `main`, etiqueta `v1.1.0` y su Release.
+- **Se comprueba con:** el juego publicado con los dos países, en computadora y celular.
+
 ### Más adelante
 
-**Etapa 11 — "En línea"**
+**Etapa 15 — "En línea"**
 - **Skills:** `colyseus-multiplayer` y `webapp-testing`.
 - **Qué incluye:** `server/` que corre `rules/` y decide, salas para 2 jugadores y reconexión.
 - **Se comprueba con:** dos navegadores pelean en línea, y una prueba que simula conexión lenta.
 
-**Etapa 12 — "Sobrecalentamiento y hasta 4 robots"**
+**Etapa 16 — "Sobrecalentamiento y hasta 4 robots"**
 - **Skill:** `threejs-gameplay-systems`.
 - **Qué incluye:** el sobrecalentamiento y arenas para hasta 4 robots.
 - **Se comprueba con:** pruebas de reglas y una partida de 4.
@@ -453,3 +473,34 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - Nombres: existe un juego de rompecabezas llamado "RingBlocks" (Playgama, otro género); no se encontró una marca registrada "Ring Block". "Speedy" es una palabra común. Decisión pendiente de Marco.
 - Repositorio: https://github.com/marcoguereca/RingBlock · Juego: https://marcoguereca.github.io/RingBlock/ (GitHub Pages con fuente "GitHub Actions", activado por Marco).
 - **Etapa 7 aprobada por Marco** (visto bueno) el 2026-12-23. **Versión 1.0 publicada.** Lo siguiente es la versión 1.1, etapa 8 (Islitas).
+- **Etapa 8 "Islitas" construida** (2026-12-23, rama `version-1.1`):
+  - **Taller-isla** (`render/islandView.ts`, `ui/islandScreen.ts`): islita de 9×9 con camino, árbol y 5 estaciones: Torneo (copa), 1 jugador (ring de práctica), 2 jugadores (postes azul y amarillo), Garaje (cobertizo) y Configuración (engrane). Cada una con letrero; la elegida brilla.
+  - **Moverse:** las flechas llevan a la estación que queda hacia ese lado (el robot rueda por el camino). Clic o toque: el robot va a la estación más cercana al dedo y entra al llegar. Enter entra.
+  - **Arcade/Pro** pasó a un interruptor arriba del taller (tecla `M`). La dificultad de 1 jugador se abre encima del taller.
+  - **Garaje:** la estación existe y avisa "Próximamente" (llega en la etapa 13). En celular, 2 jugadores se ve apagada y avisa que es para computadora.
+  - **Torneo en islitas** (`render/tourView.ts`): cadena en zigzag; vencidos con ✓ y banderín, el siguiente brilla y los bloqueados en niebla. Tarjeta abajo con ◀ ▶, premio y ¡Pelear!; Esc vuelve al taller. La cámara se aleja para que quepan las 5.
+  - El mar ya no tiene hueco bajo el ring (para que el torneo tenga agua alrededor).
+  - Pruebas: 70 (3 nuevas: con las flechas se llega a cualquier estación en 1 o 2 pasos y los caminos van casilla por casilla dentro de la isla). Robot probador actualizado al taller.
+  - **Arreglo:** las teclas no movían al robot en el taller ni cambiaban de islita en el torneo (el teclado de la pelea las apartaba antes). Probado con teclas reales.
+- **Ambientes por país** (decisión de Marco, 2026-12-23, en entrevista):
+  - El torneo se organiza **por países**: cada país es una fase con sus 5 rivales; ganar la fase abre el siguiente país. Fase 1: **Japón** (los 5 rivales actuales); fase 2: **México**. Cada país tiene 5 ambientes, uno por rival (cambio de Marco: antes eran 2 o 3) (ideas de Marco para Japón: mar con torii, volcán, azotea de una torre roja inspirada en la Torre de Tokio con cerezos).
+  - En **1 jugador** y **2 jugadores** el ambiente es **al azar**.
+  - Lugares reales se dibujan *inspirados*, con bloques y sin su nombre ni copia exacta.
+  - **Peligros:** en **Arcade** cada ambiente trae su peligro (ideas provisionales: volcán con casillas que se vuelven lava, azotea con ráfagas de viento avisadas por pétalos; el mar con torii no tiene). En **Pro** solo cambia el paisaje: las reglas son las del ring clásico.
+  - **Alcance:** la versión 1.1 trae **Japón y México completos** (**5 ambientes por país, uno por rival**: 10 en total; 5 rivales nuevos para México). Aviso dado: es más del doble de trabajo que solo Japón, así que la 1.1 tardará más.
+  - **4 tipos de peligro que se repiten con distinta cara** (cada país usa cada tipo una vez, más un lugar base sin peligro):
+
+    | Tipo | Japón | México |
+    |---|---|---|
+    | Sin peligro (base) | Mar con torii | Trajinera en los canales |
+    | Casillas que desaparecen | Volcán (lava) | Pirámide en la selva (se hunden) |
+    | Empujón | Azotea de la torre roja con cerezos (viento) | Desierto con nopales (remolinos) |
+    | Resbalar | Monte nevado con aguas termales (hielo) | Azotea de la ciudad con lluvia (lámina mojada) |
+    | Cosas que caen | Bosque de bambú (tallos) | Mercado (cajas de fruta) |
+
+  - **Orden provisional (de más fácil a jefe):** Japón: Rivet mar → Gasket bambú → Skid azotea → Jolt monte nevado → Boulder volcán. México: trajinera → mercado → desierto → azotea con lluvia → pirámide.
+  - **Azar en 1 y 2 jugadores:** solo entre los ambientes ya desbloqueados en el torneo (al inicio solo el mar con torii; cada rival vencido agrega su lugar). Usa el mismo avance guardado del torneo.
+  - **Rivales de México** (fase 2, juegan mejor que los de Japón): 1 Axolotl (Titan, trajinera, pintura rosa mexicano) · 2 Colibrí (Speedy, mercado, turquesa) · 3 Coyote (Speedy, desierto, arena y café; espera a que cargues para contraatacar) · 4 Quetzal (Titan, azotea con lluvia, verde quetzal; cuida la orilla) · 5 Jaguar, jefe (Brick, pirámide, negro y oro).
+  - **Plan nuevo de la 1.1** (aprobado por Marco): etapas 9 a 14 en §8 (Japón I y II, México I y II, garaje con cuchillas y música, publicar 1.1). En línea y sobrecalentamiento pasan a ser las etapas 15 y 16.
+  - **Ajuste (Marco: las figuras no se entendían):** Torneo = podio oro/plata/bronce con copa (a un lado, para que el robot no lo tape); 1 jugador = un control de videojuego; 2 jugadores = dos controles azul y amarillo; Garaje = cortina metálica y llave inglesa. Figuras 1.6 veces más grandes y letreros más arriba.
+- **Etapa 8 aprobada por Marco** (visto bueno, con el arreglo de teclas y las figuras nuevas) el 2026-12-23. Pendiente: probarla en su iPhone 16 y correr `npm run test:e2e` en su máquina. Lo siguiente es la etapa 9 (Japón I).

@@ -20,14 +20,30 @@ controles.
 juega con el celular acostado. En iPhone: Safari → Compartir → Agregar a inicio, para jugar sin
 la barra del navegador.
 
-## Menú
+## El taller-isla (desde la versión 1.1)
 
-1. **Arcade** o **Pro** (ver [reglas](reglas.md)).
-2. **Torneo**, **1 jugador** (eliges Fácil, Normal o Difícil) o **2 jugadores** (solo en computadora).
-3. Elige tu robot y tu pintura.
+Al abrir el juego estás en una islita con tu robot y 5 estaciones:
+
+| Estación | Qué hace |
+|---|---|
+| **Torneo** | Abre la cadena de islitas de los 5 rivales |
+| **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
+| **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
+| **Garaje** | Próximamente: pinturas y cuchillas laterales |
+| **Configuración** | Volumen, calidad y más |
+
+- **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
+  el robot va solo y entra al llegar.
+- **Entrar:** `Enter`, `Espacio` o el botón **Entrar**.
+- **Reglas:** el interruptor **Arcade / Pro** de arriba (o la tecla `M`) decide las reglas de la
+  siguiente pelea (ver [reglas](reglas.md)).
+
+Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al taller.
 
 ## Torneo
 
-Cinco rivales en escalera: **Rivet → Gasket → Skid → Jolt → Boulder**. Solo peleas contra el que
-sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
+Cinco rivales en escalera: **Rivet → Gasket → Skid → Jolt → Boulder**, cada uno en su islita. Los
+vencidos llevan ✓ y banderín, el que sigue brilla y los demás están escondidos en la niebla. Con
+`←` `→` (o tocando una islita) eliges rival y con **¡Pelear!** (o `Enter`) peleas. Solo peleas contra
+el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
 pintura**. El avance se guarda en el navegador (en cada dirección por separado).
