@@ -334,7 +334,12 @@ export class Game {
     this.garagePreview = new PreviewView(0, 0, 0);
     this.garagePreview.root.position.y = BENCH_TOP;
     this.scene.add(this.workshop.group, this.garagePreview.root);
-    this.settingsPanel = new SettingsPanel(document, this.settings, (s) => this.applySettings(s, true));
+    this.settingsPanel = new SettingsPanel(
+      document,
+      this.settings,
+      (s) => this.applySettings(s, true),
+      () => this.testSound(),
+    );
     this.pauseMenu = new PauseMenu(
       document,
       {
@@ -1289,6 +1294,19 @@ export class Game {
     saveProgress(browserStorage(), this.progress);
     if (this.screen === 'tour') this.showTournament(this.pendingMode);
     if (this.screen === 'garage') this.showGarage();
+  }
+
+  /** Botón "Probar sonido": toca una fanfarria y dice qué pasa, para saber por qué no se oye. */
+  private testSound(): Promise<string> {
+    this.sfx.unlockNow(); // dentro del toque: aquí el navegador sí da permiso
+    return new Promise((done) =>
+      window.setTimeout(() => {
+        if (this.sfx.status !== 'running') return done(`El navegador tiene el sonido bloqueado (${this.sfx.status}). Toca otra vez.`);
+        if (this.settings.masterVolume === 0 || this.settings.sfxVolume === 0) return done('El volumen del juego está en 0.');
+        this.sfx.matchWin();
+        done('El juego está sonando. Si no lo oyes, sube el volumen del teléfono.');
+      }, 300),
+    );
   }
 
   private installAdmin(): void {

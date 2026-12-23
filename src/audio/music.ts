@@ -230,6 +230,11 @@ export class Music {
     if (document.hidden || this.volume <= 0) return;
     const c = this.context();
     if (!c || c.state !== 'running') return;
+    // Si el motor de sonido se cambió por uno nuevo, se arma todo otra vez.
+    if (this.master && this.master.context !== c) {
+      this.master = null;
+      this.bus = null;
+    }
     if (!this.master) {
       this.master = c.createGain();
       this.master.gain.value = this.level();
