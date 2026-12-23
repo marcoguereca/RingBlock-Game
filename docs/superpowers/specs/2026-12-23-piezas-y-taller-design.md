@@ -13,6 +13,16 @@ deja de ser solo "llegar al final": volver a pelear tiene premio.
 
 Cada uno tiene su aspecto y sus piezas. Toda pieza tiene algo bueno y algo malo.
 
+**El diseño sale del nombre (idea de Marco):** con solo verlo se debe reconocer al animal.
+
+- **Koi (carpa):** escamas en escalones y aletas.
+- **Tanuki (mapache japonés):** antifaz y la hoja en la cabeza.
+- **Kitsune (zorro):** orejas puntiagudas y colas.
+- **Saru (mono):** cara roja y brazos.
+- **Ryu (dragón):** símbolo de dragón en la tapa, escamas verde y oro, cuernos y **cuchillas laterales
+  con forma de alas de dragón**. Como las demás, se ven levantadas en reposo y bajan al cargar; pegan
+  en las mismas casillas, así que la forma no cambia las reglas.
+
 | Robot | Carcasa | Motores | Llantas | Cuchilla central |
 |---|---|---|---|---|
 | **Koi** (blanco y naranja, escamas y aleta) | *Escamas*: muy ligera | *Aleta*: rápidos, empujan poco | *Remolino*: rápidas, poco agarre | *Boca*: carga muy rápido, empuja poco |
