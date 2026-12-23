@@ -1,6 +1,6 @@
 import type { ModeConfig } from '../rules/types';
 
-// Pantalla del taller-isla (etapa 8): título, interruptor Arcade/Pro y la tarjeta de la estación
+// Pantalla del taller-isla (etapa 8): título, interruptor Arcade/Clásico y la tarjeta de la estación
 // donde está tu robot. Las flechas mueven al robot, Enter entra y M cambia las reglas.
 
 type ModeId = ModeConfig['id'];

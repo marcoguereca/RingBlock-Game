@@ -62,13 +62,13 @@ export interface ModeConfig {
   countdownTicks: number;
   /** Duración del asalto, en pasos. */
   roundTicks: number;
-  /** Arcade: la orilla se cae por capas desde `shrinkStartTicks`. Pro: no; si se acaba el tiempo, se repite. */
+  /** Arcade: la orilla se cae por capas desde `shrinkStartTicks`. Clásico: no; si se acaba el tiempo, se repite. */
   shrink: boolean;
   shrinkStartTicks: number;
   shrinkEveryTicks: number;
   /** Cuánto parpadea la orilla antes de caerse. */
   shrinkWarnTicks: number;
-  /** Arcade: el ambiente trae su peligro (tallos, lava...). Pro: solo cambia el paisaje. */
+  /** Arcade: el ambiente trae su peligro (tallos, lava...). Clásico: solo cambia el paisaje. */
   hazards: boolean;
 }
 

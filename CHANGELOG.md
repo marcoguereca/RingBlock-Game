@@ -8,16 +8,17 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Taller-isla** (etapa 8): el menú de inicio ahora es una islita de bloques con tu robot y 5
   estaciones (Torneo, 1 jugador, 2 jugadores, Garaje y Configuración). Se llega con las flechas o
-  con un clic o toque, y el interruptor Arcade/Pro está arriba.
+  con un clic o toque, y el interruptor Arcade/Clásico está arriba.
 - **Torneo en islitas** (etapa 8): una islita por rival; las vencidas con banderín, la que sigue
   brilla y las bloqueadas en la niebla.
+- **El modo Pro ahora se llama Clásico.** Las reglas son las mismas.
 - **Rivales con nombres japoneses:** Koi, Tanuki, Kitsune, Saru y Ryu (antes Rivet, Gasket, Skid,
   Jolt y Boulder). Pelean igual; tu avance se conserva.
 - **Mapa de Japón en el torneo:** cada rival está en su lugar del mapa, con una miniatura del
   paisaje donde pelea (torii, bambú, torre roja, monte nevado y volcán), visible desde antes de entrar.
 - **Lugares con peligros** (etapa 9): Tanuki pelea en un **bosque de bambú** donde caen tallos
   (te dejan aturdido) y Ryu dentro de un **volcán** donde unas casillas se vuelven lava. Los
-  peligros siempre avisan y solo existen en Arcade; en Pro solo cambia el paisaje.
+  peligros siempre avisan y solo existen en Arcade; en Clásico solo cambia el paisaje.
 - Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
 
 ## [1.0.0] — 2026-12-23

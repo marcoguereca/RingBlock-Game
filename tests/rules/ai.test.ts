@@ -47,7 +47,7 @@ describe('computadora', () => {
     expect(a.bout.wins).toEqual(b.bout.wins);
   });
 
-  it('contra sí misma, todas las partidas terminan (Arcade y Pro, todos los robots)', () => {
+  it('contra sí misma, todas las partidas terminan (Arcade y Clásico, todos los robots)', () => {
     let n = 0;
     for (const mode of ['arcade', 'pro'] as const) {
       for (const a of ROBOT_ORDER) {
@@ -80,7 +80,7 @@ describe('computadora', () => {
     expect(easyRounds).toBeGreaterThan(0);
   });
 
-  it('Difícil casi nunca se cae solo en Pro (donde no hay tambaleo)', () => {
+  it('Difícil casi nunca se cae solo en Clásico (donde no hay tambaleo)', () => {
     let falls = 0;
     for (let s = 0; s < 10; s++) falls += play(['dificil', 'dificil'], ['speedy', 'brick'], 'pro', 900 + s).selfFalls.reduce((a, b) => a + b, 0);
     expect(falls).toBeLessThanOrEqual(2);

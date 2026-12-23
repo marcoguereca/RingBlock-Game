@@ -153,7 +153,7 @@ describe('tambaleo (Arcade)', () => {
   });
 });
 
-describe('modo Pro', () => {
+describe('modo Clásico', () => {
   it('moverse hacia afuera te tira directo', () => {
     const m = match('pro');
     place(m, 0, 0, 4, 'left');
@@ -166,7 +166,7 @@ describe('modo Pro', () => {
     const m = match('pro');
     place(m, 0, 1, 4, 'right');
     place(m, 1, 4, 2, 'left');
-    chargeAndRelease(m, 0, stats.chargeMinTicks); // suficiente en Arcade, no en Pro
+    chargeAndRelease(m, 0, stats.chargeMinTicks); // suficiente en Arcade, no en Clásico
     expect(m.robots[0].mode).toBe('idle');
   });
 });

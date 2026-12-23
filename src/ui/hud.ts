@@ -80,7 +80,7 @@ export class Hud {
     this.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     this.clock.classList.toggle('low', bout.phase === 'fighting' && secs <= 10);
     this.roundLabel.textContent = `Asalto ${bout.round}${bout.repeats ? ' · repetición' : ''}`;
-    this.modeLabel.textContent = mode.id === 'pro' ? 'Pro' : 'Arcade';
+    this.modeLabel.textContent = mode.id === 'pro' ? 'Clásico' : 'Arcade';
     bout.wins.forEach((w, i) => this.pips[i]?.forEach((p, k) => p.classList.toggle('on', k < w)));
 
     this.alert.hidden = !alert;

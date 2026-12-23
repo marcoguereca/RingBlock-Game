@@ -400,7 +400,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 }
 
 /* Taller-isla y torneo en islitas (versión 1.1, etapa 8): la escena 3D es el menú; encima solo
-   van el título, el interruptor Arcade/Pro y una tarjeta abajo. Lo demás deja pasar los clics. */
+   van el título, el interruptor Arcade/Clásico y una tarjeta abajo. Lo demás deja pasar los clics. */
 #island-ui, #tournament { position: absolute; inset: 0; pointer-events: none; }
 #island-ui[hidden], #tournament[hidden] { display: none; }
 #island-ui > *, #tournament > * { pointer-events: auto; }

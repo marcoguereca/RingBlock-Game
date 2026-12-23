@@ -44,8 +44,8 @@ function farFrom(b: BoutState, cells: Cell[]): Cell {
   throw new Error('sin casilla libre');
 }
 
-describe('peligros: en Pro solo cambia el paisaje', () => {
-  it('Pro no usa el peligro del ambiente', () => {
+describe('peligros: en Clásico solo cambia el paisaje', () => {
+  it('Clásico no usa el peligro del ambiente', () => {
     for (const env of ['bambu', 'volcan'] as const) {
       const b = bout(env, 'pro');
       expect(b.hazard.def).toBeNull();

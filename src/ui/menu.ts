@@ -54,7 +54,7 @@ export class Menu {
   show(mode: ModeId): void {
     this.mode = mode;
     this.menu.hidden = false;
-    this.root.getElementById('menu-level-title')!.textContent = `1 jugador · ${mode === 'pro' ? 'Pro' : 'Arcade'}`;
+    this.root.getElementById('menu-level-title')!.textContent = `1 jugador · ${mode === 'pro' ? 'Clásico' : 'Arcade'}`;
     const focus = this.menu.querySelector<HTMLButtonElement>(`[data-level="${this.lastLevel}"]`);
     this.menu.querySelectorAll('.choice.last').forEach((el) => el.classList.remove('last'));
     focus?.classList.add('last');

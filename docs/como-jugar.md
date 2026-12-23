@@ -35,7 +35,7 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 - **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
   el robot va solo y entra al llegar.
 - **Entrar:** `Enter`, `Espacio` o el botón **Entrar**.
-- **Reglas:** el interruptor **Arcade / Pro** de arriba (o la tecla `M`) decide las reglas de la
+- **Reglas:** el interruptor **Arcade / Clásico** de arriba (o la tecla `M`) decide las reglas de la
   siguiente pelea (ver [reglas](reglas.md)).
 
 Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al taller.
@@ -55,7 +55,7 @@ por ahora, en el mar con torii). En **Arcade** esos lugares tienen peligros que 
   quítate: el que se quede debajo queda aturdido un segundo.
 - **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
 
-En **Pro** no hay peligros: solo cambia el paisaje.
+En **Clásico** no hay peligros: solo cambia el paisaje.
 
 ## Panel de admin (para probar)
 

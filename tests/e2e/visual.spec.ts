@@ -48,7 +48,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
       const hooks = window.__THREE_GAME_TEST_HOOKS__!;
       hooks.setPausedForScreenshot(true);
       hooks.setState('fixed-start-pro');
-      hooks.advanceFrames(5 * 60 + 5); // cuenta regresiva de Pro
+      hooks.advanceFrames(5 * 60 + 5); // cuenta regresiva de Clásico
     });
     const start = (await diag(page)).robots[0];
     // Dedo en la flecha de arriba de la cruceta: el robot sube una casilla.
@@ -212,13 +212,13 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   await page.locator('#island-ui [data-rules="pro"]').click();
   await expect(page.locator('#station-desc')).toContainText('Kitsune');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#tour-title')).toHaveText('Torneo · Pro');
+  await expect(page.locator('#tour-title')).toHaveText('Torneo · Clásico');
   await expect(page.locator('#tour-progress')).toHaveText('2 de 5 vencidos');
   await expect(page.locator('#tour-name')).toHaveText('Kitsune');
   expect(errors).toEqual([]);
 });
 
-test('ambientes: Tanuki pelea en el bambú con tallos y en Pro el volcán no tiene lava', async ({ page }) => {
+test('ambientes: Tanuki pelea en el bambú con tallos y en Clásico el volcán no tiene lava', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
@@ -245,7 +245,7 @@ test('ambientes: Tanuki pelea en el bambú con tallos y en Pro el volcán no tie
   expect(warned).toBe(true);
   expect(await canvasIsDrawn(page)).toBe(true);
 
-  // Pro contra Ryu: paisaje de volcán, sin casillas de lava.
+  // Clásico contra Ryu: paisaje de volcán, sin casillas de lava.
   await page.evaluate(() => {
     const h = window.__THREE_GAME_TEST_HOOKS__!;
     h.setState('tournament-pro');

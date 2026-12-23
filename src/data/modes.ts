@@ -31,7 +31,7 @@ export const MODES: Record<ModeConfig['id'], ModeConfig> = {
     shrinkStartTicks: 0,
     shrinkEveryTicks: 0,
     shrinkWarnTicks: 0,
-    hazards: false, // en Pro solo cambia el paisaje
+    hazards: false, // en Clásico solo cambia el paisaje
   },
 };
 

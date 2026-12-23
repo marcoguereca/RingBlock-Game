@@ -476,7 +476,7 @@ export class Game {
     }
   };
 
-  /** Lista de rivales del torneo, en el modo elegido (Arcade o Pro). */
+  /** Lista de rivales del torneo, en el modo elegido (Arcade o Clásico). */
   private showTournament(mode: ModeId): void {
     const focus = this.tourIndex ?? this.progress.beaten;
     this.pendingMode = mode;
@@ -490,7 +490,7 @@ export class Game {
     this.sea.setPalette({ ...WATER.mar, pale: WATER.mar.light, foam: WATER.mar.pale, waves: 0.35 });
     document.getElementById('match-over')!.hidden = true;
     this.tourView.build(this.progress);
-    this.tournament.show(this.progress, mode === 'pro' ? 'Pro' : 'Arcade', focus);
+    this.tournament.show(this.progress, mode === 'pro' ? 'Clásico' : 'Arcade', focus);
     this.input.clear();
   }
 
@@ -622,7 +622,7 @@ export class Game {
       this.accumulator -= TICK;
       for (const e of stepBout(this.bout, this.sampleIntents())) this.onEvent(e);
     }
-    // Cuenta regresiva de Pro: un pitido por segundo.
+    // Cuenta regresiva de Clásico: un pitido por segundo.
     const count = this.bout.phase === 'countdown' ? Math.ceil(this.bout.phaseTicks / TICK_RATE) : -1;
     if (count !== this.lastCount && count > 0) this.sfx.countdown();
     this.lastCount = count;

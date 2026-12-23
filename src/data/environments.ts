@@ -1,6 +1,6 @@
 // Ambientes (versión 1.1, ARQUITECTURA.md §9 "Ambientes por país"). Cada ambiente es un paisaje
 // más, opcionalmente, un peligro. Los peligros solo cuentan en Arcade (ver `hazards` en la tabla de
-// modos); en Pro solo cambia el paisaje. Todos los tiempos en pasos (30 = 1 s). Provisionales.
+// modos); en Clásico solo cambia el paisaje. Todos los tiempos en pasos (30 = 1 s). Provisionales.
 
 /** Peligro "cosas que caen": un tallo (o caja) cae sobre una fila de casillas y aturde. */
 export interface FallingHazard {

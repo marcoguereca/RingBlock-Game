@@ -18,7 +18,7 @@ juego avanza a **30 pasos por segundo**: las reglas siempre dan el mismo resulta
 - Mejor de 3 asaltos de **45 segundos**.
 - Cada robot sale al azar en su mitad del ring, lejos de la orilla, y los dos se miran.
 
-| | Arcade | Pro |
+| | Arcade | Clásico |
 |---|---|---|
 | Salir rodando por la orilla | Te tambaleas 0.5 s: regresa o caes | Caes directo |
 | Inicio | Inmediato | Cuenta de 5 s |
@@ -30,7 +30,7 @@ juego avanza a **30 pasos por segundo**: las reglas siempre dan el mismo resulta
 ## Lugares y peligros (desde la versión 1.1)
 
 Cada rival del torneo pelea en su lugar. En **Arcade** el lugar trae su peligro, que **siempre
-avisa antes de pegar**; en **Pro** solo cambia el paisaje. Números en `src/data/environments.ts`.
+avisa antes de pegar**; en **Clásico** solo cambia el paisaje. Números en `src/data/environments.ts`.
 
 | Lugar | Peligro (Arcade) | Cómo funciona |
 |---|---|---|
