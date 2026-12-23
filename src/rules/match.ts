@@ -36,6 +36,7 @@ export function createMatch(arena: Arena, mode: ModeConfig, robots: RobotStats[]
     arena: cloneArena(arena), // cada asalto tiene su propia copia: la orilla se puede caer
     mode,
     danger: [],
+    ice: [],
     robots: robots.map((stats, id) => {
       const s = starts[id];
       return {
@@ -193,6 +194,17 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
       continue;
     }
 
+    if (r.mode === 'idle' && slidingOn(state, r)) {
+      // En el hielo no se frena: sigue de largo hacia donde venía, sin tambaleo en la orilla.
+      const dir = r.motion.dir;
+      r.facing = dir;
+      const { x, y } = ahead(r.x, r.y, dir);
+      events.push({ type: 'slide', robot: r.id });
+      if (isTile(state.arena, x, y)) moves.push({ robot: r, x, y, fromTeeter: false });
+      else fall(r, x, y, events);
+      continue;
+    }
+
     if (r.mode === 'idle') {
       if (intent.charge) {
         r.mode = 'charging';
@@ -223,6 +235,43 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
     }
   }
   return moves;
+}
+
+/** ¿Acaba de llegar (rodando o empujado) a una casilla con hielo? Entonces se resbala. */
+function slidingOn(state: MatchState, r: RobotState): boolean {
+  if (!state.ice.length) return false;
+  const m = r.motion;
+  if ((m.kind !== 'roll' && m.kind !== 'push') || m.toX !== r.x || m.toY !== r.y) return false;
+  if (m.fromX === r.x && m.fromY === r.y) return false;
+  return state.ice.some((c) => c.x === r.x && c.y === r.y);
+}
+
+/**
+ * Ráfaga de viento: cada robot en pie se mueve `cells` casillas hacia `dir` (si sale del ring, se
+ * cae). El que está embistiendo no se mueve. Al que se tambalea solo lo tira si el viento sopla
+ * hacia donde se asoma.
+ */
+export function blowRobots(state: MatchState, dir: Dir, cells: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.phase === 'over') return events;
+  const v = DIR_VECTORS[dir];
+  // Primero el que va más adelante en el viento, para que no se estorben.
+  const order = state.robots.slice().sort((a, b) => b.x * v.dx + b.y * v.dy - (a.x * v.dx + a.y * v.dy));
+  for (const r of order) {
+    if (r.mode === 'falling' || r.mode === 'out' || r.mode === 'dashing') continue;
+    if (r.mode === 'teetering') {
+      if (r.teeterDir === dir) {
+        const out = ahead(r.x, r.y, dir);
+        fall(r, out.x, out.y, events);
+      }
+      continue;
+    }
+    const tmp: GameEvent[] = [];
+    push(state, r, dir, cells, -1, tmp);
+    events.push(...tmp.filter((e) => e.type !== 'push')); // no es un golpe del rival
+  }
+  checkRoundOver(state, events);
+  return events;
 }
 
 function startDash(r: RobotState, minTicks: number, maxTicks: number, mode: ModeConfig, events: GameEvent[]): void {

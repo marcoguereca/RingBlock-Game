@@ -44,6 +44,10 @@ export interface TileHazards {
   hot: readonly { x: number; y: number }[];
   /** Casillas que ahora son lava (van a volver). */
   gone: readonly { x: number; y: number }[];
+  /** Escarcha: van a congelarse (aviso del hielo). */
+  frost?: readonly { x: number; y: number }[];
+  /** Hielo: quien llega aquí se resbala. */
+  ice?: readonly { x: number; y: number }[];
 }
 
 const NO_HAZARDS: TileHazards = { hot: [], gone: [] };
@@ -63,6 +67,10 @@ export class ArenaView {
   private readonly hotMat = new THREE.MeshStandardMaterial({ color: 0x8a2410, emissive: 0xc8300c, emissiveIntensity: 0.8, roughness: 0.6 });
   /** Lava: amarillo-naranja brillante, hundida. */
   private readonly lavaMat = new THREE.MeshStandardMaterial({ color: 0xffb02e, emissive: 0xff7a12, emissiveIntensity: 1.2, roughness: 0.4 });
+  /** Escarcha (aviso): azul pálido que late. */
+  private readonly frostMat = new THREE.MeshStandardMaterial({ color: 0x6f9cb8, emissive: 0x3f86b8, emissiveIntensity: 0.4, roughness: 0.5 });
+  /** Hielo: casi blanco, liso y brillante. */
+  private readonly iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcf5, emissive: 0x5fc0ee, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.15 });
   private readonly warnMat = new THREE.MeshStandardMaterial({
     color: COLORS.warn,
     emissive: COLORS.warn,
@@ -131,6 +139,9 @@ export class ArenaView {
     const warned = new Set(warning.map(key));
     const hot = new Set(hazards.hot.map(key));
     const gone = new Set(hazards.gone.map(key));
+    const frost = new Set((hazards.frost ?? []).map(key));
+    const ice = new Set((hazards.ice ?? []).map(key));
+    const frostOn = Math.sin(time * this.blinkSpeed * 0.5) > -0.5;
     const blinkOn = Math.sin(time * this.blinkSpeed) > 0;
     const hotOn = Math.sin(time * this.blinkSpeed * 0.7) > -0.3;
     this.lavaMat.emissiveIntensity = 1 + Math.sin(time * 3) * 0.25;
@@ -139,7 +150,16 @@ export class ArenaView {
       const standing = isTile(current, t.x, t.y);
       if (standing) {
         if (t.falling || t.lava) this.placeTile(t); // nuevo asalto o la lava se enfrió: la casilla vuelve
-        t.mesh.material = warned.has(k) && blinkOn ? this.warnMat : hot.has(k) && hotOn ? this.hotMat : t.baseMat;
+        t.mesh.material =
+          warned.has(k) && blinkOn
+            ? this.warnMat
+            : hot.has(k) && hotOn
+              ? this.hotMat
+              : ice.has(k)
+                ? this.iceMat
+                : frost.has(k) && frostOn
+                  ? this.frostMat
+                  : t.baseMat;
         continue;
       }
       if (gone.has(k)) {

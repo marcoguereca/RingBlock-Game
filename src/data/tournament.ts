@@ -17,8 +17,6 @@ export interface Rival {
   knobs: AiKnobs;
   /** Dónde se pelea contra este rival (y qué ambiente desbloquea para 1 y 2 jugadores). */
   environment: EnvironmentId;
-  /** Lugar que ya se ve en el mapa pero todavía no se construye (hasta la etapa 10 pelean en el mar). */
-  comingSoon?: string;
 }
 
 export const RIVALS: readonly Rival[] = [
@@ -47,8 +45,7 @@ export const RIVALS: readonly Rival[] = [
     paint: 'ceniza',
     blurb: 'Kamikaze: embiste todo el tiempo, aunque arriesgue.',
     knobs: { reactionTicks: 8, aggression: 0.9, mistakeRate: 0.05, edgeCaution: 0.6, dodge: 0.3, chargeFill: 0.3 },
-    environment: 'mar', // etapa 10: azotea de la torre roja
-    comingSoon: 'Azotea de la torre roja',
+    environment: 'azotea',
   },
   {
     id: 'saru',
@@ -57,8 +54,7 @@ export const RIVALS: readonly Rival[] = [
     paint: 'grana',
     blurb: 'Paciente: carga embestidas largas que te mandan lejos.',
     knobs: { reactionTicks: 6, aggression: 0.6, mistakeRate: 0.03, edgeCaution: 0.9, dodge: 0.6, chargeFill: 0.85 },
-    environment: 'mar', // etapa 10: monte nevado
-    comingSoon: 'Monte nevado',
+    environment: 'nevado',
   },
   {
     id: 'ryu',

@@ -10,6 +10,7 @@ import {
   saveProgress,
   sanitizeProgress,
   setPaint,
+  unlockedEnvironments,
   unlockedPaints,
 } from '../../src/save/progress';
 
@@ -108,5 +109,13 @@ describe('guardado del progreso', () => {
     };
     expect(() => saveProgress(broken, newProgress())).not.toThrow();
     expect(loadProgress(broken)).toEqual(newProgress());
+  });
+});
+
+describe('lugares para 1 y 2 jugadores', () => {
+  it('el mar siempre; los demás se abren al vencer a su rival', () => {
+    expect(unlockedEnvironments(newProgress())).toEqual(['mar']);
+    expect(unlockedEnvironments({ ...newProgress(), beaten: 2 })).toEqual(['mar', 'bambu']);
+    expect(unlockedEnvironments({ ...newProgress(), beaten: RIVALS.length }).sort()).toEqual(['azotea', 'bambu', 'mar', 'nevado', 'volcan']);
   });
 });

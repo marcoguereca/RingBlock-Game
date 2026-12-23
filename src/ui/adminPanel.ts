@@ -9,7 +9,7 @@ export interface AdminActions {
   /** Cuántos rivales van vencidos (0 a 5). */
   beaten(): number;
   setBeaten(n: number): void;
-  /** Lugar obligado en 1 y 2 jugadores; null = el normal. */
+  /** Lugar obligado en 1 y 2 jugadores; null = al azar entre los desbloqueados. */
   environment(): EnvironmentId | null;
   setEnvironment(id: EnvironmentId | null): void;
   /** Abre la pantalla de elegir robot contra ese rival del torneo. */
@@ -60,11 +60,11 @@ export class AdminPanel {
       this.refresh();
     });
 
-    const envs: (EnvironmentId | null)[] = [null, ...(Object.keys(ENVIRONMENTS) as EnvironmentId[]).filter((id) => id !== 'mar')];
+    const envs: (EnvironmentId | null)[] = [null, ...(Object.keys(ENVIRONMENTS) as EnvironmentId[])];
     for (const id of envs) {
       const b = root.createElement('button');
       b.type = 'button';
-      b.textContent = id ? ENVIRONMENTS[id].name : 'Normal (mar)';
+      b.textContent = id ? ENVIRONMENTS[id].name : 'Al azar (desbloqueados)';
       b.dataset.env = id ?? '';
       b.addEventListener('click', () => {
         actions.setEnvironment(id);

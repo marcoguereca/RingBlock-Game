@@ -19,6 +19,10 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **Lugares con peligros** (etapa 9): Tanuki pelea en un **bosque de bambú** donde caen tallos
   (te dejan aturdido) y Ryu dentro de un **volcán** donde unas casillas se vuelven lava. Los
   peligros siempre avisan y solo existen en Arcade; en Clásico solo cambia el paisaje.
+- **Azotea y monte nevado** (etapa 10): Kitsune pelea en la **azotea de la torre roja**, donde una
+  ráfaga de viento mueve a todos una casilla (las flechas avisan hacia dónde), y Saru en el **monte
+  nevado**, donde aparecen manchas de hielo en las que te resbalas de largo.
+- **1 y 2 jugadores en lugares al azar**, entre los que ya abriste en el torneo.
 - Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
 
 ## [1.0.0] — 2026-12-23

@@ -21,7 +21,7 @@ import { RobotView } from '../render/robotView';
 import { parseArena } from '../rules/arena';
 import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
 import { deriveStats } from '../rules/stats';
-import type { Intent, MatchState, ModeConfig } from '../rules/types';
+import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
 import { Hud } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
@@ -29,7 +29,7 @@ import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
 import { RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, unlockedPaints, type Progress } from '../save/progress';
+import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, unlockedEnvironments, unlockedPaints, type Progress } from '../save/progress';
 import { TournamentScreen } from '../ui/tournamentScreen';
 import { IslandScreen } from '../ui/islandScreen';
 import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
@@ -347,8 +347,10 @@ export class Game {
     this.islandUi.hide();
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) this.picks[1] = rival.robot;
-    // En el torneo se pelea en el lugar del rival. En 1 y 2 jugadores, por ahora, en el mar (etapa 10: al azar).
-    this.setEnvironment(rival ? rival.environment : (this.forcedEnv ?? 'mar'));
+    // En el torneo se pelea en el lugar del rival. En 1 y 2 jugadores, al azar entre los lugares
+    // desbloqueados (el mar y los de los rivales ya vencidos), salvo que el panel de admin fije uno.
+    const places = unlockedEnvironments(this.progress);
+    this.setEnvironment(rival ? rival.environment : (this.forcedEnv ?? places[Math.floor(Math.random() * places.length)]));
     const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
     const p2 = rival ? all(rival.paint) : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
     this.setPicks(this.picks, [this.progress.paints[this.picks[0]], p2[this.picks[1]]]);
@@ -680,11 +682,31 @@ export class Game {
         this.sfx.collapse();
         break;
       case 'hazardWarn':
-        this.sfx.creak();
+        if (e.kind === 'wind') this.sfx.windWarn();
+        else if (e.kind === 'ice') this.sfx.frost();
+        else this.sfx.creak();
+        break;
+      case 'slide':
+        this.sfx.slide();
         break;
       case 'hazardStrike': {
         const arena = this.bout.match.arena;
-        if (e.kind === 'falling') {
+        if (e.kind === 'wind') {
+          // Ráfaga: pétalos que salen volando y polvo junto a cada robot.
+          const v = e.dir ? DIR_VECTORS[e.dir] : { dx: 1, dy: 0 };
+          this.scenery.rooftop.blow(v.dx, v.dy);
+          for (const r of this.bout.match.robots) {
+            const w = toWorld(arena, r.x, r.y);
+            this.effects.burst(w.x, 0.3, w.z, [0xf8bfd0, 0xffffff], 8, 2);
+          }
+          this.sfx.gust();
+        } else if (e.kind === 'ice') {
+          for (const c of e.cells) {
+            const w = toWorld(arena, c.x, c.y);
+            this.effects.burst(w.x, 0.1, w.z, [0xffffff, 0xbfe6ff], 4, 2);
+          }
+          this.sfx.freeze();
+        } else if (e.kind === 'falling') {
           // El tallo pega: hojas y astillas a lo largo de la fila.
           for (const c of e.cells) {
             const w = toWorld(arena, c.x, c.y);
@@ -747,8 +769,13 @@ export class Game {
     const match = this.bout.match;
     const alpha = this.paused ? 0 : this.accumulator / TICK;
     const hz = this.bout.hazard;
-    const vanishing = hz.def?.kind === 'vanishing';
-    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt, { hot: vanishing ? hz.warning : [], gone: hz.gone });
+    const kind = hz.def?.kind;
+    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt, {
+      hot: kind === 'vanishing' ? hz.warning : [],
+      gone: hz.gone,
+      frost: kind === 'ice' ? hz.warning : [],
+      ice: match.ice,
+    });
     this.hazardView.update(hz, match.arena, this.bout.clock, this.bout.phase === 'fighting' ? alpha : 0);
     this.sea.update(animDt);
     this.scenery.update(animDt, this.elapsed);

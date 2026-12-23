@@ -133,6 +133,8 @@ export interface MatchState {
   robots: RobotState[];
   /** Casillas avisadas por el peligro del ambiente (la computadora las evita). Vacío sin peligro. */
   danger: Cell[];
+  /** Casillas con hielo (peligro "resbalar"): quien llega rodando o empujado se sigue de largo. */
+  ice: Cell[];
 }
 
 export interface Cell {
@@ -154,6 +156,11 @@ export type GameEvent =
   | { type: 'collapse'; cells: { x: number; y: number }[] }
   | { type: 'stunned'; robot: number }
   /** Peligro del ambiente: aviso (sombra o brillo), golpe y casillas que vuelven. */
-  | { type: 'hazardWarn'; kind: 'falling' | 'vanishing'; cells: Cell[] }
-  | { type: 'hazardStrike'; kind: 'falling' | 'vanishing'; cells: Cell[] }
-  | { type: 'hazardRestore'; cells: Cell[] };
+  | { type: 'hazardWarn'; kind: HazardKind; cells: Cell[]; dir?: Dir }
+  | { type: 'hazardStrike'; kind: HazardKind; cells: Cell[]; dir?: Dir }
+  | { type: 'hazardRestore'; cells: Cell[] }
+  /** Resbaló en el hielo: siguió una casilla más sin querer. */
+  | { type: 'slide'; robot: number };
+
+/** Tipos de peligro (se repite aquí para que rules/ no dependa de data/). */
+export type HazardKind = 'falling' | 'vanishing' | 'wind' | 'ice';

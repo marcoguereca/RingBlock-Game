@@ -67,7 +67,7 @@ export class TournamentScreen {
     const r = RIVALS[i];
     const state = i < p.beaten ? 'beaten' : i === p.beaten ? 'current' : 'locked';
     const known = state !== 'locked';
-    const place = r.comingSoon ? `${r.comingSoon} (pronto; hoy en el mar)` : ENVIRONMENTS[r.environment].name;
+    const place = ENVIRONMENTS[r.environment].name;
     const $ = (id: string) => this.root.getElementById(id)!;
     $('tour-num').textContent = `Rival ${i + 1} de ${RIVALS.length}${state === 'beaten' ? ' · ✓ Vencido' : state === 'current' ? ' · Te toca' : ''}`;
     $('tour-name').textContent = known ? r.name : '???';

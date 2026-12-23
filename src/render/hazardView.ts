@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 import type { HazardState } from '../rules/hazards';
-import type { Arena, Cell } from '../rules/types';
+import { DIR_VECTORS, type Arena, type Cell } from '../rules/types';
 import { toWorld } from './arenaView';
 
-// Dibujo del peligro "cosas que caen": sombra con borde amarillo en las casillas avisadas y un tallo
-// de bambú parado en la punta de la fila que se tambalea, se vence como árbol cortado sobre ellas y
-// queda tirado un momento. Las casillas de lava las dibuja ArenaView.
+// Dibujo de los peligros que no son casillas:
+// - "Cosas que caen": sombra con borde amarillo en las casillas avisadas y un tallo de bambú parado en
+//   la punta de la fila que se tambalea, se vence como árbol cortado sobre ellas y queda tirado un momento.
+// - "Empujón" (viento): flechas blancas que corren por el ring hacia donde va a soplar y la orilla de ese
+//   lado marcada con el borde amarillo (de ahí te saca la ráfaga).
+// La lava y el hielo los dibuja ArenaView (son casillas).
 // Solo lee el estado de las reglas.
 
-const MAX_CELLS = 4;
+const MAX_CELLS = 16;
+const MAX_ARROWS = 100;
 /** Pasos que el tallo se queda tirado después del golpe antes de hundirse. */
 const LIE_TICKS = 36;
 const SINK_TICKS = 24;
@@ -21,6 +25,9 @@ export class HazardView {
   /** Bisagra en la base: de parado (90°) a acostado (0°). */
   private readonly hinge = new THREE.Group();
   private readonly stalk = new THREE.Group();
+  /** Flechas del viento, una por casilla (un solo dibujo). */
+  private readonly arrows: THREE.InstancedMesh;
+  private readonly dummy = new THREE.Object3D();
 
   constructor() {
     this.group.name = 'peligro';
@@ -40,6 +47,18 @@ export class HazardView {
     this.pivot.add(this.hinge);
     this.group.add(this.pivot);
     this.pivot.visible = false;
+
+    const arrowGeo = new THREE.PlaneGeometry(0.8, 0.8);
+    arrowGeo.rotateX(-Math.PI / 2);
+    this.arrows = new THREE.InstancedMesh(
+      arrowGeo,
+      new THREE.MeshBasicMaterial({ map: arrowTexture(), transparent: true, opacity: 0.9, depthWrite: false }),
+      MAX_ARROWS,
+    );
+    this.arrows.renderOrder = 3;
+    this.arrows.frustumCulled = false;
+    this.arrows.count = 0;
+    this.group.add(this.arrows);
   }
 
   /** Tallo acostado a lo largo del eje x, centrado. */
@@ -78,12 +97,18 @@ export class HazardView {
    */
   update(h: HazardState, arena: Arena, clock: number, alpha: number): void {
     const def = h.def;
-    if (!def || def.kind !== 'falling') {
+    if (!def || (def.kind !== 'falling' && def.kind !== 'wind')) {
       this.group.visible = false;
       return;
     }
     this.group.visible = true;
     const now = clock + alpha;
+    if (def.kind === 'wind') {
+      this.pivot.visible = false;
+      this.updateWind(h, arena, now, def.warnTicks);
+      return;
+    }
+    this.arrows.count = 0;
 
     // Sombra: se oscurece y se agranda mientras el tallo baja.
     const warn = h.warning;
@@ -116,6 +141,44 @@ export class HazardView {
     this.pivot.visible = false;
   }
 
+  /** Viento: flechas que corren hacia donde va a soplar y la orilla de ese lado marcada. */
+  private updateWind(h: HazardState, arena: Arena, now: number, warnTicks: number): void {
+    const warn = h.warning;
+    const dir = h.windDir;
+    const p = warn.length ? THREE.MathUtils.clamp(1 - (h.strikeAt - now) / warnTicks, 0, 1) : 0;
+    this.shadows.forEach((m, i) => {
+      const c = warn[i];
+      m.visible = !!c;
+      if (!c) return;
+      const w = toWorld(arena, c.x, c.y);
+      m.position.set(w.x, 0.012, w.z);
+      m.material.opacity = 0.35 + 0.45 * p;
+      m.scale.setScalar(0.9);
+    });
+    if (!warn.length || !dir) {
+      this.arrows.count = 0;
+      return;
+    }
+    const v = DIR_VECTORS[dir];
+    const angle = Math.atan2(-v.dy, v.dx); // la flecha de la textura apunta a +x
+    // Cada flecha avanza un poco dentro de su casilla, en ola, cada vez más rápido.
+    let n = 0;
+    for (let y = 0; y < arena.height && n < MAX_ARROWS; y++)
+      for (let x = 0; x < arena.width && n < MAX_ARROWS; x++) {
+        if (!arena.tiles[y][x] || warn.some((c) => c.x === x && c.y === y)) continue;
+        const w = toWorld(arena, x, y);
+        const phase = ((now * (0.06 + p * 0.08) - (x * v.dx + y * v.dy) * 0.25) % 1 + 1) % 1;
+        const shift = (phase - 0.5) * 0.5;
+        this.dummy.position.set(w.x + v.dx * shift, 0.02, w.z + v.dy * shift);
+        this.dummy.rotation.set(0, angle, 0);
+        this.dummy.scale.setScalar(0.5 + 0.3 * Math.sin(phase * Math.PI));
+        this.dummy.updateMatrix();
+        this.arrows.setMatrixAt(n++, this.dummy.matrix);
+      }
+    this.arrows.count = n;
+    this.arrows.instanceMatrix.needsUpdate = true;
+  }
+
   /** Pone el tallo con la base en la punta de la fila más cercana a la orilla, mirando hacia la otra punta. */
   private place(cells: readonly Cell[], arena: Arena, y: number, angle: number): void {
     const a = toWorld(arena, cells[0].x, cells[0].y);
@@ -141,6 +204,30 @@ function shadowTexture(): THREE.CanvasTexture {
   ctx.strokeStyle = '#ffd23f';
   ctx.lineWidth = 7;
   ctx.strokeRect(4, 4, 56, 56);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Flecha blanca con borde oscuro, apuntando a +x. */
+function arrowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  ctx.beginPath();
+  ctx.moveTo(8, 24);
+  ctx.lineTo(34, 24);
+  ctx.lineTo(34, 10);
+  ctx.lineTo(58, 32);
+  ctx.lineTo(34, 54);
+  ctx.lineTo(34, 40);
+  ctx.lineTo(8, 40);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.strokeStyle = 'rgba(20, 24, 40, 0.8)';
+  ctx.lineWidth = 4;
+  ctx.fill();
+  ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

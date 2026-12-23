@@ -1,8 +1,8 @@
-import type { FallingHazard, Hazard, VanishingHazard } from '../data/environments';
+import type { FallingHazard, Hazard, IceHazard, VanishingHazard } from '../data/environments';
 import { isTile } from './arena';
-import { removeTiles, stunRobotsAt } from './match';
+import { blowRobots, removeTiles, stunRobotsAt } from './match';
 import { createSeededRandom } from './random';
-import type { Cell, GameEvent, MatchState } from './types';
+import { DIR_VECTORS, type Cell, type Dir, type GameEvent, type MatchState } from './types';
 
 // Peligros de los ambientes (versión 1.1). Solo en Arcade. Siempre avisan antes de pegar: sombra
 // (cosas que caen) o brillo (casillas que desaparecen). Igual que el resto de rules/: sin 3D, sin
@@ -21,6 +21,10 @@ export interface HazardState {
   gone: { x: number; y: number; until: number }[];
   /** Último golpe, para el dibujo (por ejemplo, el tallo tirado). */
   lastStrike: { cells: Cell[]; at: number } | null;
+  /** Viento: hacia dónde va a soplar (o sopló la última vez). */
+  windDir: Dir | null;
+  /** Hielo: casillas congeladas y cuándo se derriten. */
+  iced: { x: number; y: number; until: number }[];
 }
 
 export function createHazard(def: Hazard | null, seed: number): HazardState {
@@ -32,6 +36,8 @@ export function createHazard(def: Hazard | null, seed: number): HazardState {
     strikeAt: 0,
     gone: [],
     lastStrike: null,
+    windDir: null,
+    iced: [],
   };
 }
 
@@ -43,6 +49,7 @@ export function isGone(h: HazardState, x: number, y: number): boolean {
 /** La orilla se cayó encima de una casilla de lava: ya no vuelve. */
 export function forgetCells(h: HazardState, cells: readonly Cell[]): void {
   h.gone = h.gone.filter((g) => !cells.some((c) => c.x === g.x && c.y === g.y));
+  h.iced = h.iced.filter((g) => !cells.some((c) => c.x === g.x && c.y === g.y));
   h.warning = h.warning.filter((w) => !cells.some((c) => c.x === w.x && c.y === w.y));
 }
 
@@ -63,13 +70,22 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
     events.push({ type: 'hazardRestore', cells: back.map(({ x, y }) => ({ x, y })) });
   }
 
+  // El hielo se derrite.
+  if (h.iced.length) h.iced = h.iced.filter((g) => clock < g.until);
+
   if (h.warning.length === 0 && clock >= h.nextAt) {
-    const cells = def.kind === 'falling' ? pickLine(h, match, def, avoid) : pickCells(h, match, def, avoid);
+    let cells: Cell[];
+    if (def.kind === 'wind') {
+      h.windDir = (['up', 'down', 'left', 'right'] as const)[Math.floor(h.rng() * 4)];
+      cells = downwindEdge(match, h.windDir, avoid);
+    } else if (def.kind === 'ice') cells = pickPatch(h, match, def, avoid);
+    else if (def.kind === 'falling') cells = pickLine(h, match, def, avoid);
+    else cells = pickCells(h, match, def, avoid);
     h.nextAt = clock + def.everyTicks;
     if (cells.length) {
       h.warning = cells;
       h.strikeAt = clock + def.warnTicks;
-      events.push({ type: 'hazardWarn', kind: def.kind, cells: cells.map((c) => ({ ...c })) });
+      events.push({ type: 'hazardWarn', kind: def.kind, cells: cells.map((c) => ({ ...c })), ...(def.kind === 'wind' && h.windDir ? { dir: h.windDir } : {}) });
     }
   }
 
@@ -77,8 +93,13 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
     const cells = h.warning;
     h.warning = [];
     h.lastStrike = { cells, at: clock };
-    const strike: GameEvent = { type: 'hazardStrike', kind: def.kind, cells: cells.map((c) => ({ ...c })) };
-    if (def.kind === 'falling') {
+    const strike: GameEvent = { type: 'hazardStrike', kind: def.kind, cells: cells.map((c) => ({ ...c })), ...(def.kind === 'wind' && h.windDir ? { dir: h.windDir } : {}) };
+    if (def.kind === 'wind') {
+      events.push(strike, ...blowRobots(match, h.windDir ?? 'right', def.cells));
+    } else if (def.kind === 'ice') {
+      for (const c of cells) if (isTile(match.arena, c.x, c.y)) h.iced.push({ x: c.x, y: c.y, until: clock + def.iceTicks });
+      events.push(strike);
+    } else if (def.kind === 'falling') {
       events.push(strike, ...stunRobotsAt(match, cells, def.stunTicks));
     } else {
       const still = cells.filter((c) => isTile(match.arena, c.x, c.y));
@@ -87,7 +108,8 @@ export function stepHazard(h: HazardState, match: MatchState, clock: number, avo
     }
   }
 
-  match.danger = h.warning.map((c) => ({ ...c }));
+  match.ice = h.iced.map(({ x, y }) => ({ x, y }));
+  match.danger = [...h.warning, ...match.ice].map((c) => ({ x: c.x, y: c.y }));
   return events;
 }
 
@@ -157,4 +179,36 @@ function pickCells(h: HazardState, match: MatchState, def: VanishingHazard, avoi
     out.push(pool[Math.floor(h.rng() * pool.length)]);
   }
   return out;
+}
+
+/** Viento: casillas de la orilla hacia donde va a soplar (de ahí te saca la ráfaga). */
+function downwindEdge(match: MatchState, dir: Dir, avoid: readonly Cell[]): Cell[] {
+  const { arena } = match;
+  const v = DIR_VECTORS[dir];
+  const out: Cell[] = [];
+  for (let y = 0; y < arena.height; y++)
+    for (let x = 0; x < arena.width; x++)
+      if (usable(match, avoid, x, y) && !isTile(arena, x + v.dx, y + v.dy)) out.push({ x, y });
+  return out;
+}
+
+/** Hielo: una mancha rectangular dentro del ring (puede tocar la orilla). */
+function pickPatch(h: HazardState, match: MatchState, def: IceHazard, avoid: readonly Cell[]): Cell[] {
+  const { arena } = match;
+  const flip = h.rng() < 0.5;
+  const w = flip ? def.height : def.width;
+  const ht = flip ? def.width : def.height;
+  const patches: Cell[][] = [];
+  for (let y = 0; y + ht <= arena.height; y++)
+    for (let x = 0; x + w <= arena.width; x++) {
+      const p: Cell[] = [];
+      for (let j = 0; j < ht; j++) for (let i = 0; i < w; i++) p.push({ x: x + i, y: y + j });
+      if (p.every((c) => usable(match, avoid, c.x, c.y))) patches.push(p);
+    }
+  if (!patches.length) return [];
+  const t = target(h, match);
+  // Cerca de alguien, pero no justo debajo: que alcance a ver la escarcha y decidir.
+  const near = t ? patches.filter((p) => p.some((c) => Math.abs(c.x - t.x) + Math.abs(c.y - t.y) === 1) && !p.some((c) => c.x === t.x && c.y === t.y)) : [];
+  const pool = near.length ? near : patches;
+  return pool[Math.floor(h.rng() * pool.length)];
 }

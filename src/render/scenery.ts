@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { SceneryId } from '../data/environments';
+import { RooftopScenery } from './rooftopScenery';
 import { WATER, type SeaView } from './seaView';
+import { SnowScenery } from './snowScenery';
 
 // Paisaje de cada ambiente (versión 1.1): agua, cielo, luces y decoración alrededor del ring.
 // Todo de bloques y hecho con código. Solo decoración: no depende de las reglas.
@@ -22,6 +24,9 @@ const LOOKS: Record<SceneryId, Look> = {
   mar: { sky: 0xefe4cc, hemiSky: 0xfff6e6, hemiGround: 0x2c4670, hemi: 1.35, sun: 0xfff1dc, sunPower: 2.2, splash: [0xeaf1f2, 0x7fa3c4] },
   bambu: { sky: 0xdde6cc, hemiSky: 0xf4f8e4, hemiGround: 0x2a4a30, hemi: 1.3, sun: 0xfff4d8, sunPower: 2.0, splash: [0xd9ead2, 0x5f9a77] },
   volcan: { sky: 0x4b2b26, hemiSky: 0xffd2b0, hemiGround: 0x5a1a0c, hemi: 1.15, sun: 0xffc08a, sunPower: 2.1, splash: [0xffc65a, 0xff5a12] },
+  // Atardecer rosado sobre la ciudad; "caer" es caer al piso de la azotea (polvo gris).
+  azotea: { sky: 0xf0c6b4, hemiSky: 0xffe6da, hemiGround: 0x4a3a52, hemi: 1.3, sun: 0xffd0a8, sunPower: 2.1, splash: [0xd8d4cc, 0x9a968e] },
+  nevado: { sky: 0xdfe8ef, hemiSky: 0xf4f8ff, hemiGround: 0x5a7080, hemi: 1.45, sun: 0xfff6ea, sunPower: 2.0, splash: [0xffffff, 0x8fd6d0] },
 };
 
 /** Azar fijo para que la decoración salga igual cada vez. */
@@ -37,6 +42,8 @@ export class Scenery {
   current: SceneryId = 'mar';
   private readonly bamboo: BambooGrove;
   private readonly volcano: Volcano;
+  readonly rooftop: RooftopScenery;
+  private readonly snow: SnowScenery;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -47,7 +54,9 @@ export class Scenery {
   ) {
     this.bamboo = new BambooGrove(waterY);
     this.volcano = new Volcano(waterY);
-    scene.add(this.bamboo.group, this.volcano.group);
+    this.rooftop = new RooftopScenery(waterY);
+    this.snow = new SnowScenery(waterY);
+    scene.add(this.bamboo.group, this.volcano.group, this.rooftop.group, this.snow.group);
     this.set('mar');
   }
 
@@ -65,15 +74,20 @@ export class Scenery {
     this.hemi.intensity = look.hemi;
     this.sun.color.set(look.sun);
     this.sun.intensity = look.sunPower;
-    this.sea.setPalette(id === 'mar' ? WATER.mar : id === 'bambu' ? WATER.estanque : WATER.lava);
+    this.sea.setPalette(id === 'bambu' ? WATER.estanque : id === 'volcan' ? WATER.lava : id === 'nevado' ? WATER.termal : WATER.mar);
+    this.sea.group.visible = id !== 'azotea'; // en la azotea no hay agua: abajo está el piso
     this.sea.decor.visible = id === 'mar';
     this.bamboo.group.visible = id === 'bambu';
     this.volcano.group.visible = id === 'volcan';
+    this.rooftop.group.visible = id === 'azotea';
+    this.snow.group.visible = id === 'nevado';
   }
 
   update(dt: number, time: number): void {
     if (this.current === 'bambu') this.bamboo.update(time);
     if (this.current === 'volcan') this.volcano.update(dt, time);
+    if (this.current === 'azotea') this.rooftop.update(dt, time);
+    if (this.current === 'nevado') this.snow.update(dt, time);
   }
 }
 

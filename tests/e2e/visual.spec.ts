@@ -259,3 +259,36 @@ test('ambientes: Tanuki pelea en el bambú con tallos y en Clásico el volcán n
   expect((await diag(page)).hazard.gone).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('ambientes: viento en la azotea y hielo en el monte nevado (2 jugadores quietos)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  for (const [env, kind] of [
+    ['azotea', 'wind'],
+    ['nevado', 'ice'],
+  ] as const) {
+    await page.evaluate((e) => {
+      const h = window.__THREE_GAME_TEST_HOOKS__!;
+      h.setPausedForScreenshot(true);
+      h.setOpponent(null);
+      h.setEnvironment(e);
+      h.setState('fight');
+      h.advanceFrames(1);
+    }, env);
+    const d = await diag(page);
+    expect(d.environment).toBe(env);
+    expect(d.hazard.kind).toBe(kind);
+    let warned = false;
+    for (let i = 0; i < 40 && !warned; i++) {
+      await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(30));
+      warned = (await diag(page)).hazard.warning > 0;
+    }
+    expect(warned, env).toBe(true);
+    expect(await canvasIsDrawn(page)).toBe(true);
+  }
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setEnvironment(null));
+  expect(errors).toEqual([]);
+});

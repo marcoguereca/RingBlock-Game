@@ -30,10 +30,36 @@ export interface VanishingHazard {
   goneTicks: number;
 }
 
-export type Hazard = FallingHazard | VanishingHazard;
+/** Peligro "empujón": una ráfaga de viento mueve a todos los robots una casilla hacia un lado. */
+export interface WindHazard {
+  kind: 'wind';
+  startTicks: number;
+  everyTicks: number;
+  /** Cuánto se ven las flechas del viento antes de la ráfaga. */
+  warnTicks: number;
+  /** Casillas que empuja la ráfaga. */
+  cells: number;
+}
+
+/** Peligro "resbalar": aparece una mancha de hielo; quien rueda (o lo empujan) encima se sigue de largo. */
+export interface IceHazard {
+  kind: 'ice';
+  startTicks: number;
+  everyTicks: number;
+  /** Cuánto se ve la escarcha antes de congelarse. */
+  warnTicks: number;
+  /** Tamaño de la mancha (ancho × alto, en casillas). */
+  width: number;
+  height: number;
+  /** Cuánto dura el hielo antes de derretirse. */
+  iceTicks: number;
+}
+
+export type Hazard = FallingHazard | VanishingHazard | WindHazard | IceHazard;
+export type HazardKind = Hazard['kind'];
 
 /** Paisajes que sabe dibujar `render/scenery.ts`. */
-export type SceneryId = 'mar' | 'bambu' | 'volcan';
+export type SceneryId = 'mar' | 'bambu' | 'volcan' | 'azotea' | 'nevado';
 
 export interface Environment {
   id: string;
@@ -70,6 +96,22 @@ export const ENVIRONMENTS = {
     scenery: 'volcan',
     hazard: { kind: 'vanishing', startTicks: 5 * 30, everyTicks: 5 * 30, warnTicks: 45, cells: 3, goneTicks: 4 * 30 },
     tip: '¡Lava! Las casillas que brillan desaparecen',
+  },
+  azotea: {
+    id: 'azotea',
+    name: 'Azotea de la torre roja',
+    country: 'japon',
+    scenery: 'azotea',
+    hazard: { kind: 'wind', startTicks: 4 * 30, everyTicks: 5 * 30, warnTicks: 50, cells: 1 },
+    tip: '¡Viento! Aléjate de la orilla hacia donde sopla',
+  },
+  nevado: {
+    id: 'nevado',
+    name: 'Monte nevado',
+    country: 'japon',
+    scenery: 'nevado',
+    hazard: { kind: 'ice', startTicks: 3 * 30, everyTicks: 5 * 30, warnTicks: 45, width: 3, height: 2, iceTicks: 6 * 30 },
+    tip: '¡Hielo! Si pisas la escarcha, resbalas de largo',
   },
 } satisfies Record<string, Environment>;
 

@@ -48,14 +48,20 @@ vencidos llevan ✓ y banderín, el que sigue brilla y los demás están escondi
 el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
 pintura**. El avance se guarda en el navegador (en cada dirección por separado).
 
-Cada rival pelea en **su lugar**: Tanuki en el bosque de bambú y Ryu en el volcán (los demás,
-por ahora, en el mar con torii). En **Arcade** esos lugares tienen peligros que siempre avisan:
+Cada rival pelea en **su lugar**: Koi en el mar con torii, Tanuki en el bosque de bambú, Kitsune en
+la azotea de la torre roja, Saru en el monte nevado y Ryu en el volcán. En **Arcade** los lugares
+tienen peligros que siempre avisan (el mar no tiene):
 
 - **Bosque de bambú:** si ves una sombra con borde amarillo y un tallo dorado tambaleándose,
   quítate: el que se quede debajo queda aturdido un segundo.
+- **Azotea:** cuando las flechas blancas corren por el ring, se viene una ráfaga hacia allá; aléjate
+  de la orilla marcada en amarillo o saldrás volando.
+- **Monte nevado:** la escarcha azul se vuelve hielo; si entras rodando, te sigues de largo hasta salir
+  del hielo (¡cuidado si el hielo llega a la orilla!).
 - **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
 
-En **Clásico** no hay peligros: solo cambia el paisaje.
+En **Clásico** no hay peligros: solo cambia el paisaje. En **1 y 2 jugadores** el lugar sale al azar
+entre los que ya abriste en el torneo (al principio, solo el mar).
 
 ## Panel de admin (para probar)
 

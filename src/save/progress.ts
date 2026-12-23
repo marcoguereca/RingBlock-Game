@@ -1,5 +1,6 @@
 import { PAINT_ORDER, type PaintId } from '../data/paints';
 import { ROBOT_ORDER, type RobotId } from '../data/robots';
+import type { EnvironmentId } from '../data/environments';
 import { RIVALS } from '../data/tournament';
 
 // Progreso del torneo, guardado en el navegador (localStorage) con número de versión
@@ -25,6 +26,13 @@ export function newProgress(): Progress {
 export function unlockedPaints(p: Progress): PaintId[] {
   const won = new Set(RIVALS.slice(0, p.beaten).map((r) => r.paint));
   return PAINT_ORDER.filter((id) => id === 'original' || won.has(id));
+}
+
+/** Lugares para 1 y 2 jugadores: el mar siempre, más los de los rivales ya vencidos en el torneo. */
+export function unlockedEnvironments(p: Progress): EnvironmentId[] {
+  const out: EnvironmentId[] = ['mar'];
+  for (const r of RIVALS.slice(0, p.beaten)) if (!out.includes(r.environment)) out.push(r.environment);
+  return out;
 }
 
 export function isChampion(p: Progress): boolean {

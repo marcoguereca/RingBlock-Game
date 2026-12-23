@@ -16,7 +16,9 @@ export interface WaterPalette {
   waves?: number;
 }
 
-export const WATER: Record<'mar' | 'estanque' | 'lava', WaterPalette> = {
+export const WATER: Record<'mar' | 'estanque' | 'lava' | 'termal', WaterPalette> = {
+  // Aguas termales del monte nevado: turquesa lechoso y tranquilo.
+  termal: { deep: 0x2f7f86, mid: 0x3f9ca0, light: 0x5cbcbc, pale: 0x8fd6d0, foam: 0xeaf8f6, waves: 0.35 },
   // Añil profundo y espuma blanca fría (la orilla del ring es crema).
   mar: { deep: 0x14284f, mid: 0x24467a, light: 0x4f79a8, pale: 0x7fa3c4, foam: 0xeaf1f2 },
   // Estanque verde del bosque de bambú: casi quieto.
