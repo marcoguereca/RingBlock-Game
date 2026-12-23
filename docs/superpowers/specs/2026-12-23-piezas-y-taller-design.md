@@ -1,6 +1,7 @@
 # RingBlock 1.3 — robots nuevos, piezas y taller
 
-**Estado:** propuesta, pendiente del visto bueno de Marco. No hay nada construido todavía.
+**Estado:** propuesta pendiente del visto bueno de Marco. Construidos solo los **modelos** de los cinco
+robots, para verlos en `galeria.html?nuevos`; las reglas, los premios y el taller no.
 
 ## Para qué
 

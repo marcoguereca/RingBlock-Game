@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { ROBOT_ORDER, ROBOTS } from './data/robots';
-import { buildRobotModel, MODEL_VARIANTS, type BuiltRobot, type SideBlades } from './render/models';
+import { buildRobotModel, MODEL_VARIANTS, type SideBlades } from './render/models';
+import { buildRivalModel, RIVAL_MODEL_IDS, type BuiltRival, type RivalModelId } from './render/models/japon';
 
 // Galería para comparar las versiones de los modelos (A, B, C) de los tres robots.
+// Con ?nuevos muestra los cinco robots nuevos de Japón y permite separar sus piezas.
 // Cada robot está sobre una casilla de 1 × 1, igual que en el ring, para ver su tamaño real.
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -25,42 +27,79 @@ scene.add(sun);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 const COL = 2.1;
 const ROW = 1.9;
-const items: { model: BuiltRobot; base: THREE.Vector3; blades?: SideBlades }[] = [];
+const items: { model: BuiltRival; base: THREE.Vector3; blades?: SideBlades }[] = [];
+const nuevos = new URLSearchParams(window.location.search).has('nuevos');
 const labels = document.getElementById('labels')!;
 const anchors: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
 
 const tileMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.75 });
 const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.75 });
-ROBOT_ORDER.forEach((id, row) => {
-  MODEL_VARIANTS.forEach((v, col) => {
-    const x = (col - 1) * COL;
-    const z = (row - 1) * ROW;
-    // Casilla de 1 × 1 y una orilla blanca alrededor, como el ring.
-    const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.5, 0.98), tileMat);
-    tile.position.set(x, -0.25, z);
-    tile.receiveShadow = true;
-    scene.add(tile);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 1.5), edgeMat);
-    rim.position.set(x, -0.26, z);
-    rim.receiveShadow = true;
-    scene.add(rim);
-    const model = buildRobotModel(id, v);
-    model.root.position.set(x, 0, z);
-    scene.add(model.root);
-    items.push({ model, base: new THREE.Vector3(x, 0, z) });
+/** Casilla de 1 × 1 y una orilla blanca alrededor, como el ring, con su robot encima. */
+function place(model: BuiltRival, x: number, z: number): void {
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.5, 0.98), tileMat);
+  tile.position.set(x, -0.25, z);
+  tile.receiveShadow = true;
+  scene.add(tile);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 1.5), edgeMat);
+  rim.position.set(x, -0.26, z);
+  rim.receiveShadow = true;
+  scene.add(rim);
+  model.root.position.set(x, 0, z);
+  scene.add(model.root);
+  items.push({ model, base: new THREE.Vector3(x, 0, z) });
+}
+
+function label(className: string, html: string, pos: THREE.Vector3): void {
+  const el = document.createElement('div');
+  el.className = `label ${className}`;
+  el.innerHTML = html;
+  labels.append(el);
+  anchors.push({ el, pos });
+}
+
+/** Carcasa, motores, llantas y cuchilla (y laterales) de cada robot nuevo. */
+const NUEVOS: Record<RivalModelId, [string, string]> = {
+  koi: ['Koi', 'Escamas · Aleta · Remolino · Boca'],
+  tanuki: ['Tanuki', 'Barril · Tambor · Orugas · Panza'],
+  kitsune: ['Kitsune', 'Zorro · Fuego fatuo · Huellas · Colmillo'],
+  saru: ['Saru', 'Mono · Trepador · Garras · Puños'],
+  ryu: ['Ryu', 'Dragón · Trueno · Nube · Mandíbula · Alas'],
+};
+
+if (nuevos) {
+  const spots = [[-2.05, -1.35], [0, -1.35], [2.05, -1.35], [-1.05, 1.2], [1.05, 1.2]];
+  RIVAL_MODEL_IDS.forEach((id, i) => {
+    const [x, z] = spots[i];
+    place(buildRivalModel(id), x, z);
+    label('col', `${NUEVOS[id][0]}<br><small>${NUEVOS[id][1]}</small>`, new THREE.Vector3(x, -0.3, z + 0.9));
   });
-  const el = document.createElement('div');
-  el.className = 'label row';
-  el.textContent = ROBOTS[id].name;
-  labels.append(el);
-  anchors.push({ el, pos: new THREE.Vector3(-COL * 1.5 - 0.25, 0, (row - 1) * ROW) });
-});
-MODEL_VARIANTS.forEach((v, col) => {
-  const el = document.createElement('div');
-  el.className = 'label col';
-  el.innerHTML = v === 'b' ? 'B <small>(en el juego)</small>' : v.toUpperCase();
-  labels.append(el);
-  anchors.push({ el, pos: new THREE.Vector3((col - 1) * COL, 0.2, -ROW - 1.05) });
+  document.querySelector('header h1')!.textContent = 'Robots nuevos de Japón';
+  document.title = 'RingBlock · Robots nuevos';
+} else {
+  ROBOT_ORDER.forEach((id, row) => {
+    MODEL_VARIANTS.forEach((v, col) => place(buildRobotModel(id, v), (col - 1) * COL, (row - 1) * ROW));
+    label('row', ROBOTS[id].name, new THREE.Vector3(-COL * 1.5 - 0.25, 0, (row - 1) * ROW));
+  });
+  MODEL_VARIANTS.forEach((v, col) => {
+    label('col', v === 'b' ? 'B <small>(en el juego)</small>' : v.toUpperCase(), new THREE.Vector3((col - 1) * COL, 0.2, -ROW - 1.05));
+  });
+}
+
+/** Separa las piezas para verlas una por una. */
+let exploded = false;
+const OFFSETS: Record<string, [number, number]> = { cuerpo: [0.45, 0], motores: [0, -0.34], 'cuchilla-central': [0, 0.3] };
+const splitBtn = document.getElementById('split') as HTMLButtonElement;
+splitBtn.hidden = !nuevos;
+splitBtn.addEventListener('click', () => {
+  exploded = !exploded;
+  splitBtn.setAttribute('aria-pressed', String(exploded));
+  splitBtn.textContent = exploded ? 'Juntar piezas' : 'Separar piezas';
+  for (const it of items) {
+    for (const part of it.model.root.children) {
+      const [y, z] = OFFSETS[part.name] ?? [0, 0];
+      if (OFFSETS[part.name]) part.position.set(0, exploded ? y : 0, exploded ? z : 0);
+    }
+  }
 });
 
 let spinning = true;
@@ -95,8 +134,8 @@ function showBlades(mode: number): void {
   bladeMode = mode;
   bladeBtn.textContent = BLADE_LABELS[bladeMode];
   items.forEach((it, i) => {
-    if (MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
-    if (bladeMode) it.blades ??= it.model.addSideBlades();
+    if (!nuevos && MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
+    if (bladeMode) it.blades ??= it.model.addSideBlades?.();
     if (it.blades) it.blades.root.visible = bladeMode > 0;
   });
 }
@@ -116,7 +155,7 @@ function frame(now: number): void {
 function draw(now: number): void {
   // Vista del juego: misma inclinación que en la pelea, robots mirando de lado como al empezar.
   const tilt = THREE.MathUtils.degToRad(gameView ? 52 : 38);
-  const dist = 11.5 * Math.max(1, 1.5 / camera.aspect);
+  const dist = (nuevos ? 7.3 : 11.5) * Math.max(1, 1.5 / camera.aspect);
   camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist);
   camera.lookAt(0, 0, 0.2);
   for (const it of items) {

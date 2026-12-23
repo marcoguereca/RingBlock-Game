@@ -11,13 +11,15 @@
       header { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
         padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,0.9); box-shadow: 0 3px 0 #1d2330; }
       header h1 { margin: 0; font-size: 18px; }
+      header h1, header button { white-space: nowrap; }
       header button { padding: 6px 12px; border: 2px solid #1d2330; border-radius: 8px; background: #fff; font: 700 14px "Segoe UI", sans-serif; cursor: pointer; }
       header button[aria-pressed="true"] { background: #1d2330; color: #fff; }
       .label { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; white-space: nowrap;
         padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,0.85); }
       .label.col { font-size: 18px; }
       .label.row { font-size: 16px; background: #1d2330; color: #fff; }
-      .label small { font-weight: 600; opacity: 0.7; }
+      .label small { display: inline-block; font-weight: 600; font-size: 12px; opacity: 0.75; }
+      .label.col { text-align: center; }
     </style>
   </head>
   <body>
@@ -27,6 +29,7 @@
       <button id="spin" type="button" aria-pressed="true">Girando</button>
       <button id="game" type="button" aria-pressed="false">Vista del juego</button>
       <button id="blades" type="button">Cuchillas: verticales</button>
+      <button id="split" type="button" aria-pressed="false" hidden>Separar piezas</button>
     </header>
     <div id="labels"></div>
     <script type="module" src="/src/gallery.ts"></script>
