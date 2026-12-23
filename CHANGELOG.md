@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.4.0] — sin publicar
+## [1.4.0] — 2026-12-23
 
 - **Battle Royale:** estación nueva al centro del estadio. Todos contra todos con 3 o 4 robots en un
   ring grande; gana quien quede de último, mejor de 3. Una persona contra la computadora, o dos en el
