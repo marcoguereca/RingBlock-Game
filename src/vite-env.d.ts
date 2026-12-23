@@ -40,6 +40,7 @@ interface ThreeGameTestHooks {
   setPausedForScreenshot(paused: boolean): void | Promise<void>;
   /** Avanza N cuadros de 1/60 s de forma sincrónica. */
   advanceFrames(frames: number): void;
+  winMatch(): { beaten: number };
   setReducedMotion(enabled: boolean): void | Promise<void>;
   hideDebugUi(hidden: boolean): void | Promise<void>;
 }

@@ -20,6 +20,8 @@ export interface AiKnobs {
   dodge: number;
   /** 0..1: cuánto llena la carga antes de soltar (0 = lo mínimo, 1 = lo máximo). */
   chargeFill: number;
+  /** 0..1: qué tanto aprovecha que el rival está cargando (quieto) para atacarlo por donde no apunta. */
+  counter?: number;
 }
 
 export interface AiBrain {
@@ -97,6 +99,23 @@ export function think(brain: AiBrain, state: MatchState): Intent {
   if (foe.mode === 'charging' && foe.chargeHeld && lineTo(foe, me) === foe.facing && rng() < knobs.dodge) {
     const side = PERP[foe.facing].filter((d) => safeStep(arena, me, d, foe, 1, danger));
     if (side.length) return press(side[Math.floor(rng() * side.length)]);
+  }
+
+  // Contraataque: mientras el rival carga no se mueve. Si no me apunta, ir por él.
+  if (knobs.counter && foe.mode === 'charging' && lineTo(foe, me) !== foe.facing && rng() < knobs.counter) {
+    const range = me.stats.dashRange + state.mode.dashRangeExtra;
+    if (line && distance(me, foe) === 1) return press(line);
+    if (line && distance(me, foe) <= range && dashIsSafe(arena, me, line, null, range)) {
+      brain.chargeTarget = Math.round(me.stats.chargeMinTicks * state.mode.chargeTimeMult);
+      brain.chargeWaiting = 0;
+      return { move: line, movePressed: true, charge: true };
+    }
+    // Acercarse sin ponerse delante de su pala.
+    const flank = DIRS.filter((d) => {
+      const next = { x: me.x + DIR_VECTORS[d].dx, y: me.y + DIR_VECTORS[d].dy };
+      return safeStep(arena, me, d, foe, 0, danger) && lineTo(foe, next) !== foe.facing;
+    }).sort((a, b) => distAfter(me, a, foe) - distAfter(me, b, foe));
+    if (flank.length) return press(flank[0]);
   }
 
   // Acorralado: el rival me tiene en línea y detrás de mí está la orilla. Salirme de la línea.

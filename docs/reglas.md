@@ -38,6 +38,9 @@ avisa antes de pegar**; en **Clásico** solo cambia el paisaje. Números en `src
 | Bosque de bambú | Cosas que caen | Desde los 4 s, cada 4 s: sombra con borde amarillo en una fila de 3 casillas y un tallo dorado que se tambalea en la punta. A los 1.5 s cae: el robot que siga ahí queda **aturdido 1 s** (no se mueve ni carga). Si estaba tambaleándose en la orilla, se cae. |
 | Azotea de la torre roja | Empujón | Desde los 4 s, cada 5 s: flechas blancas en el ring muestran hacia dónde va a soplar y la orilla de ese lado se marca en amarillo. A los 1.7 s la **ráfaga mueve una casilla** a cada robot; si eso lo saca del ring, se cae. El que embiste no se mueve. |
 | Monte nevado | Resbalar | Desde los 3 s, cada 5 s: una mancha de 3×2 casillas se pone azul (escarcha). A los 1.5 s se vuelve **hielo** por 6 s: si llegas rodando o empujado, **te sigues de largo** hasta salir del hielo. Resbalar fuera del ring tira sin tambaleo. |
+| Trajinera en los canales | Ninguno | El ring clásico |
+| Mercado | Cosas que caen | Como el bambú, pero con una torre de cajas de fruta |
+| Desierto con nopales | Empujón | Como la azotea, con flechas de arena y un remolino; sopla cada 4.5 s |
 | Volcán | Casillas que desaparecen | Desde los 5 s, cada 5 s: 3 casillas de adentro (nunca la orilla) se ponen rojas. A los 1.5 s se vuelven **lava**: quien esté encima se cae. Vuelven a los 4 s. Rodar hacia la lava tambalea, igual que en la orilla. |
 
 La mitad de las veces el peligro apunta cerca de un robot. La computadora ve los avisos y se

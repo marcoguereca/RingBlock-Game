@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RIVALS } from '../data/tournament';
+import type { Country } from '../data/environments';
+import { RIVALS, type Phase } from '../data/tournament';
 import type { Progress } from '../save/progress';
 import { disposeObject3D } from './dispose';
 import { buildLand } from './islandView';
@@ -7,44 +8,115 @@ import { makeTag } from './label';
 import { buildRobotModel } from './models';
 import { WATER_Y } from './arenaView';
 
-// Torneo como mapa de Japón hecho de bloques (fase 1). Cada rival tiene su parada en el lugar donde
-// pelea, con una miniatura del paisaje: así se ve el lugar desde antes de entrar. Lugares
-// *inspirados* en sitios reales, sin sus nombres (ARQUITECTURA.md §9). Ruta corta (decisión de
-// Marco): mar con torii (suroeste) → bambú → azotea de la torre roja → monte nevado → volcán.
+// Torneo como mapa del país hecho de bloques (una fase por país). Cada rival tiene su parada en el
+// lugar donde pelea, con una miniatura del paisaje: así se ve el lugar desde antes de entrar.
+// Lugares *inspirados* en sitios reales, sin sus nombres (ARQUITECTURA.md §9).
+// Japón (ruta corta, decisión de Marco): mar con torii (suroeste) → bambú → azotea de la torre roja →
+// monte nevado → volcán. México: trajinera en los canales (centro) → mercado (sur) → desierto (norte)
+// → azotea con lluvia (la capital) → pirámide en la selva (península del este).
 // Las vencidas llevan banderín, la que sigue brilla y las bloqueadas tienen niebla sobre el ring,
-// pero su paisaje se alcanza a ver.
+// pero su paisaje se alcanza a ver. Las que aún no existen dicen "Pronto".
 
-export type Biome = 'mar' | 'bambu' | 'azotea' | 'nevado' | 'volcan';
+export type Biome = 'mar' | 'bambu' | 'azotea' | 'nevado' | 'volcan' | 'trajinera' | 'mercado' | 'desierto' | 'lluvia' | 'piramide';
 
-/** Parada de cada rival, en orden: posición en el mapa y paisaje que se ve. */
-export const SPOTS: readonly { x: number; z: number; biome: Biome }[] = [
-  { x: -9, z: 4, biome: 'mar' }, // islita en el mar interior del suroeste
-  { x: -4, z: 1, biome: 'bambu' },
-  { x: 6, z: 2, biome: 'azotea' }, // costa del este
-  { x: 1, z: -3, biome: 'nevado' }, // montañas del centro
-  { x: 2.5, z: 4, biome: 'volcan' }, // al sur de las montañas
-];
+export interface Spot {
+  x: number;
+  z: number;
+  biome: Biome;
+}
 
-/** Columna vertebral de la isla grande: puntos (x, z) y medio ancho en cada uno. */
-const SPINE: readonly [number, number, number][] = [
-  [-11, 2.4, 1.0], // punta del suroeste
-  [-8, 2.1, 1.2],
-  [-4.5, 1.3, 1.4],
-  [-1.5, 1.1, 1.8],
-  [1, 0.3, 4.4], // centro ancho: montañas al norte y el volcán al sur
-  [2.5, 0.5, 4.4],
-  [5, 0.8, 2.0],
-  [6.5, -2.5, 1.4], // de aquí la isla sube hacia el norte
-  [7.2, -6, 1.3],
-  [7.6, -9.5, 1.1],
-];
+/** Forma del país: columna vertebral (x, z, medio ancho) por tramos, más islas/penínsulas como óvalos. */
+export interface CountryMap {
+  spines: readonly (readonly [number, number, number])[][];
+  blobs: readonly [number, number, number, number][];
+  spots: readonly Spot[];
+  /** Corrimiento del mapa para que quede centrado arriba de la tarjeta. */
+  offset: [number, number];
+  /** Color de la tierra según dónde está (desierto al norte en México, por ejemplo). */
+  ground: (x: number, z: number) => number | null;
+}
 
-/** Islas chicas como óvalos: centro y radios. */
-const BLOBS: readonly [number, number, number, number][] = [
-  [-12, 5.6, 1.4, 2.0], // isla del sur
-  [-5.5, 4.6, 2.3, 0.85], // isla de enfrente, al otro lado del mar interior
-  [10.2, -12, 2.6, 1.5], // isla del norte
-];
+const C = {
+  sand: 0xe8d6a8,
+  grass: 0x7fb069,
+  grassDark: 0x6a9c58,
+  forest: 0x5a8a4a,
+  road: 0xf6ead0,
+  stone: 0xb8ad97,
+  dry: 0xdcc28a,
+  dryDark: 0xcfb47a,
+};
+
+export const MAPS: Record<Country, CountryMap> = {
+  japon: {
+    spines: [
+      [
+        [-11, 2.4, 1.0], // punta del suroeste
+        [-8, 2.1, 1.2],
+        [-4.5, 1.3, 1.4],
+        [-1.5, 1.1, 1.8],
+        [1, 0.3, 4.4], // centro ancho: montañas al norte y el volcán al sur
+        [2.5, 0.5, 4.4],
+        [5, 0.8, 2.0],
+        [6.5, -2.5, 1.4], // de aquí la isla sube hacia el norte
+        [7.2, -6, 1.3],
+        [7.6, -9.5, 1.1],
+      ],
+    ],
+    blobs: [
+      [-12, 5.6, 1.4, 2.0], // isla del sur
+      [-5.5, 4.6, 2.3, 0.85], // isla de enfrente, al otro lado del mar interior
+      [10.2, -12, 2.6, 1.5], // isla del norte
+    ],
+    spots: [
+      { x: -9, z: 4, biome: 'mar' }, // islita en el mar interior del suroeste
+      { x: -4, z: 1, biome: 'bambu' },
+      { x: 6, z: 2, biome: 'azotea' }, // costa del este
+      { x: 1, z: -3, biome: 'nevado' }, // montañas del centro
+      { x: 2.5, z: 4, biome: 'volcan' }, // al sur de las montañas
+    ],
+    offset: [2.2, -1],
+    ground: () => null,
+  },
+  mexico: {
+    spines: [
+      // Península larga del oeste.
+      [
+        [-13.5, -8.5, 0.8],
+        [-12, -4.5, 0.9],
+        [-10, -0.5, 0.8],
+        [-8.6, 2.2, 0.6],
+      ],
+      // Tierra grande: ancha al norte, se angosta hacia el sur y da vuelta al este.
+      [
+        [-9, -8.5, 2.6],
+        [-5, -6.5, 3.4],
+        [-1, -4, 3.2],
+        [1, -0.5, 2.8],
+        [3, 2, 2.2],
+        [5.5, 4, 1.8],
+        [7, 4.6, 1.3], // la parte angosta
+        [9, 4.4, 1.7],
+      ],
+      // Península del este, apuntando al norte.
+      [
+        [9, 4.4, 1.6],
+        [10.2, 1.5, 1.9],
+        [11, -1.5, 1.9],
+      ],
+    ],
+    blobs: [[11.2, -0.5, 2.0, 2.2]],
+    spots: [
+      { x: 3, z: 2.5, biome: 'trajinera' }, // canales al sur de la capital
+      { x: 7.3, z: 4.6, biome: 'mercado' }, // el sur
+      { x: -6, z: -6, biome: 'desierto' }, // el norte
+      { x: -0.5, z: -1, biome: 'lluvia' }, // la capital
+      { x: 10.8, z: 0.2, biome: 'piramide' }, // la selva de la península
+    ],
+    offset: [1, -0.8],
+    ground: (x, z) => (z < -2.5 ? ((x + z) % 2 ? C.dry : C.dryDark) : null),
+  },
+};
 
 function distToSegment(px: number, pz: number, a: readonly [number, number, number], b: readonly [number, number, number]): { d: number; w: number } {
   const dx = b[0] - a[0];
@@ -53,23 +125,29 @@ function distToSegment(px: number, pz: number, a: readonly [number, number, numb
   return { d: Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t)), w: a[2] + (b[2] - a[2]) * t };
 }
 
-/** ¿Hay tierra en la casilla (x, z)? (sin contar la islita del mar con torii). */
-export function isJapanLand(x: number, z: number): boolean {
-  for (let i = 0; i < SPINE.length - 1; i++) {
-    const { d, w } = distToSegment(x, z, SPINE[i], SPINE[i + 1]);
-    if (d <= w) return true;
-  }
-  return BLOBS.some(([cx, cz, rx, rz]) => ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 <= 1);
+/** ¿Hay tierra en la casilla (x, z) de ese mapa? */
+export function isLand(map: CountryMap, x: number, z: number): boolean {
+  for (const spine of map.spines)
+    for (let i = 0; i < spine.length - 1; i++) {
+      const { d, w } = distToSegment(x, z, spine[i], spine[i + 1]);
+      if (d <= w) return true;
+    }
+  return map.blobs.some(([cx, cz, rx, rz]) => ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 <= 1);
 }
 
 /** Casillas de tierra del mapa. */
-export function japanCells(): { x: number; z: number }[] {
+export function mapCells(map: CountryMap): { x: number; z: number }[] {
   const out: { x: number; z: number }[] = [];
-  for (let z = -14; z <= 9; z++) for (let x = -14; x <= 13; x++) if (isJapanLand(x, z)) out.push({ x, z });
+  for (let z = -15; z <= 9; z++) for (let x = -16; x <= 15; x++) if (isLand(map, x, z)) out.push({ x, z });
   return out;
 }
 
-type State = 'beaten' | 'current' | 'locked';
+// Atajos de Japón (los usan las pruebas de la etapa 9).
+export const SPOTS = MAPS.japon.spots;
+export const isJapanLand = (x: number, z: number) => isLand(MAPS.japon, x, z);
+export const japanCells = () => mapCells(MAPS.japon);
+
+type State = 'beaten' | 'current' | 'locked' | 'soon';
 
 interface SpotView {
   root: THREE.Group;
@@ -100,41 +178,40 @@ function box(parent: THREE.Object3D, w: number, h: number, d: number, color: num
   return m;
 }
 
-const C = {
-  sand: 0xe8d6a8,
-  grass: 0x7fb069,
-  grassDark: 0x6a9c58,
-  forest: 0x5a8a4a,
-  road: 0xf6ead0,
-  stone: 0xb8ad97,
-};
 
 export class TourView {
   readonly group = new THREE.Group();
   private spots: SpotView[] = [];
   private selected = 0;
   private time = 0;
+  private phase: Phase | null = null;
+  /** Tierra y caminos de cada país (se hacen una vez y se muestran según la fase). */
+  private readonly lands = new Map<Country, THREE.Group>();
 
   constructor() {
     this.group.name = 'torneo';
-    // Un poco hacia atrás: la tarjeta de abajo no tapa la parada del suroeste.
-    this.group.position.set(2.2, 0, -1);
-    this.buildMap();
   }
 
-  /** Tierra de Japón (fija) y el camino punteado entre paradas. */
-  private buildMap(): void {
-    const land = japanCells();
+  /** Tierra del país (fija) y el camino punteado entre paradas. */
+  private landOf(country: Country): THREE.Group {
+    let g = this.lands.get(country);
+    if (g) return g;
+    g = new THREE.Group();
+    this.lands.set(country, g);
+    this.group.add(g);
+    const map = MAPS[country];
+    const SPOTS = map.spots;
+    const land = mapCells(map);
     const has = new Set(land.map((c) => `${c.x},${c.z}`));
     const coast = (x: number, z: number) => !has.has(`${x + 1},${z}`) || !has.has(`${x - 1},${z}`) || !has.has(`${x},${z + 1}`) || !has.has(`${x},${z - 1}`);
     // Manchas de bosque fijas (sin azar): se ven como un mapa ilustrado.
     const forest = (x: number, z: number) => (Math.sin(x * 1.7 + z * 0.9) + Math.cos(x * 0.6 - z * 1.3)) > 1.1;
-    this.group.add(
+    g.add(
       buildLand(
         land.map(({ x, z }) => ({
           x,
           z,
-          color: coast(x, z) ? C.sand : forest(x, z) ? C.forest : (x + z) % 2 ? C.grass : C.grassDark,
+          color: coast(x, z) ? C.sand : (map.ground(x, z) ?? (forest(x, z) ? C.forest : (x + z) % 2 ? C.grass : C.grassDark)),
         })),
       ),
     );
@@ -149,29 +226,37 @@ export class TourView {
         const x = a.x + ((b.x - a.x) * k) / n;
         const z = a.z + ((b.z - a.z) * k) / n;
         if (SPOTS.some((s) => Math.hypot(s.x - x, s.z - z) < 1.5)) continue;
-        if (isJapanLand(Math.round(x), Math.round(z))) box(this.group, 0.32, 0.06, 0.32, C.road, x, 0.03, z).castShadow = false;
-        else box(this.group, 0.5, -0.25 - (WATER_Y - 0.4), 0.5, C.stone, x, (-0.25 + WATER_Y - 0.4) / 2, z);
+        if (isLand(map, Math.round(x), Math.round(z))) box(g, 0.32, 0.06, 0.32, C.road, x, 0.03, z).castShadow = false;
+        else box(g, 0.5, -0.25 - (WATER_Y - 0.4), 0.5, C.stone, x, (-0.25 + WATER_Y - 0.4) / 2, z);
       }
     }
+    return g;
   }
 
-  /** Rehace las paradas según el progreso (se llama al entrar al torneo). */
-  build(progress: Progress): void {
+  /** Rehace las paradas del país según el progreso (al entrar al torneo o al cambiar de país). */
+  build(progress: Progress, phase: Phase): void {
     for (const v of this.spots) {
       this.group.remove(v.root);
       disposeObject3D(v.root);
     }
-    this.spots = SPOTS.map((spot, i) => {
-      const state: State = i < progress.beaten ? 'beaten' : i === progress.beaten ? 'current' : 'locked';
+    this.phase = phase;
+    const map = MAPS[phase.id];
+    for (const [id, g] of this.lands) g.visible = id === phase.id;
+    this.landOf(phase.id).visible = true;
+    this.group.position.set(map.offset[0], 0, map.offset[1]);
+    this.spots = map.spots.map((spot, k) => {
+      const i = phase.from + k; // índice en RIVALS
+      const exists = i < RIVALS.length;
+      const state: State = !exists ? 'soon' : i < progress.beaten ? 'beaten' : i === progress.beaten ? 'current' : 'locked';
       const root = new THREE.Group();
       root.position.set(spot.x, 0, spot.z);
-      root.userData.rival = i;
+      if (exists) root.userData.rival = i;
       // El mar con torii está en el agua: su propia islita de arena.
       if (spot.biome === 'mar') {
         const cells: { x: number; z: number; color: number }[] = [];
         for (let z = -1; z <= 1; z++)
           for (let x = -1; x <= 1; x++)
-            if ((Math.abs(x) + Math.abs(z) < 2 || x === 0 || z === 0) && !isJapanLand(spot.x + x, spot.z + z)) cells.push({ x, z, color: C.sand });
+            if ((Math.abs(x) + Math.abs(z) < 2 || x === 0 || z === 0) && !isLand(map, spot.x + x, spot.z + z)) cells.push({ x, z, color: C.sand });
         root.add(buildLand(cells));
       }
       // Ring de práctica: base oscura con orilla blanca.
@@ -192,7 +277,9 @@ export class TourView {
       let tag: THREE.Sprite | null = null;
       let fog: THREE.Group | null = null;
       const r = RIVALS[i];
-      if (state === 'locked') {
+      if (state === 'soon') {
+        tag = makeTag('Pronto', 0xd8d2c4, '#5d6474', 0.55);
+      } else if (state === 'locked') {
         // Niebla sobre el ring: esconde al rival, pero deja ver el paisaje.
         fog = new THREE.Group();
         const cloud = { transparent: true, opacity: 0.85 };
@@ -225,8 +312,9 @@ export class TourView {
     this.select(this.selected);
   }
 
+  /** Resalta el rival `index` (índice en RIVALS) si es de este país. */
   select(index: number): void {
-    this.selected = Math.max(0, Math.min(SPOTS.length - 1, index));
+    this.selected = this.phase ? index - this.phase.from : index;
   }
 
   /** Parada bajo un punto de la pantalla (coordenadas -1..1), o null. */
@@ -413,5 +501,111 @@ const BIOMES: Record<Biome, (g: THREE.Group) => ((t: number) => void) | null> = 
         s.position.set(k * 0.6, 2.2 + k * 1.4, -1.7);
         s.scale.setScalar(0.6 + k * 1.2);
       });
+  },
+
+  // --- México ---
+
+  /** Canal verde con una trajinera de colores (arco con letrero de colores, sin texto). */
+  trajinera(g) {
+    box(g, 3.4, 0.12, 1.0, 0x3f8f7a, 0, 0.02, -1.5, { emissive: 0x0f3a30 }); // canal
+    const boat = new THREE.Group();
+    const colors = [0xe4007c, 0xffd23f, 0x13a8a0, 0xf06a1a];
+    colors.forEach((c, k) => box(boat, 0.5, 0.25, 0.7, c, -0.75 + k * 0.5, 0.2, 0));
+    box(boat, 0.1, 0.6, 0.1, 0x6b4423, -1.0, 0.6, -0.3);
+    box(boat, 0.1, 0.6, 0.1, 0x6b4423, -1.0, 0.6, 0.3);
+    box(boat, 0.16, 0.3, 0.85, 0xe4007c, -1.0, 1.0, 0); // arco del frente
+    box(boat, 1.8, 0.08, 0.8, 0xf6ead0, 0, 0.85, 0); // techito
+    for (let k = 0; k < 4; k++) box(boat, 0.12, 0.12, 0.12, colors[(k + 1) % 4], -0.6 + k * 0.4, 0.95, 0.38); // flores
+    boat.position.set(0, 0, -1.5);
+    g.add(boat);
+    // Árboles altos y delgados de la orilla.
+    for (const x of [-1.6, 1.6]) {
+      box(g, 0.14, 1.6, 0.14, 0x6b4423, x, 0.8, -2.2);
+      box(g, 0.4, 1.4, 0.4, 0x3f7a3a, x, 1.9, -2.2);
+    }
+    return (t) => {
+      boat.position.y = Math.sin(t * 1.6) * 0.04;
+      boat.rotation.z = Math.sin(t * 1.2) * 0.04;
+    };
+  },
+
+  /** Puesto de mercado: toldo de rayas, cajas de fruta y papel picado. */
+  mercado(g) {
+    for (const [x, z] of [
+      [-1.1, -0.9],
+      [1.1, -0.9],
+      [-1.1, -2.1],
+      [1.1, -2.1],
+    ]) box(g, 0.1, 1.3, 0.1, 0x6b4423, x, 0.65, z);
+    for (let k = 0; k < 6; k++) box(g, 0.42, 0.1, 1.5, k % 2 ? 0xffd23f : 0xe4007c, -1.05 + k * 0.42, 1.35, -1.5);
+    box(g, 2.0, 0.4, 0.8, 0x9a6b3f, 0, 0.2, -1.7); // mesa
+    const fruit = [0xf06a1a, 0xd3262e, 0x7fb069, 0xffd23f];
+    fruit.forEach((c, k) => {
+      box(g, 0.42, 0.25, 0.42, 0xb8864e, -0.7 + k * 0.46, 0.53, -1.7);
+      box(g, 0.32, 0.12, 0.32, c, -0.7 + k * 0.46, 0.7, -1.7);
+    });
+    const flags: THREE.Mesh[] = [];
+    [0xe4007c, 0x13a8a0, 0xffd23f, 0xf06a1a, 0x7a4fc9].forEach((c, k) => {
+      flags.push(box(g, 0.3, 0.3, 0.03, c, -1.2 + k * 0.6, 1.75, -0.9));
+    });
+    box(g, 2.6, 0.03, 0.03, 0x1d2330, 0, 1.92, -0.9);
+    return (t) => flags.forEach((f, k) => (f.rotation.x = Math.sin(t * 2 + k) * 0.25));
+  },
+
+  /** Desierto: sahuaro, nopal y una meseta rojiza. */
+  desierto(g) {
+    box(g, 3.2, 0.06, 1.6, 0xe2c792, 0, 0.03, -1.6);
+    // Sahuaro.
+    box(g, 0.35, 2.0, 0.35, 0x4f8a4a, 0.9, 1.0, -1.8);
+    box(g, 0.5, 0.25, 0.25, 0x4f8a4a, 1.25, 1.0, -1.8);
+    box(g, 0.25, 0.7, 0.25, 0x4f8a4a, 1.4, 1.35, -1.8);
+    box(g, 0.5, 0.25, 0.25, 0x4f8a4a, 0.55, 1.3, -1.8);
+    box(g, 0.25, 0.6, 0.25, 0x4f8a4a, 0.4, 1.6, -1.8);
+    // Nopal: pencas planas.
+    box(g, 0.55, 0.65, 0.12, 0x5f9a3a, -0.8, 0.33, -1.3);
+    box(g, 0.45, 0.55, 0.12, 0x6fae44, -1.05, 0.85, -1.3).rotation.z = 0.4;
+    box(g, 0.45, 0.55, 0.12, 0x6fae44, -0.5, 0.85, -1.3).rotation.z = -0.4;
+    box(g, 0.1, 0.1, 0.1, 0xe4007c, -0.5, 1.15, -1.3); // tuna
+    // Meseta.
+    box(g, 1.5, 1.2, 0.9, 0xb5653a, -0.6, 0.6, -2.4);
+    box(g, 1.2, 0.3, 0.8, 0xc97a48, -0.6, 1.35, -2.4);
+    return null;
+  },
+
+  /** Azotea de la capital con nube de lluvia. */
+  lluvia(g) {
+    box(g, 2.2, 0.9, 1.3, 0x8e8a92, 0, 0.45, -1.8);
+    box(g, 0.6, 0.6, 0.6, 0x5d7fa8, 0.6, 1.2, -1.9); // tinaco
+    box(g, 0.1, 0.8, 0.1, 0x3b3f48, -0.7, 1.3, -1.9); // antena
+    const cloud = new THREE.Group();
+    box(cloud, 1.6, 0.5, 0.9, 0x8a919c, 0, 0, 0);
+    box(cloud, 1.0, 0.45, 0.7, 0x9aa1ab, 0.3, 0.35, 0);
+    cloud.position.set(-0.2, 2.6, -1.6);
+    g.add(cloud);
+    const drops: THREE.Mesh[] = [];
+    for (let k = 0; k < 6; k++) drops.push(box(g, 0.05, 0.22, 0.05, 0x7fb8e8, -0.8 + k * 0.3, 2, -1.6));
+    return (t) =>
+      drops.forEach((d, k) => {
+        const q = (t * 0.9 + k * 0.17) % 1;
+        d.position.y = 2.3 - q * 1.5;
+      });
+  },
+
+  /** Pirámide escalonada en la selva. */
+  piramide(g) {
+    const steps = [2.6, 2.0, 1.45, 0.95];
+    steps.forEach((w, k) => box(g, w, 0.45, w, k % 2 ? 0xa59c86 : 0xb8ae96, 0, 0.23 + k * 0.45, -1.9));
+    box(g, 0.5, 0.45, 0.5, 0x8a7f6a, 0, 2.03, -1.9); // templo de arriba
+    box(g, 0.5, 1.8, 0.12, 0xc9bfa6, 0, 0.9, -0.62).rotation.x = -0.75; // escalera
+    for (const [x, z] of [
+      [-1.8, -1.2],
+      [1.8, -1.4],
+      [-1.5, -2.8],
+      [1.6, -2.7],
+    ]) {
+      box(g, 0.16, 0.9, 0.16, 0x6b4423, x, 0.45, z);
+      box(g, 0.9, 0.7, 0.9, 0x2f7a3a, x, 1.1, z);
+    }
+    return null;
   },
 };

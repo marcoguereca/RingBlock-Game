@@ -4,7 +4,7 @@ import type { RobotId } from './robots';
 // del robot son los mismos. "Original" son los colores de los diseños de Marco; las demás se ganan
 // en el torneo. Provisionales.
 
-export type PaintId = 'original' | 'cobalto' | 'jade' | 'ceniza' | 'grana' | 'oro';
+export type PaintId = 'original' | 'cobalto' | 'jade' | 'ceniza' | 'grana' | 'oro' | 'rosa' | 'turquesa' | 'arena';
 
 export interface Paint {
   id: PaintId;
@@ -21,9 +21,13 @@ export const PAINTS: Record<PaintId, Paint> = {
   ceniza: { id: 'ceniza', name: 'Ceniza', main: 0x6b7079, accent: 0x2ad1c9 },
   grana: { id: 'grana', name: 'Grana', main: 0x8e1b2e, accent: 0xe8c07a },
   oro: { id: 'oro', name: 'Oro', main: 0xd8a93a, accent: 0x1a1a1a },
+  // México (etapa 11).
+  rosa: { id: 'rosa', name: 'Rosa mexicano', main: 0xe4007c, accent: 0xffd23f },
+  turquesa: { id: 'turquesa', name: 'Turquesa', main: 0x13a8a0, accent: 0xf6f1e4 },
+  arena: { id: 'arena', name: 'Arena y café', main: 0xd8b77c, accent: 0x6b4423 },
 };
 
-export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 'grana', 'oro'];
+export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 'grana', 'oro', 'rosa', 'turquesa', 'arena'];
 
 /** Colores originales de cada robot que una pintura reemplaza (deben coincidir con los modelos). */
 export const ROBOT_BASE_COLORS: Record<RobotId, { main: number; accent: number }> = {

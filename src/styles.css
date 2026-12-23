@@ -454,6 +454,10 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 #tour-prize:empty { display: none; }
 #tournament .arrow-btn { padding: 8px 12px; font-size: 16px; }
 #tournament[data-state="locked"] .tour-info { opacity: 0.7; }
+#tournament .tour-phases { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(16, 19, 26, 0.55); }
+#tournament .tour-phases button { padding: 4px 12px; font-size: 14px; font-weight: 900; border-radius: 999px; border: 0; background: transparent; color: #fff; box-shadow: none; }
+#tournament .tour-phases button.on { background: #ffd23f; color: var(--ink); }
+#tournament .tour-phases button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Celular acostado y pantallas bajitas: todo más compacto para dejar ver la isla. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -469,6 +473,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   #tour-title { font-size: 20px; }
   #tournament button.back { padding: 4px 10px; font-size: 13px; }
   .tour-progress { font-size: 13px; padding: 2px 8px; }
+  #tournament .tour-phases button { padding: 2px 9px; font-size: 12px; }
   #island-ui #install-tip { max-width: 200px; font-size: 11px; padding: 5px 8px; }
 }
 @media (max-width: 560px) {

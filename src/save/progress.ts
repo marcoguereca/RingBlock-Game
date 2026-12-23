@@ -1,13 +1,16 @@
 import { PAINT_ORDER, type PaintId } from '../data/paints';
 import { ROBOT_ORDER, type RobotId } from '../data/robots';
 import type { EnvironmentId } from '../data/environments';
-import { RIVALS } from '../data/tournament';
+import { RIVALS, type Phase } from '../data/tournament';
 
 // Progreso del torneo, guardado en el navegador (localStorage) con número de versión
 // (ARQUITECTURA.md, decisión 20). Si falta o está dañado, se empieza de cero sin romper el juego.
 
 export interface Progress {
-  /** Cuántos rivales del torneo has vencido (0 a 5): siempre se vencen en orden. */
+  /**
+   * Cuántos rivales del torneo has vencido: siempre se vencen en orden, primero Japón y luego
+   * México (ver RIVALS). Un guardado de la 1.0 (0 a 5) sirve tal cual: con 5, México ya está abierto.
+   */
   beaten: number;
   /** Pintura elegida para cada robot. */
   paints: Record<RobotId, PaintId>;
@@ -37,6 +40,16 @@ export function unlockedEnvironments(p: Progress): EnvironmentId[] {
 
 export function isChampion(p: Progress): boolean {
   return p.beaten >= RIVALS.length;
+}
+
+/** ¿Ya se puede entrar a esa fase? (Japón siempre; México al vencer al último de Japón.) */
+export function isPhaseOpen(p: Progress, phase: Phase): boolean {
+  return p.beaten >= phase.from;
+}
+
+/** Rivales vencidos dentro de una fase. */
+export function phaseBeaten(p: Progress, phase: Phase): number {
+  return Math.max(0, Math.min(phase.planned, p.beaten - phase.from));
 }
 
 /** Limpia cualquier objeto y devuelve un progreso válido (una pintura no ganada vuelve a "original"). */

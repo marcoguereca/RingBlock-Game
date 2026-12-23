@@ -16,7 +16,9 @@ export interface WaterPalette {
   waves?: number;
 }
 
-export const WATER: Record<'mar' | 'estanque' | 'lava' | 'termal', WaterPalette> = {
+export const WATER: Record<'mar' | 'estanque' | 'lava' | 'termal' | 'canal', WaterPalette> = {
+  // Canal de las trajineras: verde claro y manso.
+  canal: { deep: 0x1d5348, mid: 0x2a6b58, light: 0x3f8f7a, pale: 0x6fb59a, foam: 0xd6efd8, waves: 0.3 },
   // Aguas termales del monte nevado: turquesa lechoso y tranquilo.
   termal: { deep: 0x2f7f86, mid: 0x3f9ca0, light: 0x5cbcbc, pale: 0x8fd6d0, foam: 0xeaf8f6, waves: 0.35 },
   // Añil profundo y espuma blanca fría (la orilla del ring es crema).

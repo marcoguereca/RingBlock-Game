@@ -112,3 +112,31 @@ describe('computadora', () => {
     expect(wins).toBeGreaterThanOrEqual(9);
   });
 });
+
+describe('contraataque (Coyote)', () => {
+  const knobs: AiKnobs = { reactionTicks: 4, aggression: 0, mistakeRate: 0, edgeCaution: 0.95, dodge: 0, chargeFill: 0.5, counter: 1 };
+
+  /** El rival carga mirando a otro lado, a 3 casillas en la misma fila. */
+  function setup(seed: number) {
+    const b = createBout(arena, MODES.arcade, [deriveStats(ROBOTS.speedy.parts), deriveStats(ROBOTS.speedy.parts)], seed);
+    Object.assign(b.match.robots[0], { x: 3, y: 4, facing: 'up', mode: 'charging', chargeHeld: true, charge: 1 });
+    Object.assign(b.match.robots[1], { x: 6, y: 4, facing: 'left', mode: 'idle' });
+    return b;
+  }
+
+  it('si el rival está cargando y no le apunta, lo embiste', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const b = setup(seed);
+      const out = think(createBrain(1, knobs, seed), b.match);
+      expect(out).toEqual({ move: 'left', movePressed: true, charge: true });
+    }
+  });
+
+  it('si la carga le apunta, no se le mete de frente', () => {
+    const b = setup(1);
+    b.match.robots[0].facing = 'right';
+    const out = think(createBrain(1, knobs, 1), b.match);
+    expect(out.charge).toBe(false);
+    expect(out.move).not.toBe('left');
+  });
+});

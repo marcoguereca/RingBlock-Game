@@ -15,6 +15,8 @@ export interface FallingHazard {
   length: number;
   /** Cuánto se queda aturdido el robot al que le cae. */
   stunTicks: number;
+  /** Solo dibujo: tallo de bambú o torre de cajas de fruta. */
+  look?: 'bambu' | 'cajas';
 }
 
 /** Peligro "casillas que desaparecen": unas casillas se vuelven lava (o se hunden) un rato. */
@@ -39,6 +41,8 @@ export interface WindHazard {
   warnTicks: number;
   /** Casillas que empuja la ráfaga. */
   cells: number;
+  /** Solo dibujo: viento con pétalos o remolino de arena. */
+  look?: 'viento' | 'remolino';
 }
 
 /** Peligro "resbalar": aparece una mancha de hielo; quien rueda (o lo empujan) encima se sigue de largo. */
@@ -59,12 +63,13 @@ export type Hazard = FallingHazard | VanishingHazard | WindHazard | IceHazard;
 export type HazardKind = Hazard['kind'];
 
 /** Paisajes que sabe dibujar `render/scenery.ts`. */
-export type SceneryId = 'mar' | 'bambu' | 'volcan' | 'azotea' | 'nevado';
+export type SceneryId = 'mar' | 'bambu' | 'volcan' | 'azotea' | 'nevado' | 'canal' | 'mercado' | 'desierto';
+export type Country = 'japon' | 'mexico';
 
 export interface Environment {
   id: string;
   name: string;
-  country: 'japon';
+  country: Country;
   scenery: SceneryId;
   /** null = sin peligro (ambiente base). */
   hazard: Hazard | null;
@@ -112,6 +117,31 @@ export const ENVIRONMENTS = {
     scenery: 'nevado',
     hazard: { kind: 'ice', startTicks: 3 * 30, everyTicks: 5 * 30, warnTicks: 45, width: 3, height: 2, iceTicks: 6 * 30 },
     tip: '¡Hielo! Si pisas la escarcha, resbalas de largo',
+  },
+  // --- México (etapa 11) ---
+  trajinera: {
+    id: 'trajinera',
+    name: 'Trajinera en los canales',
+    country: 'mexico',
+    scenery: 'canal',
+    hazard: null,
+    tip: null,
+  },
+  mercado: {
+    id: 'mercado',
+    name: 'Mercado',
+    country: 'mexico',
+    scenery: 'mercado',
+    hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 42, length: 3, stunTicks: 30, look: 'cajas' },
+    tip: '¡Cajas de fruta! Quítate de la sombra',
+  },
+  desierto: {
+    id: 'desierto',
+    name: 'Desierto con nopales',
+    country: 'mexico',
+    scenery: 'desierto',
+    hazard: { kind: 'wind', startTicks: 4 * 30, everyTicks: 9 * 15, warnTicks: 45, cells: 1, look: 'remolino' },
+    tip: '¡Remolino! Aléjate de la orilla hacia donde sopla',
   },
 } satisfies Record<string, Environment>;
 

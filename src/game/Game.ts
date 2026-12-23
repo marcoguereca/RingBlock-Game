@@ -28,7 +28,7 @@ import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { RIVALS } from '../data/tournament';
+import { PHASES, phaseOf, RIVALS } from '../data/tournament';
 import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, unlockedEnvironments, unlockedPaints, type Progress } from '../save/progress';
 import { TournamentScreen } from '../ui/tournamentScreen';
 import { IslandScreen } from '../ui/islandScreen';
@@ -113,7 +113,7 @@ export class Game {
   private progress: Progress = loadProgress(browserStorage());
   /** Pinturas del jugador 2 en 2 jugadores (solo mientras el juego está abierto). */
   private p2Paints: RobotPaints = { brick: 'original', speedy: 'original', titan: 'original' };
-  /** Rival del torneo que se está jugando (0 a 4) o null en partida rápida. */
+  /** Rival del torneo que se está jugando (índice en RIVALS) o null en partida rápida. */
   private tourIndex: number | null = null;
   /** La última partida del torneo la ganó el jugador. */
   private tourWon = false;
@@ -213,6 +213,8 @@ export class Game {
       (i) => this.startTournamentRival(i),
       () => this.showIsland(),
       (i) => this.tourView.select(i),
+      // Se llama al entrar al torneo y al cambiar de país (antes de elegir el rival).
+      (phase) => this.tourView.build(this.progress, phase),
     );
     this.islandUi = new IslandScreen(
       document,
@@ -360,7 +362,7 @@ export class Game {
       paints: [this.progress.paints, p2],
       unlocked: unlockedPaints(this.progress),
       cpuLabel: rival
-        ? `Rival ${this.tourIndex! + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
+        ? `${phaseOf(this.tourIndex!).name} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
         : this.opponent.kind === 'cpu'
           ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
           : null,
@@ -404,8 +406,11 @@ export class Game {
   private updateStationCard(): void {
     const st = STATIONS[this.island.index];
     const b = this.progress.beaten;
+    const next = phaseOf(b);
     const desc: Record<StationId, string> = {
-      torneo: isChampion(this.progress) ? '¡Eres campeón! Repite a cualquier rival' : `Sigue: ${RIVALS[b].name} · rival ${b + 1} de ${RIVALS.length}`,
+      torneo: isChampion(this.progress)
+        ? '¡Eres campeón! Repite a cualquier rival'
+        : `Sigue: ${RIVALS[b].name} · ${next.name}, rival ${b - next.from + 1} de ${next.planned}`,
       solo: 'Partida rápida contra la computadora',
       dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
       garaje: 'Próximamente: pinturas y cuchillas laterales',
@@ -491,7 +496,6 @@ export class Game {
     this.sea.decor.visible = false;
     this.sea.setPalette({ ...WATER.mar, pale: WATER.mar.light, foam: WATER.mar.pale, waves: 0.35 });
     document.getElementById('match-over')!.hidden = true;
-    this.tourView.build(this.progress);
     this.tournament.show(this.progress, mode === 'pro' ? 'Clásico' : 'Arcade', focus);
     this.input.clear();
   }
@@ -506,7 +510,11 @@ export class Game {
   /** Botón "Revancha" / "Siguiente rival" (o la tecla R) al terminar la partida. */
   private rematchAction(): void {
     if (this.tourIndex !== null && this.tourWon && this.tourIndex + 1 < RIVALS.length) {
-      this.startTournamentRival(this.tourIndex + 1);
+      // Al terminar un país se ve primero el mapa del que sigue.
+      if (phaseOf(this.tourIndex + 1) !== phaseOf(this.tourIndex)) {
+        this.tourIndex += 1;
+        this.showTournament(this.pendingMode);
+      } else this.startTournamentRival(this.tourIndex + 1);
       return;
     }
     this.startRematch();
@@ -534,13 +542,21 @@ export class Game {
       if (newPaint) {
         const sw = paintSwatch(this.picks[0], newPaint);
         const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-        const champ = isChampion(progress) ? ' ¡Eres campeón del torneo!' : '';
+        // ¿Era el último de su país? Se anuncia el país que se abre.
+        const phase = phaseOf(this.tourIndex);
+        const opened = PHASES.find((p) => p.from === this.tourIndex! + 1);
+        const champ = isChampion(progress)
+          ? ' ¡Eres campeón del torneo!'
+          : opened
+            ? ` ¡Campeón de ${phase.name}! Se abrió ${opened.name}.`
+            : '';
         reward.innerHTML = `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.${champ}`;
         reward.hidden = false;
       }
     }
     const next = this.tourWon && this.tourIndex !== null && this.tourIndex + 1 < RIVALS.length;
-    rematchBtn.firstChild!.textContent = next ? 'Siguiente rival ' : 'Revancha ';
+    const trip = next && phaseOf(this.tourIndex! + 1) !== phaseOf(this.tourIndex!);
+    rematchBtn.firstChild!.textContent = trip ? `Ir a ${phaseOf(this.tourIndex! + 1).name} ` : next ? 'Siguiente rival ' : 'Revancha ';
   }
 
   private startBout(mode: ModeId): void {
@@ -691,13 +707,15 @@ export class Game {
         break;
       case 'hazardStrike': {
         const arena = this.bout.match.arena;
+        const def = this.bout.hazard.def;
+        const look = def && (def.kind === 'wind' || def.kind === 'falling') ? def.look : undefined;
         if (e.kind === 'wind') {
-          // Ráfaga: pétalos que salen volando y polvo junto a cada robot.
+          // Ráfaga: pétalos (o arena del remolino) que salen volando junto a cada robot.
           const v = e.dir ? DIR_VECTORS[e.dir] : { dx: 1, dy: 0 };
           this.scenery.rooftop.blow(v.dx, v.dy);
           for (const r of this.bout.match.robots) {
             const w = toWorld(arena, r.x, r.y);
-            this.effects.burst(w.x, 0.3, w.z, [0xf8bfd0, 0xffffff], 8, 2);
+            this.effects.burst(w.x, 0.3, w.z, look === 'remolino' ? [0xe2c792, 0xc99a5c] : [0xf8bfd0, 0xffffff], 8, 2);
           }
           this.sfx.gust();
         } else if (e.kind === 'ice') {
@@ -707,10 +725,13 @@ export class Game {
           }
           this.sfx.freeze();
         } else if (e.kind === 'falling') {
-          // El tallo pega: hojas y astillas a lo largo de la fila.
+          // El tallo (o las cajas) pega: hojas y astillas, o fruta, a lo largo de la fila.
           for (const c of e.cells) {
             const w = toWorld(arena, c.x, c.y);
-            this.effects.burst(w.x, 0.3, w.z, [0x9fbf4f, 0xe0c45a], 6);
+            if (look === 'cajas') {
+              this.effects.burst(w.x, 0.3, w.z, [0xf06a1a, 0xffd23f], 5);
+              this.effects.burst(w.x, 0.3, w.z, [0xd3262e, 0xb8864e], 4);
+            } else this.effects.burst(w.x, 0.3, w.z, [0x9fbf4f, 0xe0c45a], 6);
           }
           this.sfx.thud();
         } else {
@@ -959,6 +980,14 @@ export class Game {
         this.forcedEnv = id && id in ENVIRONMENTS ? (id as EnvironmentId) : null;
         this.setEnvironment(this.forcedEnv ?? 'mar');
         return { environment: this.env };
+      },
+      winMatch: () => {
+        // Para pruebas: termina la partida como ganada por el jugador 1 (premios y pantalla final).
+        this.bout.phase = 'matchOver';
+        this.bout.matchWinner = 0;
+        this.bout.wins = [2, 0];
+        this.onMatchOver();
+        return { beaten: this.progress.beaten };
       },
       setRobots: (ids: string[]) => {
         // Para pruebas: fija los robots y empieza la partida de nuevo con el mismo modo.

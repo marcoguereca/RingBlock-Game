@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import type { SceneryId } from '../data/environments';
+import { CanalScenery } from './canalScenery';
+import { DesertScenery } from './desertScenery';
+import { MarketScenery } from './marketScenery';
 import { RooftopScenery } from './rooftopScenery';
 import { WATER, type SeaView } from './seaView';
 import { SnowScenery } from './snowScenery';
@@ -27,7 +30,14 @@ const LOOKS: Record<SceneryId, Look> = {
   // Atardecer rosado sobre la ciudad; "caer" es caer al piso de la azotea (polvo gris).
   azotea: { sky: 0xf0c6b4, hemiSky: 0xffe6da, hemiGround: 0x4a3a52, hemi: 1.3, sun: 0xffd0a8, sunPower: 2.1, splash: [0xd8d4cc, 0x9a968e] },
   nevado: { sky: 0xdfe8ef, hemiSky: 0xf4f8ff, hemiGround: 0x5a7080, hemi: 1.45, sun: 0xfff6ea, sunPower: 2.0, splash: [0xffffff, 0x8fd6d0] },
+  // México. En el mercado y el desierto "caer" es caer al piso: polvo en vez de agua.
+  canal: { sky: 0xcfe3e8, hemiSky: 0xf6fbff, hemiGround: 0x2c5a4a, hemi: 1.35, sun: 0xfff1d8, sunPower: 2.1, splash: [0xd6efd8, 0x6fb59a] },
+  mercado: { sky: 0xf3dcc0, hemiSky: 0xfff2e0, hemiGround: 0x6a3f2a, hemi: 1.3, sun: 0xffe8c4, sunPower: 2.1, splash: [0xe8cfa0, 0xb8864e] },
+  desierto: { sky: 0xf2b680, hemiSky: 0xffe2c0, hemiGround: 0x7a4a2a, hemi: 1.25, sun: 0xffc890, sunPower: 2.3, splash: [0xe8d0a0, 0xc99a5c] },
 };
+
+/** Lugares sin agua: el piso lo pone el propio paisaje. */
+const DRY: ReadonlySet<SceneryId> = new Set<SceneryId>(['azotea', 'mercado', 'desierto']);
 
 /** Azar fijo para que la decoración salga igual cada vez. */
 function rand(seed: number): () => number {
@@ -44,6 +54,9 @@ export class Scenery {
   private readonly volcano: Volcano;
   readonly rooftop: RooftopScenery;
   private readonly snow: SnowScenery;
+  private readonly canal: CanalScenery;
+  private readonly market: MarketScenery;
+  private readonly desert: DesertScenery;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -56,7 +69,11 @@ export class Scenery {
     this.volcano = new Volcano(waterY);
     this.rooftop = new RooftopScenery(waterY);
     this.snow = new SnowScenery(waterY);
+    this.canal = new CanalScenery(waterY);
+    this.market = new MarketScenery(waterY);
+    this.desert = new DesertScenery(waterY);
     scene.add(this.bamboo.group, this.volcano.group, this.rooftop.group, this.snow.group);
+    scene.add(this.canal.group, this.market.group, this.desert.group);
     this.set('mar');
   }
 
@@ -74,13 +91,16 @@ export class Scenery {
     this.hemi.intensity = look.hemi;
     this.sun.color.set(look.sun);
     this.sun.intensity = look.sunPower;
-    this.sea.setPalette(id === 'bambu' ? WATER.estanque : id === 'volcan' ? WATER.lava : id === 'nevado' ? WATER.termal : WATER.mar);
-    this.sea.group.visible = id !== 'azotea'; // en la azotea no hay agua: abajo está el piso
+    this.sea.setPalette(id === 'bambu' ? WATER.estanque : id === 'volcan' ? WATER.lava : id === 'nevado' ? WATER.termal : id === 'canal' ? WATER.canal : WATER.mar);
+    this.sea.group.visible = !DRY.has(id);
     this.sea.decor.visible = id === 'mar';
     this.bamboo.group.visible = id === 'bambu';
     this.volcano.group.visible = id === 'volcan';
     this.rooftop.group.visible = id === 'azotea';
     this.snow.group.visible = id === 'nevado';
+    this.canal.group.visible = id === 'canal';
+    this.market.group.visible = id === 'mercado';
+    this.desert.group.visible = id === 'desierto';
   }
 
   update(dt: number, time: number): void {
@@ -88,6 +108,9 @@ export class Scenery {
     if (this.current === 'volcan') this.volcano.update(dt, time);
     if (this.current === 'azotea') this.rooftop.update(dt, time);
     if (this.current === 'nevado') this.snow.update(dt, time);
+    if (this.current === 'canal') this.canal.update(time);
+    if (this.current === 'mercado') this.market.update(time);
+    if (this.current === 'desierto') this.desert.update(time);
   }
 }
 

@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import type { HazardState } from '../rules/hazards';
 import { DIR_VECTORS, type Arena, type Cell } from '../rules/types';
 import { toWorld } from './arenaView';
+import { BoxBatch } from './boxBatch';
 
 // Dibujo de los peligros que no son casillas:
-// - "Cosas que caen": sombra con borde amarillo en las casillas avisadas y un tallo de bambú parado en
-//   la punta de la fila que se tambalea, se vence como árbol cortado sobre ellas y queda tirado un momento.
-// - "Empujón" (viento): flechas blancas que corren por el ring hacia donde va a soplar y la orilla de ese
-//   lado marcada con el borde amarillo (de ahí te saca la ráfaga).
+// - "Cosas que caen": sombra con borde amarillo en las casillas avisadas y, parado en la punta de la
+//   fila, un tallo de bambú (o una torre de cajas de fruta) que se tambalea, se vence sobre ellas y
+//   queda tirado un momento.
+// - "Empujón" (viento): flechas que corren por el ring hacia donde va a soplar y la orilla de ese lado
+//   marcada con el borde amarillo (de ahí te saca la ráfaga). En el desierto las flechas son de arena y
+//   un remolino se forma del lado contrario y cruza el ring con la ráfaga.
 // La lava y el hielo los dibuja ArenaView (son casillas).
 // Solo lee el estado de las reglas.
 
@@ -16,6 +19,8 @@ const MAX_ARROWS = 100;
 /** Pasos que el tallo se queda tirado después del golpe antes de hundirse. */
 const LIE_TICKS = 36;
 const SINK_TICKS = 24;
+/** Pasos que tarda el remolino en cruzar el ring después de la ráfaga. */
+const SWEEP_TICKS = 24;
 
 export class HazardView {
   readonly group = new THREE.Group();
@@ -25,6 +30,10 @@ export class HazardView {
   /** Bisagra en la base: de parado (90°) a acostado (0°). */
   private readonly hinge = new THREE.Group();
   private readonly stalk = new THREE.Group();
+  private readonly crates = new THREE.Group();
+  /** Remolino de arena del desierto. */
+  private readonly whirl = new THREE.Group();
+  private readonly arrowMat: THREE.MeshBasicMaterial;
   /** Flechas del viento, una por casilla (un solo dibujo). */
   private readonly arrows: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
@@ -42,19 +51,19 @@ export class HazardView {
       this.group.add(m);
     }
     this.buildStalk(3);
-    this.stalk.position.x = 1.5; // el tallo va de la bisagra (0) a la punta (3)
-    this.hinge.add(this.stalk);
+    this.buildCrates(3);
+    this.stalk.position.x = this.crates.position.x = 1.5; // van de la bisagra (0) a la punta (3)
+    this.hinge.add(this.stalk, this.crates);
+    this.buildWhirl();
+    this.group.add(this.whirl);
     this.pivot.add(this.hinge);
     this.group.add(this.pivot);
     this.pivot.visible = false;
 
     const arrowGeo = new THREE.PlaneGeometry(0.8, 0.8);
     arrowGeo.rotateX(-Math.PI / 2);
-    this.arrows = new THREE.InstancedMesh(
-      arrowGeo,
-      new THREE.MeshBasicMaterial({ map: arrowTexture(), transparent: true, opacity: 0.9, depthWrite: false }),
-      MAX_ARROWS,
-    );
+    this.arrowMat = new THREE.MeshBasicMaterial({ map: arrowTexture(), transparent: true, opacity: 0.9, depthWrite: false });
+    this.arrows = new THREE.InstancedMesh(arrowGeo, this.arrowMat, MAX_ARROWS);
     this.arrows.renderOrder = 3;
     this.arrows.frustumCulled = false;
     this.arrows.count = 0;
@@ -91,6 +100,38 @@ export class HazardView {
     }
   }
 
+  /** Torre de cajas de fruta, acostada a lo largo del eje x y centrada (una caja por casilla). */
+  private buildCrates(length: number): void {
+    const b = new BoxBatch();
+    const fruit = [0xf06a1a, 0xd3262e, 0xffd23f];
+    for (let i = 0; i < length; i++) {
+      const x = -length / 2 + 0.5 + i;
+      b.add(0.86, 0.34, 0.72, x, 0, 0, i % 2 ? 0xc19159 : 0xb0804a);
+      for (const z of [-0.37, 0.37]) b.add(0.88, 0.07, 0.04, x, 0, z, 0x7a5230);
+      for (const dx of [-0.44, 0.44]) b.add(0.05, 0.4, 0.76, x + dx, 0, 0, 0x7a5230);
+      for (let k = 0; k < 6; k++) b.add(0.22, 0.18, 0.22, x - 0.24 + (k % 3) * 0.24, 0.24, k < 3 ? -0.16 : 0.16, fruit[i % fruit.length]);
+    }
+    this.crates.add(b.build());
+  }
+
+  /** Remolino: anillos de bloques de arena, cada vez más anchos hacia arriba. */
+  private buildWhirl(): void {
+    for (let k = 0; k < 6; k++) {
+      const b = new BoxBatch();
+      const radius = 0.14 + k * 0.13;
+      const n = 5 + k * 2;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const s = 0.14 + ((i * 7 + k) % 3) * 0.04;
+        b.add(s * 1.5, s * 0.7, s, Math.cos(a) * radius, 0, Math.sin(a) * radius, i % 3 ? 0xd9a866 : 0xa8743f, -a + Math.PI / 2);
+      }
+      const ring = b.build(false, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.8, depthWrite: false }));
+      ring.position.y = 0.2 + k * 0.28;
+      this.whirl.add(ring);
+    }
+    this.whirl.visible = false;
+  }
+
   /**
    * `clock` = pasos del asalto (con `alpha`, la fracción del siguiente paso, para que se vea suave).
    * Sin peligro de cosas que caen, no dibuja nada.
@@ -105,10 +146,16 @@ export class HazardView {
     const now = clock + alpha;
     if (def.kind === 'wind') {
       this.pivot.visible = false;
+      const sand = def.look === 'remolino';
+      this.arrowMat.color.set(sand ? 0xffd08a : 0xffffff);
       this.updateWind(h, arena, now, def.warnTicks);
+      this.updateWhirl(h, arena, now, def.warnTicks, sand);
       return;
     }
     this.arrows.count = 0;
+    this.whirl.visible = false;
+    this.crates.visible = def.look === 'cajas';
+    this.stalk.visible = !this.crates.visible;
 
     // Sombra: se oscurece y se agranda mientras el tallo baja.
     const warn = h.warning;
@@ -177,6 +224,27 @@ export class HazardView {
       }
     this.arrows.count = n;
     this.arrows.instanceMatrix.needsUpdate = true;
+  }
+
+  /** El remolino crece del lado de donde va a soplar y, con la ráfaga, cruza todo el ring. */
+  private updateWhirl(h: HazardState, arena: Arena, now: number, warnTicks: number, on: boolean): void {
+    const dir = h.windDir;
+    const since = h.lastStrike ? now - h.lastStrike.at : Infinity;
+    const warning = h.warning.length > 0;
+    this.whirl.visible = on && !!dir && (warning || since < SWEEP_TICKS);
+    if (!this.whirl.visible || !dir) return;
+    const v = DIR_VECTORS[dir];
+    const half = (Math.max(arena.width, arena.height) + 1) / 2;
+    const p = warning ? THREE.MathUtils.clamp(1 - (h.strikeAt - now) / warnTicks, 0, 1) : 1;
+    // Se forma sobre la primera fila del lado de donde sopla (para que se vea) y luego cruza el ring.
+    const from = 1 - half;
+    const travel = warning ? from : from + (since / SWEEP_TICKS) * half * 2.4;
+    this.whirl.position.set(v.dx * travel, 0, v.dy * travel);
+    this.whirl.scale.setScalar(warning ? 0.35 + 0.8 * p : 1.15);
+    this.whirl.children.forEach((ring, k) => {
+      ring.rotation.y = now * (0.35 - k * 0.025);
+      ring.position.x = Math.sin(now * 0.2 + k * 0.9) * 0.08 * k;
+    });
   }
 
   /** Pone el tallo con la base en la punta de la fila más cercana a la orilla, mirando hacia la otra punta. */

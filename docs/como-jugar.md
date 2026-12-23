@@ -26,7 +26,7 @@ Al abrir el juego estás en una islita con tu robot y 5 estaciones:
 
 | Estación | Qué hace |
 |---|---|
-| **Torneo** | Abre el mapa de Japón con los 5 rivales; cada uno está en el lugar donde pelea |
+| **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
 | **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
 | **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
 | **Garaje** | Próximamente: pinturas y cuchillas laterales |
@@ -42,11 +42,16 @@ Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú*
 
 ## Torneo
 
-Cinco rivales en escalera: **Koi (pez) → Tanuki (mapache) → Kitsune (zorro) → Saru (mono de las nieves) → Ryu (dragón)**, cada uno en su lugar del mapa de Japón. Los
-vencidos llevan ✓ y banderín, el que sigue brilla y los demás están escondidos en la niebla. Con
-`←` `→` (o tocando una islita) eliges rival y con **¡Pelear!** (o `Enter`) peleas. Solo peleas contra
-el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas **su
-pintura**. El avance se guarda en el navegador (en cada dirección por separado).
+El torneo se juega **por países**, en escalera:
+
+- **Japón:** Koi (pez) → Tanuki (mapache) → Kitsune (zorro) → Saru (mono de las nieves) → Ryu (dragón).
+- **México** (se abre al vencer a Ryu): Axolotl → Colibrí → Coyote (dos rivales más llegan pronto).
+
+Cada rival está en su lugar del mapa. Los vencidos llevan ✓ y banderín, el que sigue brilla y los
+demás están escondidos en la niebla. Con `←` `→` (o tocando su parada) eliges rival y con
+**¡Pelear!** (o `Enter`) peleas. Con las pestañas de arriba (o `↑` `↓`) cambias de país. Solo peleas
+contra el que sigue; los que ya venciste se pueden repetir. Al vencer a un rival por primera vez ganas
+**su pintura**. El avance se guarda en el navegador (en cada dirección por separado).
 
 Cada rival pelea en **su lugar**: Koi en el mar con torii, Tanuki en el bosque de bambú, Kitsune en
 la azotea de la torre roja, Saru en el monte nevado y Ryu en el volcán. En **Arcade** los lugares
@@ -59,6 +64,11 @@ tienen peligros que siempre avisan (el mar no tiene):
 - **Monte nevado:** la escarcha azul se vuelve hielo; si entras rodando, te sigues de largo hasta salir
   del hielo (¡cuidado si el hielo llega a la orilla!).
 - **Volcán:** las casillas que se ponen rojas se vuelven lava; sal de ellas antes de que se derritan.
+
+En México: Axolotl pelea en una **trajinera en los canales** (sin peligro), Colibrí en el **mercado**
+(caen torres de cajas de fruta: quítate de la sombra) y Coyote en el **desierto** (un remolino de arena
+empuja; aléjate de la orilla hacia donde apuntan las flechas). Ojo con Coyote: cuando cargas, te ataca
+por donde no estás apuntando.
 
 En **Clásico** no hay peligros: solo cambia el paisaje. En **1 y 2 jugadores** el lugar sale al azar
 entre los que ya abriste en el torneo (al principio, solo el mar).
