@@ -3,6 +3,16 @@
 
 type Wave = OscillatorType;
 
+/**
+ * En modo silencio el iPhone calla el audio web, salvo que la página diga que reproduce sonido.
+ * Solo Safari tiene `audioSession` (iOS 16.4 o más nuevo); en los demás no hace nada.
+ */
+function playEvenInSilentMode(): void {
+  if (typeof navigator === 'undefined') return;
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
+}
+
 export class Sfx {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
@@ -14,8 +24,9 @@ export class Sfx {
   constructor() {
     window.addEventListener('keydown', this.unlock);
     window.addEventListener('pointerdown', this.unlock);
-    // En celulares, lo que cuenta como permiso para sonar es el toque completo (clic).
+    // En celulares, lo que cuenta como permiso para sonar es el toque completo (clic o al levantar el dedo).
     window.addEventListener('click', this.unlock);
+    window.addEventListener('touchend', this.unlock);
   }
 
   /** Llama a `fn` una vez cuando ya se pueda oír: enseguida, o con el primer toque o tecla. */
@@ -225,6 +236,7 @@ export class Sfx {
     window.removeEventListener('keydown', this.unlock);
     window.removeEventListener('pointerdown', this.unlock);
     window.removeEventListener('click', this.unlock);
+    window.removeEventListener('touchend', this.unlock);
     void this.ctx?.close();
   }
 
@@ -239,12 +251,14 @@ export class Sfx {
     if (!this.ctx) {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) return null;
+      playEvenInSilentMode();
       this.ctx = new Ctor();
       this.out = this.ctx.createGain();
       this.out.gain.value = this.volume;
       this.out.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // El iPhone lo deja en 'interrupted' (no 'suspended') tras una llamada o al cambiar de app.
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 
