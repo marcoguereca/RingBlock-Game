@@ -20,6 +20,8 @@ export class SettingsPanel {
     root: Document,
     private settings: Settings,
     private readonly onChange: (s: Settings) => void,
+    /** Intenta sonar y devuelve qué decirle a la persona. */
+    onTestSound: () => Promise<string>,
   ) {
     const $ = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
     this.panel = $('settings');
@@ -48,6 +50,13 @@ export class SettingsPanel {
     for (const input of [this.el.quality, this.el.motion, this.el.fps]) input.addEventListener('change', read);
     this.el.fullscreen.addEventListener('click', () => this.toggleFullscreen());
     document.addEventListener('fullscreenchange', () => this.paintFullscreen());
+    $('settings-sound').addEventListener('click', () => {
+      void onTestSound().then((text) => {
+        const status = $('settings-sound-status');
+        status.textContent = text;
+        status.hidden = false;
+      });
+    });
     $('settings-reset').addEventListener('click', () => {
       this.settings = { ...DEFAULT_SETTINGS };
       this.paint();
@@ -68,6 +77,7 @@ export class SettingsPanel {
     this.returnFocus = document.activeElement as HTMLElement | null;
     this.onClose = onClose ?? null;
     this.paint();
+    this.panel.querySelector<HTMLElement>('#settings-sound-status')!.hidden = true;
     this.panel.hidden = false;
     this.el.master.focus();
   }
