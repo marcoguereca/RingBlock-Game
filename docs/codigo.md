@@ -47,6 +47,8 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Las piezas de los rivales: números, nombres y en qué orden se sueltan | `src/data/parts.ts` |
 | El cuarto del taller | `src/render/workshopView.ts` |
 | El estadio del menú de inicio | `src/render/stadium.ts` |
+| La palanca del celular | `src/input/stick.ts`, `src/input/touch.ts` |
+| El ajuste de ventanas al tamaño de la pantalla | `src/ui/fit.ts` |
 | Las imágenes de las piezas y la animación del premio | `src/render/partThumbs.ts`, `src/ui/prizeScreen.ts` |
 | Qué robots se pueden elegir en cada pantalla | `src/save/roster.ts` |
 | Cambiar tiempos de asalto, tambaleo o encogimiento | `src/data/modes.ts` |
@@ -63,7 +65,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 247 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
+| `npm test` | 259 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

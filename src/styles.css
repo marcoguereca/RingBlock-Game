@@ -214,7 +214,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .panel.small { width: min(340px, 100%); text-align: center; }
 .stack { display: grid; gap: 10px; margin-top: 18px; }
 .panel button.secondary { margin-top: 10px; }
-.panel.settings { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.panel.settings { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .panel.settings fieldset { border: 0; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #f3f6fa; display: grid; gap: 10px; }
 .panel.settings legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-weight: 900; font-size: 15px; }
 .slider { display: grid; grid-template-columns: 9.5em 1fr 3ch; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
@@ -632,3 +632,17 @@ body.prize-open #match-over { visibility: hidden; }
 @keyframes prize-float { 50% { translate: 0 -6px; } }
 @keyframes prize-text { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 .prize-box button { padding: 10px 26px; border-radius: 12px; border: 2px solid var(--ink); background: #ffd23f; color: var(--ink); font: inherit; font-weight: 900; cursor: pointer; }
+/* Pantalla bajita: Configuración en dos columnas y el taller con solo la lista de piezas desplazable. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel.settings { width: min(720px, 100%); max-height: calc(100dvh - 16px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .panel.settings h2 { grid-column: 1 / -1; margin: 0; font-size: 20px; text-align: center; }
+  .panel.settings fieldset { margin: 0; padding: 8px 10px; gap: 6px; align-content: start; }
+  .panel.settings .actions { grid-column: 1 / -1; }
+  .panel.settings .actions button { padding: 6px 16px; font-size: 14px; }
+  .panel.settings .slider { grid-template-columns: 7.5em 1fr 3ch; gap: 6px; font-size: 13px; }
+  .panel.settings .note { font-size: 11px; }
+  .pick.garage-card { display: flex; flex-direction: column; }
+  .garage-card > * { flex: none; }
+  .garage-card > .options { flex: 1 1 0; min-height: 60px; max-height: none; align-content: start; }
+  .garage-card > .options[hidden] { display: none; }
+}
