@@ -17,6 +17,8 @@ export interface RobotKit {
   motors(): THREE.Group;
   /** Un grupo por rueda, centrado en su eje. */
   wheels(): THREE.Group[];
+  /** Lo de las ruedas que no gira (la banda de una oruga). */
+  wheelFrame?(): THREE.Group;
   centerBlade(): THREE.Group;
   sideBlades(): SideBlades;
 }
@@ -50,7 +52,7 @@ export function bake(group: THREE.Group): THREE.Group {
 }
 
 /** Arma un robot con sus piezas. Los materiales con `userData.glow` brillan al cargar. */
-export function assemble(name: string, kit: RobotKit): RobotModel {
+export function assemble(name: string, kit: Omit<RobotKit, 'sideBlades'>): RobotModel {
   const root = new THREE.Group();
   root.name = name;
   const body = bake(kit.body());
@@ -58,6 +60,8 @@ export function assemble(name: string, kit: RobotKit): RobotModel {
   const wheels = kit.wheels().map(bake);
   const axle = new THREE.Group();
   axle.add(...wheels);
+  const frame = kit.wheelFrame?.();
+  if (frame) axle.add(bake(frame));
   const center = bake(kit.centerBlade());
   body.name = 'cuerpo';
   motors.name = 'motores';

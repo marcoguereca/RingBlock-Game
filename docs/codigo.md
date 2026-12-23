@@ -35,7 +35,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/input/` | Teclado y cruceta táctil → intenciones | No toca el estado |
 | `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, taller-isla (`islandView.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
 | `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
-| `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, garaje (`garageScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
+| `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
 | `src/save/` | Opciones y progreso del torneo en `localStorage`, con número de versión | Un guardado dañado nunca rompe el juego |
 | `src/game/` | El director: ciclo de paso fijo, cambia de pantalla y conecta todo | El único que conoce a todos |
 
@@ -44,6 +44,11 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Quiero... | Archivo |
 |---|---|
 | Que un robot sea más rápido o pesado | `src/data/robots.ts` (sus piezas) |
+| Las piezas de los rivales: números, nombres y en qué orden se sueltan | `src/data/parts.ts` |
+| El cuarto del taller | `src/render/workshopView.ts` |
+| El estadio del menú de inicio | `src/render/stadium.ts` |
+| Las imágenes de las piezas y la animación del premio | `src/render/partThumbs.ts`, `src/ui/prizeScreen.ts` |
+| Qué robots se pueden elegir en cada pantalla | `src/save/roster.ts` |
 | Cambiar tiempos de asalto, tambaleo o encogimiento | `src/data/modes.ts` |
 | Cambiar distancias de empuje o tiempos de carga | `src/data/timing.ts` |
 | Que la computadora juegue distinto | `src/data/ai.ts` y `src/data/tournament.ts` |
@@ -58,7 +63,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 176 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
+| `npm test` | 247 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

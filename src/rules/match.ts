@@ -261,7 +261,7 @@ function dashesMeet(a: RobotState, b: RobotState): boolean {
 // Empuje: TODO empujón pasa por aquí. En el futuro, el "calor" del defensor se multiplica aquí.
 
 export function pushCells(base: number, attacker: RobotStats, defender: RobotStats): number {
-  return Math.max(1, Math.round((base * attacker.force) / defender.weight));
+  return Math.max(1, Math.round((base * attacker.force) / (defender.weight * (defender.traction ?? 1))));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -374,7 +374,7 @@ function readIntents(state: MatchState, intents: readonly Intent[], events: Game
 
 /** ¿Acaba de llegar (rodando o empujado) a una casilla con hielo? Entonces se resbala. */
 function slidingOn(state: MatchState, r: RobotState): boolean {
-  if (!state.ice.length) return false;
+  if (!state.ice.length || r.stats.noSlide) return false;
   const m = r.motion;
   if ((m.kind !== 'roll' && m.kind !== 'push') || m.toX !== r.x || m.toY !== r.y) return false;
   if (m.fromX === r.x && m.fromY === r.y) return false;
@@ -394,6 +394,8 @@ export function blowRobots(state: MatchState, dir: Dir, cells: number): GameEven
   const order = state.robots.slice().sort((a, b) => b.x * v.dx + b.y * v.dy - (a.x * v.dx + a.y * v.dy));
   for (const r of order) {
     if (r.mode === 'falling' || r.mode === 'out' || r.mode === 'dashing') continue;
+    const blown = Math.round(cells * (r.stats.wind ?? 1));
+    if (!blown) continue; // agarre alto: el viento no lo mueve
     if (r.mode === 'teetering') {
       if (r.teeterDir === dir) {
         const out = ahead(r.x, r.y, dir);
@@ -402,7 +404,7 @@ export function blowRobots(state: MatchState, dir: Dir, cells: number): GameEven
       continue;
     }
     const tmp: GameEvent[] = [];
-    push(state, r, dir, cells, -1, tmp);
+    push(state, r, dir, blown, -1, tmp);
     events.push(...tmp.filter((e) => e.type !== 'push')); // no es un golpe del rival
   }
   checkRoundOver(state, events);

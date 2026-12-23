@@ -1,10 +1,14 @@
+import type * as THREE from 'three';
 import type { PaintId } from '../../data/paints';
+import { isOriginal, stockBuild, type Build, type PartSource } from '../../data/parts';
 import type { RobotId } from '../../data/robots';
 import { applyPaint } from '../paint';
 import { buildBrick } from './brick';
 import { brickKit } from './brickKit';
 import { buildBrickC } from './brickVariants';
 import type { RobotModel } from './kit';
+import { KITS as RIVAL_KITS } from './nuevos';
+import type { NewKit } from './nuevos/shared';
 import { assemble, type SideBlades } from './parts';
 import { speedyKit } from './speedyKit';
 import { buildQro } from './qro';
@@ -56,6 +60,45 @@ export function buildRobotModel(id: RobotId, variant: ModelVariant = activeVaria
     addSideBlades() {
       const side = SIDE_BLADES[id]();
       applyPaint(side.root, id, paint);
+      model.root.add(side.root);
+      return side;
+    },
+  };
+}
+
+/** De dónde sale el dibujo de cada pieza. */
+const KIT_OF: Record<PartSource, NewKit> = { brick: brickKit, speedy: speedyKit, titan: titanKit, ...RIVAL_KITS };
+
+/** Un robot armado con piezas. La pintura solo cambia las de Brick, Speedy y Titan. */
+export function buildLook(build: Build, paint: PaintId = 'original'): BuiltRobot {
+  const whole = build.carcasa;
+  const stock = stockBuild(whole);
+  // ?modelos=a o c: solo se nota en Brick, Speedy y Titan tal como vienen.
+  const untouched = build.motores === stock.motores && build.llantas === stock.llantas && build.cuchilla === stock.cuchilla;
+  if (typeof window !== 'undefined' && untouched && isOriginal(whole) && activeVariant() !== DEFAULT_VARIANT) return buildRobotModel(whole, activeVariant(), paint);
+
+  const wheels = KIT_OF[build.llantas];
+  const model = assemble(whole, {
+    body: KIT_OF[build.carcasa].body,
+    motors: KIT_OF[build.motores].motors,
+    wheels: wheels.wheels,
+    wheelFrame: wheels.wheelFrame,
+    centerBlade: KIT_OF[build.cuchilla].centerBlade,
+  });
+  const dress = (part: THREE.Object3D, source: PartSource) => {
+    if (isOriginal(source)) applyPaint(part, source, paint);
+  };
+  const part = (name: string) => model.root.getObjectByName(name)!;
+  dress(part('cuerpo'), build.carcasa);
+  dress(part('motores'), build.motores);
+  dress(part('ruedas'), build.llantas);
+  dress(part('cuchilla-central'), build.cuchilla);
+  return {
+    ...model,
+    addSideBlades() {
+      const source = build.laterales ?? build.carcasa;
+      const side = (KIT_OF[source].sideBlades ?? brickKit.sideBlades)();
+      dress(side.root, source);
       model.root.add(side.root);
       return side;
     },

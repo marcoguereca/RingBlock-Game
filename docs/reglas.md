@@ -63,15 +63,27 @@ Sus números **se calculan a partir de sus piezas** (`src/data/robots.ts`, `src/
 
 Las pinturas solo cambian el color, nunca los números.
 
+## Piezas (desde la versión 1.3)
+
+Cada pieza de rival tiene algo bueno y algo malo. Las llantas deciden el **agarre**:
+
+- **Alto:** no resbalas en hielo ni lluvia, el viento no te mueve y los empujones te mueven menos.
+- **Medio** (Brick, Speedy y Titan): como siempre.
+- **Bajo:** los empujones te mandan más lejos.
+
+Algunas llantas además no resbalan, o dejan que el viento te mueva el doble.
+
 ## Cuchillas laterales (opcionales, desde la versión 1.1)
 
-Se ponen o quitan en el garaje, robot por robot. En Arcade y en Clásico:
+Se ponen o quitan en el taller, robot por robot (las de Brick, Speedy y Titan se abren al vencer a
+Ryu), o al elegir robot en una pelea; en 2 jugadores las dos tarjetas las tienen libres. En Arcade y
+en Clásico:
 
 - **Bajan** al empezar a cargar y **suben** al terminar la embestida (o si sueltas antes de tiempo,
   o si te empujan).
 - Abajo, el robot ocupa **3 casillas de ancho**: la embestida pega en las 3 columnas, rodar contra
   una cuchilla te empuja a ti y dos embestidas de frente chocan aunque vayan en columnas vecinas.
-- Cargar tarda **35 % más**.
+- Cargar tarda **35 % más** (con las de Ryu, 25 %; con las de Colibrí o Quetzal, 20 %).
 - **Riesgo:** si una cuchilla abajo queda fuera del ring (o sobre un hueco), pierdes. Sin tambaleo.
 - Las traen **Ryu, Colibrí, Quetzal y la computadora en Difícil**. Todos se quitan de tus 3 columnas,
   y los que las usan no cargan si una quedaría fuera del ring.

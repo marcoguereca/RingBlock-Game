@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { PaintId } from '../data/paints';
-import type { RobotId } from '../data/robots';
+import type { Build } from '../data/parts';
 import { disposeObject3D } from './dispose';
-import { buildRobotModel, type BuiltRobot } from './models';
+import { buildLook, type BuiltRobot } from './models';
+import { buildStadium, type Stadium } from './stadium';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 
-// Taller-isla (etapa 8, versión 1.1): una islita de bloques con 5 estaciones unidas por un camino.
+// Menú de inicio (1.3): un estadio de bloques con 5 estaciones unidas por un camino.
 // Tu robot rueda de una estación a otra. Solo dibuja: qué hace cada estación lo decide el juego.
 
 export type StationId = 'torneo' | 'solo' | 'dos' | 'garaje' | 'config';
@@ -25,7 +26,7 @@ export const STATIONS: readonly StationInfo[] = [
   { id: 'torneo', name: 'Torneo', at: [0, -3], prop: [1.4, -3.6] },
   { id: 'solo', name: '1 jugador', at: [3, -1], prop: [3.9, -1.5] },
   { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
-  { id: 'garaje', name: 'Garaje', at: [-2, 3], prop: [-2, 2] },
+  { id: 'garaje', name: 'Taller', at: [-2, 3], prop: [-2, 2] },
   { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
 ];
 
@@ -252,6 +253,9 @@ export class IslandView {
   readonly group = new THREE.Group();
   private readonly stations: StationView[] = [];
   private readonly holder = new THREE.Group();
+  private readonly stadium: Stadium;
+  /** «Reducir movimiento»: público y robots del centro quietos. */
+  calm = false;
   private model: BuiltRobot | null = null;
   private modelKey = '';
   private current = 0;
@@ -266,30 +270,13 @@ export class IslandView {
 
   constructor() {
     this.group.name = 'isla';
-    // Isla redonda de 9×9 con orilla de arena.
     const pathCells = new Set<string>();
     STATIONS.forEach((s, i) => {
       const next = STATIONS[(i + 1) % STATIONS.length];
       for (const [x, z] of pathBetween(s.at, next.at)) pathCells.add(`${x},${z}`);
     });
-    const cells: { x: number; z: number; color: number }[] = [];
-    for (let z = -4; z <= 4; z++) {
-      for (let x = -4; x <= 4; x++) {
-        const d = Math.hypot(x, z);
-        if (d > 4.6) continue;
-        const color = pathCells.has(`${x},${z}`) ? C.path : d > 3.7 ? C.sand : (x + z) % 2 ? C.grass : C.grass2;
-        cells.push({ x, z, color });
-      }
-    }
-    this.group.add(buildLand(cells));
-
-    // Árbol de bloques al centro: el taller tiene sombra.
-    const tree = new THREE.Group();
-    box(tree, 0.3, 1.1, 0.3, C.wood, 0, 0.55, 0);
-    box(tree, 1.2, 0.7, 1.2, 0x4f8a4a, 0, 1.35, 0);
-    box(tree, 0.8, 0.5, 0.8, 0x5f9a55, 0, 1.9, 0);
-    tree.position.set(0, 0, 0.5);
-    this.group.add(tree);
+    this.stadium = buildStadium(pathCells);
+    this.group.add(this.stadium.group);
 
     for (const info of STATIONS) {
       const glow = new THREE.MeshStandardMaterial({ color: C.pad, emissive: 0xffd23f, emissiveIntensity: 0, roughness: 0.7 });
@@ -326,16 +313,16 @@ export class IslandView {
     return this.route.length > 0;
   }
 
-  setRobot(id: RobotId, paint: PaintId, blades = false): void {
-    const key = `${id}:${paint}:${blades}`;
+  setRobot(build: Build, paint: PaintId): void {
+    const key = `${JSON.stringify(build)}:${paint}`;
     if (key === this.modelKey) return;
     if (this.model) {
       this.holder.remove(this.model.root);
       disposeObject3D(this.model.root);
     }
     this.modelKey = key;
-    this.model = buildRobotModel(id, undefined, paint);
-    if (blades) this.model.addSideBlades(); // guardadas
+    this.model = buildLook(build, paint);
+    if (build.laterales) this.model.addSideBlades(); // guardadas
     this.holder.add(this.model.root);
   }
 
@@ -396,6 +383,7 @@ export class IslandView {
 
   update(dt: number): void {
     this.time += dt;
+    if (!this.calm) this.stadium.update(this.time);
     // Rodar por el camino: 7 casillas por segundo.
     if (this.route.length) {
       let step = dt * 7;
