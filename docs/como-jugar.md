@@ -45,7 +45,7 @@ Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú*
 El torneo se juega **por países**, en escalera:
 
 - **Japón:** Koi (pez) → Tanuki (mapache) → Kitsune (zorro) → Saru (mono de las nieves) → Ryu (dragón).
-- **México** (se abre al vencer a Ryu): Axolotl → Colibrí → Coyote (dos rivales más llegan pronto).
+- **México** (se abre al vencer a Ryu): Axolotl → Colibrí → Coyote → Quetzal → Jaguar (el jefe).
 
 Cada rival está en su lugar del mapa. Los vencidos llevan ✓ y banderín, el que sigue brilla y los
 demás están escondidos en la niebla. Con `←` `→` (o tocando su parada) eliges rival y con
@@ -68,7 +68,9 @@ tienen peligros que siempre avisan (el mar no tiene):
 En México: Axolotl pelea en una **trajinera en los canales** (sin peligro), Colibrí en el **mercado**
 (caen torres de cajas de fruta: quítate de la sombra) y Coyote en el **desierto** (un remolino de arena
 empuja; aléjate de la orilla hacia donde apuntan las flechas). Ojo con Coyote: cuando cargas, te ataca
-por donde no estás apuntando.
+por donde no estás apuntando. Quetzal pelea en la **azotea con lluvia** (la lámina mojada te hace
+resbalar de largo) y Jaguar en la **pirámide en la selva** (las losas color arena que tiemblan se
+hunden y dejan un hueco).
 
 En **Clásico** no hay peligros: solo cambia el paisaje. En **1 y 2 jugadores** el lugar sale al azar
 entre los que ya abriste en el torneo (al principio, solo el mar).

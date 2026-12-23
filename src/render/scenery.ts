@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { SceneryId } from '../data/environments';
 import { CanalScenery } from './canalScenery';
 import { DesertScenery } from './desertScenery';
+import { JungleScenery } from './jungleScenery';
 import { MarketScenery } from './marketScenery';
+import { RainScenery } from './rainScenery';
 import { RooftopScenery } from './rooftopScenery';
 import { WATER, type SeaView } from './seaView';
 import { SnowScenery } from './snowScenery';
@@ -34,10 +36,13 @@ const LOOKS: Record<SceneryId, Look> = {
   canal: { sky: 0xcfe3e8, hemiSky: 0xf6fbff, hemiGround: 0x2c5a4a, hemi: 1.35, sun: 0xfff1d8, sunPower: 2.1, splash: [0xd6efd8, 0x6fb59a] },
   mercado: { sky: 0xf3dcc0, hemiSky: 0xfff2e0, hemiGround: 0x6a3f2a, hemi: 1.3, sun: 0xffe8c4, sunPower: 2.1, splash: [0xe8cfa0, 0xb8864e] },
   desierto: { sky: 0xf2b680, hemiSky: 0xffe2c0, hemiGround: 0x7a4a2a, hemi: 1.25, sun: 0xffc890, sunPower: 2.3, splash: [0xe8d0a0, 0xc99a5c] },
+  // Tarde de lluvia en la capital (gris azulado, pero el ring se sigue leyendo) y selva.
+  lluvia: { sky: 0x78889c, hemiSky: 0xe4ecff, hemiGround: 0x3a3f52, hemi: 1.45, sun: 0xdde6ff, sunPower: 1.7, splash: [0xbfd6ea, 0x7f9ab8] },
+  piramide: { sky: 0xbfdcc4, hemiSky: 0xf2fbe8, hemiGround: 0x2f4a26, hemi: 1.3, sun: 0xfff0c8, sunPower: 2.1, splash: [0xc9bfa6, 0x6a8a4a] },
 };
 
 /** Lugares sin agua: el piso lo pone el propio paisaje. */
-const DRY: ReadonlySet<SceneryId> = new Set<SceneryId>(['azotea', 'mercado', 'desierto']);
+const DRY: ReadonlySet<SceneryId> = new Set<SceneryId>(['azotea', 'mercado', 'desierto', 'lluvia', 'piramide']);
 
 /** Azar fijo para que la decoración salga igual cada vez. */
 function rand(seed: number): () => number {
@@ -57,6 +62,8 @@ export class Scenery {
   private readonly canal: CanalScenery;
   private readonly market: MarketScenery;
   private readonly desert: DesertScenery;
+  private readonly rain: RainScenery;
+  private readonly jungle: JungleScenery;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -73,7 +80,9 @@ export class Scenery {
     this.market = new MarketScenery(waterY);
     this.desert = new DesertScenery(waterY);
     scene.add(this.bamboo.group, this.volcano.group, this.rooftop.group, this.snow.group);
-    scene.add(this.canal.group, this.market.group, this.desert.group);
+    this.rain = new RainScenery(waterY);
+    this.jungle = new JungleScenery(waterY);
+    scene.add(this.canal.group, this.market.group, this.desert.group, this.rain.group, this.jungle.group);
     this.set('mar');
   }
 
@@ -101,6 +110,8 @@ export class Scenery {
     this.canal.group.visible = id === 'canal';
     this.market.group.visible = id === 'mercado';
     this.desert.group.visible = id === 'desierto';
+    this.rain.group.visible = id === 'lluvia';
+    this.jungle.group.visible = id === 'piramide';
   }
 
   update(dt: number, time: number): void {
@@ -111,6 +122,8 @@ export class Scenery {
     if (this.current === 'canal') this.canal.update(time);
     if (this.current === 'mercado') this.market.update(time);
     if (this.current === 'desierto') this.desert.update(time);
+    if (this.current === 'lluvia') this.rain.update(dt, time);
+    if (this.current === 'piramide') this.jungle.update(time);
   }
 }
 

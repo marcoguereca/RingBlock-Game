@@ -42,7 +42,7 @@ export function phaseOf(index: number): Phase {
   return PHASES[0];
 }
 
-/** Rivales que ya existen en una fase (en la 1.1 a México le faltan dos hasta la etapa 12). */
+/** Rivales que ya existen en una fase (nunca más que `planned`). */
 export function phaseRivals(phase: Phase): number[] {
   const out: number[] = [];
   for (let i = phase.from; i < Math.min(RIVALS.length, phase.from + phase.planned); i++) out.push(i);
@@ -129,6 +129,26 @@ export const RIVALS: readonly Rival[] = [
     blurb: 'Astuto: espera a que cargues y te pega por donde no apuntas.',
     knobs: { reactionTicks: 4, aggression: 0.45, mistakeRate: 0.015, edgeCaution: 0.95, dodge: 0.75, chargeFill: 0.55, counter: 0.85 },
     environment: 'desierto',
+    country: 'mexico',
+  },
+  {
+    id: 'quetzal',
+    name: 'Quetzal',
+    robot: 'titan',
+    paint: 'quetzal',
+    blurb: 'Elegante: cuida la orilla como nadie y casi no cae en trampas.',
+    knobs: { reactionTicks: 4, aggression: 0.65, mistakeRate: 0.01, edgeCaution: 1, dodge: 0.85, chargeFill: 0.7 },
+    environment: 'lluvia',
+    country: 'mexico',
+  },
+  {
+    id: 'jaguar',
+    name: 'Jaguar',
+    robot: 'brick',
+    paint: 'jaguar',
+    blurb: 'El jefe de México: pesado, veloz para decidir y sabe contraatacar.',
+    knobs: { reactionTicks: 3, aggression: 0.75, mistakeRate: 0.005, edgeCaution: 1, dodge: 0.9, chargeFill: 0.65, counter: 0.6 },
+    environment: 'piramide',
     country: 'mexico',
   },
 ];

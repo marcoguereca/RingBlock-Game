@@ -44,6 +44,8 @@ describe('mapa de México del torneo', () => {
   });
 
   it('cada rival de México está en la parada de su ambiente', () => {
-    RIVALS.filter((r) => r.country === 'mexico').forEach((r, k) => expect(map.spots[k].biome).toBe(r.environment));
+    const mexico = RIVALS.filter((r) => r.country === 'mexico');
+    expect(mexico).toHaveLength(map.spots.length);
+    mexico.forEach((r, k) => expect(map.spots[k].biome).toBe(r.environment));
   });
 });

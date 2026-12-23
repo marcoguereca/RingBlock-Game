@@ -549,3 +549,9 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - **Peligros** (mismas reglas, otra cara con `look`): mercado = cajas de fruta que caen; desierto = remolino de arena (flechas color arena y un remolino que cruza el ring), cada 4.5 s. La trajinera no tiene peligro.
   - **Pruebas:** 107 de reglas (11 nuevas: fases y guardado viejo, peligros de México, contraataque de Coyote y mapa de México). Atajo de prueba nuevo `winMatch()`.
   - Probado en el navegador de Claude (computadora y celular acostado): paso de Japón a México, pestañas, mapa, las tres peleas, Clásico sin peligro, sin errores; 126 a 165 dibujos por cuadro.
+- **Etapa 12 "México II: azotea con lluvia y pirámide"** (2026-12-23, rama `version-1.1`):
+  - **Rivales:** Quetzal (Titan, verde quetzal; cuida la orilla) y Jaguar, el jefe (Brick, negro y oro; reacciona en 3 pasos y contraataca). La fase de México queda completa; al vencer a Jaguar: "¡Eres campeón del torneo!".
+  - **Azotea de la capital con lluvia** (`rainScenery.ts`): tinacos, ropa tendida, tanques de gas, macetas, un perro, charcos, lluvia con ondas y casas de colores abajo. Peligro "resbalar" con **lámina mojada** acanalada (aviso azul oscuro), cada 4.5 s.
+  - **Pirámide en la selva** (`jungleScenery.ts`): losas con musgo, pirámides escalonadas, árboles, helechos, estatuas de jaguar y tucanes. Peligro "casillas que desaparecen": las **losas color arena tiemblan y se hunden** en un hueco (4 a la vez).
+  - **Pruebas:** 109 de reglas (cada país usa los mismos 4 tipos de peligro; las partidas de la computadora terminan en los 10 lugares).
+  - Probado en el navegador de Claude (computadora y celular acostado): lámina, losas, mapa completo y mensaje de campeón; sin errores. Dibujos por cuadro: peleas ~133; el mapa con los 5 rivales a la vista llega a 259 (pantalla de menú, sin pelea).

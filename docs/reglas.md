@@ -41,6 +41,8 @@ avisa antes de pegar**; en **Clásico** solo cambia el paisaje. Números en `src
 | Trajinera en los canales | Ninguno | El ring clásico |
 | Mercado | Cosas que caen | Como el bambú, pero con una torre de cajas de fruta |
 | Desierto con nopales | Empujón | Como la azotea, con flechas de arena y un remolino; sopla cada 4.5 s |
+| Azotea con lluvia | Resbalar | Como el monte nevado, con lámina mojada; una cada 4.5 s |
+| Pirámide en la selva | Casillas que desaparecen | Desde los 4 s, cada 4 s: **4** losas tiemblan 1.3 s y se hunden 4 s |
 | Volcán | Casillas que desaparecen | Desde los 5 s, cada 5 s: 3 casillas de adentro (nunca la orilla) se ponen rojas. A los 1.5 s se vuelven **lava**: quien esté encima se cae. Vuelven a los 4 s. Rodar hacia la lava tambalea, igual que en la orilla. |
 
 La mitad de las veces el peligro apunta cerca de un robot. La computadora ve los avisos y se

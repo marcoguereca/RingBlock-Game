@@ -708,7 +708,7 @@ export class Game {
       case 'hazardStrike': {
         const arena = this.bout.match.arena;
         const def = this.bout.hazard.def;
-        const look = def && (def.kind === 'wind' || def.kind === 'falling') ? def.look : undefined;
+        const look = def?.look;
         if (e.kind === 'wind') {
           // Ráfaga: pétalos (o arena del remolino) que salen volando junto a cada robot.
           const v = e.dir ? DIR_VECTORS[e.dir] : { dx: 1, dy: 0 };
@@ -721,9 +721,10 @@ export class Game {
         } else if (e.kind === 'ice') {
           for (const c of e.cells) {
             const w = toWorld(arena, c.x, c.y);
-            this.effects.burst(w.x, 0.1, w.z, [0xffffff, 0xbfe6ff], 4, 2);
+            this.effects.burst(w.x, 0.1, w.z, look === 'lamina' ? [0xbfe6ff, 0x7fa3c4] : [0xffffff, 0xbfe6ff], 4, 2);
           }
-          this.sfx.freeze();
+          if (look === 'lamina') this.sfx.splash();
+          else this.sfx.freeze();
         } else if (e.kind === 'falling') {
           // El tallo (o las cajas) pega: hojas y astillas, o fruta, a lo largo de la fila.
           for (const c of e.cells) {
@@ -737,9 +738,11 @@ export class Game {
         } else {
           for (const c of e.cells) {
             const w = toWorld(arena, c.x, c.y);
-            this.effects.burst(w.x, 0, w.z, [0xffc65a, 0xff5a12], 8, 4);
+            if (look === 'hundido') this.effects.burst(w.x, 0, w.z, [0x8a7f6a, 0xc9a86a], 8, 2);
+            else this.effects.burst(w.x, 0, w.z, [0xffc65a, 0xff5a12], 8, 4);
           }
-          this.sfx.sizzle();
+          if (look === 'hundido') this.sfx.collapse();
+          else this.sfx.sizzle();
         }
         break;
       }
@@ -796,6 +799,8 @@ export class Game {
       gone: hz.gone,
       frost: kind === 'ice' ? hz.warning : [],
       ice: match.ice,
+      sink: hz.def?.kind === 'vanishing' && hz.def.look === 'hundido',
+      wet: hz.def?.kind === 'ice' && hz.def.look === 'lamina',
     });
     this.hazardView.update(hz, match.arena, this.bout.clock, this.bout.phase === 'fighting' ? alpha : 0);
     this.sea.update(animDt);

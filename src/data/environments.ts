@@ -30,6 +30,8 @@ export interface VanishingHazard {
   cells: number;
   /** Cuánto tardan en volver. */
   goneTicks: number;
+  /** Solo dibujo: se vuelven lava o la losa se hunde en un hueco. */
+  look?: 'lava' | 'hundido';
 }
 
 /** Peligro "empujón": una ráfaga de viento mueve a todos los robots una casilla hacia un lado. */
@@ -57,13 +59,15 @@ export interface IceHazard {
   height: number;
   /** Cuánto dura el hielo antes de derretirse. */
   iceTicks: number;
+  /** Solo dibujo: hielo o lámina mojada. */
+  look?: 'hielo' | 'lamina';
 }
 
 export type Hazard = FallingHazard | VanishingHazard | WindHazard | IceHazard;
 export type HazardKind = Hazard['kind'];
 
 /** Paisajes que sabe dibujar `render/scenery.ts`. */
-export type SceneryId = 'mar' | 'bambu' | 'volcan' | 'azotea' | 'nevado' | 'canal' | 'mercado' | 'desierto';
+export type SceneryId = 'mar' | 'bambu' | 'volcan' | 'azotea' | 'nevado' | 'canal' | 'mercado' | 'desierto' | 'lluvia' | 'piramide';
 export type Country = 'japon' | 'mexico';
 
 export interface Environment {
@@ -142,6 +146,22 @@ export const ENVIRONMENTS = {
     scenery: 'desierto',
     hazard: { kind: 'wind', startTicks: 4 * 30, everyTicks: 9 * 15, warnTicks: 45, cells: 1, look: 'remolino' },
     tip: '¡Remolino! Aléjate de la orilla hacia donde sopla',
+  },
+  lluvia: {
+    id: 'lluvia',
+    name: 'Azotea con lluvia',
+    country: 'mexico',
+    scenery: 'lluvia',
+    hazard: { kind: 'ice', startTicks: 3 * 30, everyTicks: 9 * 15, warnTicks: 40, width: 3, height: 2, iceTicks: 6 * 30, look: 'lamina' },
+    tip: '¡Llueve! La lámina mojada te hace resbalar',
+  },
+  piramide: {
+    id: 'piramide',
+    name: 'Pirámide en la selva',
+    country: 'mexico',
+    scenery: 'piramide',
+    hazard: { kind: 'vanishing', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 40, cells: 4, goneTicks: 4 * 30, look: 'hundido' },
+    tip: '¡Las losas que tiemblan se hunden!',
   },
 } satisfies Record<string, Environment>;
 

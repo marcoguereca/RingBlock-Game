@@ -34,7 +34,7 @@ interface TileView {
   /** Dirección hacia afuera del ring (para ladear la columna al caer). */
   tiltX: number;
   tiltZ: number;
-  /** Se volvió lava (peligro del volcán): está hundida y brilla; luego vuelve. */
+  /** Desapareció un rato (lava del volcán o losa hundida de la pirámide); luego vuelve. */
   lava: boolean;
 }
 
@@ -48,6 +48,10 @@ export interface TileHazards {
   frost?: readonly { x: number; y: number }[];
   /** Hielo: quien llega aquí se resbala. */
   ice?: readonly { x: number; y: number }[];
+  /** La casilla que desaparece se hunde en un hueco (pirámide) en vez de volverse lava. */
+  sink?: boolean;
+  /** El hielo es lámina mojada (azotea con lluvia). */
+  wet?: boolean;
 }
 
 const NO_HAZARDS: TileHazards = { hot: [], gone: [] };
@@ -71,6 +75,14 @@ export class ArenaView {
   private readonly frostMat = new THREE.MeshStandardMaterial({ color: 0x6f9cb8, emissive: 0x3f86b8, emissiveIntensity: 0.4, roughness: 0.5 });
   /** Hielo: casi blanco, liso y brillante. */
   private readonly iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcf5, emissive: 0x5fc0ee, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.15 });
+  /** Losa de la pirámide que va a hundirse: piedra clara agrietada que tiembla. */
+  private readonly crackMat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, emissive: 0x7a4a10, emissiveIntensity: 0.5, roughness: 0.9 });
+  /** Losa hundida: casi negra, en el fondo del hueco. */
+  private readonly pitMat = new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: 1 });
+  /** Lámina que se está mojando (aviso): azul oscuro que late. */
+  private readonly dripMat = new THREE.MeshStandardMaterial({ color: 0x3f6a8c, emissive: 0x2a5f8a, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.3 });
+  /** Lámina mojada: acanalada y brillante. */
+  private readonly sheetMat = new THREE.MeshStandardMaterial({ map: corrugatedTexture(), emissive: 0x35607e, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.45 });
   private readonly warnMat = new THREE.MeshStandardMaterial({
     color: COLORS.warn,
     emissive: COLORS.warn,
@@ -150,24 +162,37 @@ export class ArenaView {
       const standing = isTile(current, t.x, t.y);
       if (standing) {
         if (t.falling || t.lava) this.placeTile(t); // nuevo asalto o la lava se enfrió: la casilla vuelve
+        // La losa que va a hundirse tiembla; al pasar el aviso se endereza.
+        const shake = hazards.sink && hot.has(k) ? Math.sin(time * 38 + k) * 0.035 : 0;
+        if (shake !== t.mesh.rotation.z) {
+          t.mesh.rotation.z = shake;
+          this.syncColumn(t);
+        }
         t.mesh.material =
           warned.has(k) && blinkOn
             ? this.warnMat
-            : hot.has(k) && hotOn
-              ? this.hotMat
+            : hot.has(k) && (hotOn || hazards.sink)
+              ? hazards.sink
+                ? this.crackMat
+                : this.hotMat
               : ice.has(k)
-                ? this.iceMat
+                ? hazards.wet
+                  ? this.sheetMat
+                  : this.iceMat
                 : frost.has(k) && frostOn
-                  ? this.frostMat
+                  ? hazards.wet
+                    ? this.dripMat
+                    : this.frostMat
                   : t.baseMat;
         continue;
       }
       if (gone.has(k)) {
-        // Lava: la casilla se hunde un poco y brilla; su columna se queda.
+        // Lava: la casilla se hunde un poco y brilla; su columna se queda. Losa: se hunde en el hueco.
         if (!t.lava) {
           t.lava = true;
-          t.mesh.material = this.lavaMat;
-          t.mesh.position.y = -TILE_HEIGHT / 2 - 0.3;
+          t.mesh.material = hazards.sink ? this.pitMat : this.lavaMat;
+          t.mesh.rotation.z = 0;
+          t.mesh.position.y = -TILE_HEIGHT / 2 - (hazards.sink ? 1.5 : 0.3);
           this.syncColumn(t);
         }
         continue;
@@ -214,4 +239,20 @@ export class ArenaView {
     t.fallSpeed = 0;
     this.syncColumn(t);
   }
+}
+
+/** Lámina acanalada: franjas claras y oscuras. */
+function corrugatedTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d')!;
+  for (let x = 0; x < 64; x += 16) {
+    ctx.fillStyle = '#c3d6e6';
+    ctx.fillRect(x, 0, 8, 64);
+    ctx.fillStyle = '#6c8aa4';
+    ctx.fillRect(x + 8, 0, 8, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

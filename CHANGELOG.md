@@ -26,6 +26,9 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **México** (etapa 11): al vencer a Ryu se abre la segunda fase, con su mapa. Axolotl pelea en una
   **trajinera en los canales**, Colibrí en el **mercado** (caen cajas de fruta) y Coyote en el
   **desierto con nopales** (remolinos). Tres pinturas nuevas: Rosa mexicano, Turquesa y Arena y café.
+- **México completo** (etapa 12): Quetzal pelea en una **azotea con lluvia** (lámina mojada que te
+  hace resbalar) y Jaguar, el jefe, en una **pirámide en la selva** (losas que se hunden). Pinturas
+  Verde quetzal y Negro y oro.
 - Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
 
 ## [1.0.0] — 2026-12-23

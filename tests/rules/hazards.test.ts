@@ -21,7 +21,7 @@ const AZOTEA = ENVIRONMENTS.azotea.hazard as WindHazard;
 const NEVADO = ENVIRONMENTS.nevado.hazard as IceHazard;
 const VEC: Record<Dir, Cell> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 
-type Env = 'bambu' | 'volcan' | 'azotea' | 'nevado' | 'mercado' | 'desierto';
+type Env = 'bambu' | 'volcan' | 'azotea' | 'nevado' | 'mercado' | 'desierto' | 'lluvia' | 'piramide';
 const bout = (env: Env, mode: 'arcade' | 'pro' = 'arcade', seed = 5) =>
   createBout(arena, MODES[mode], [stats, stats], seed, ENVIRONMENTS[env].hazard);
 
@@ -346,10 +346,17 @@ describe('peligros de México', () => {
     expect(ENVIRONMENTS.trajinera.hazard).toBeNull();
     expect(ENVIRONMENTS.mercado.hazard).toMatchObject({ kind: 'falling', look: 'cajas' });
     expect(ENVIRONMENTS.desierto.hazard).toMatchObject({ kind: 'wind', look: 'remolino' });
+    expect(ENVIRONMENTS.lluvia.hazard).toMatchObject({ kind: 'ice', look: 'lamina' });
+    expect(ENVIRONMENTS.piramide.hazard).toMatchObject({ kind: 'vanishing', look: 'hundido' });
+    const kinds = (country: string) =>
+      RIVALS.filter((r) => r.country === country)
+        .map((r) => ENVIRONMENTS[r.environment].hazard?.kind ?? 'base')
+        .sort();
+    expect(kinds('mexico')).toEqual(kinds('japon'));
   });
 
   it('Clásico no usa el peligro del mercado ni del desierto', () => {
-    for (const env of ['mercado', 'desierto'] as const) {
+    for (const env of ['mercado', 'desierto', 'lluvia', 'piramide'] as const) {
       const b = bout(env, 'pro');
       let warned = false;
       for (let i = 0; i < 30 * 20; i++) if (stepBout(b, [N, N]).some((e) => e.type === 'hazardWarn')) warned = true;
@@ -357,11 +364,11 @@ describe('peligros de México', () => {
     }
   });
 
-  it('en el mercado y el desierto las partidas de la computadora terminan', () => {
-    for (const env of ['mercado', 'desierto'] as const) {
+  it('en los lugares de México las partidas de la computadora terminan', () => {
+    for (const env of ['mercado', 'desierto', 'lluvia', 'piramide'] as const) {
       for (let seed = 1; seed <= 3; seed++) {
         const b = createBout(arena, MODES.arcade, [stats, stats], seed, ENVIRONMENTS[env].hazard);
-        const brains = [createBrain(0, RIVALS[6].knobs, seed), createBrain(1, RIVALS[7].knobs, seed + 9)];
+        const brains = [createBrain(0, RIVALS[8].knobs, seed), createBrain(1, RIVALS[9].knobs, seed + 9)];
         for (let i = 0; i < 30 * 240 && b.phase !== 'matchOver'; i++) stepBout(b, brains.map((br) => think(br, b.match)));
         expect(b.phase, `${env} ${seed}`).toBe('matchOver');
       }

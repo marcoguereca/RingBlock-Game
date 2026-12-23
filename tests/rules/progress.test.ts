@@ -149,3 +149,18 @@ describe('países del torneo', () => {
     expect(recordWin(p, 5).newPaint).toBe(RIVALS[5].paint);
   });
 });
+
+describe('fin de México', () => {
+  it('son 5 por país y Jaguar es el último', () => {
+    expect(RIVALS).toHaveLength(10);
+    expect(phaseRivals(PHASES[1])).toEqual([5, 6, 7, 8, 9]);
+    expect(RIVALS[9].id).toBe('jaguar');
+    expect(RIVALS[9].robot).toBe('brick');
+  });
+
+  it('un guardado de la etapa 11 (8 vencidos) sigue con Quetzal', () => {
+    const p = sanitizeProgress({ beaten: 8 });
+    expect(RIVALS[p.beaten].id).toBe('quetzal');
+    expect(recordWin(p, 8).newPaint).toBe('quetzal');
+  });
+});
