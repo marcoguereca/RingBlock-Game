@@ -1,6 +1,6 @@
 # Cómo jugar
 
-**Objetivo:** sacar al robot rival del ring. Gana la partida quien gane 2 asaltos.
+**Objetivo:** sacar del ring al robot rival (o a todos, en Battle Royale). Gana la partida quien gane 2 asaltos.
 
 ## Controles
 
@@ -22,13 +22,14 @@ la barra del navegador.
 
 ## El taller-isla (desde la versión 1.1)
 
-Al abrir el juego estás en un estadio con tu robot y 5 estaciones:
+Al abrir el juego estás en un estadio con tu robot y 6 estaciones:
 
 | Estación | Qué hace |
 |---|---|
 | **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
 | **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
 | **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
+| **Battle Royale** | Todos contra todos, con 3 o 4 robots (el ring del centro) |
 | **Taller** | Armar cada robot con las piezas que ganes y pintarlo |
 | **Configuración** | Volumen, calidad y más |
 
@@ -43,6 +44,19 @@ Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú*
 En 1 y 2 jugadores puedes elegir a Brick, Speedy, Titan, cualquier rival que ya venciste o tus robots
 guardados. El botón **Cuchillas laterales** (`C` para tu tarjeta, `K` para la otra) las pone o las
 quita. Contra la computadora, las tuyas se abren al vencer a Ryu.
+
+## Battle Royale
+
+Entras por el ring del centro del estadio. Eliges cuántos robots pelean (3 o 4), cuántas personas (1,
+o 2 en el mismo teclado) y qué tan bien juega la computadora. El ring es más grande y cada quien sale
+por un lado. Gana el asalto el último que quede y la partida quien gane 2. La computadora va por quien
+tiene más cerca. Cuando ya no quedas en el ring, lo que falta se ve más rápido.
+
+## Sobrecalentamiento
+
+En **Arcade**, cada embestida calienta tu robot (barra con 🔥). Tres seguidas lo ponen al máximo: humea
+y los empujones lo mandan hasta 60 % más lejos. Se enfría solo en unos segundos. Sirve en todas las
+peleas de Arcade, también en el torneo. En **Clásico** no hay calor.
 
 ## Taller y piezas
 

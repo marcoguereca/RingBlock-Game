@@ -4,6 +4,16 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.4.0] — sin publicar
+
+- **Battle Royale:** estación nueva al centro del estadio. Todos contra todos con 3 o 4 robots en un
+  ring grande; gana quien quede de último, mejor de 3. Una persona contra la computadora, o dos en el
+  mismo teclado (en computadora).
+- **Sobrecalentamiento (Arcade):** cada embestida calienta tu robot y, mientras más caliente, más
+  lejos te empujan. Se ve en una barra y con humo.
+- **Estadio:** un poco más grande, con los cuatro robots peleando al centro.
+- **Arreglo:** en el torneo, las barras de la tarjeta del rival ahora son las de su robot.
+
 ## [1.3.1] — 2026-12-23
 
 - **Sonido en iPhone:** se oye aunque el teléfono esté en modo silencio y se recupera al volver a la app.

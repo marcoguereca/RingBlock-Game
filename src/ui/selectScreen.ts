@@ -42,6 +42,10 @@ export interface SelectOptions {
   cpuLabel: string | null;
   /** Rival del torneo: su robot no se puede cambiar. */
   rival?: { name: string; tagline: string; boost: boolean };
+  /** Una sola persona: no se ve la segunda tarjeta (Battle Royale contra la computadora). */
+  solo?: boolean;
+  /** Renglón de abajo, en vez del de siempre. */
+  hint?: string;
   /** Cuchillas elegidas y quién puede cambiarlas. */
   blades: BladeChoice[];
   canBlades: boolean[];
@@ -56,6 +60,7 @@ export class SelectScreen {
   private ready = [false, false];
   /** Contra la computadora: la tarjeta 2 es su robot (lo elige el jugador, siempre "listo"). */
   private cpu = false;
+  private solo = false;
   private rival: SelectOptions['rival'];
   private paints: [RobotPaints, RobotPaints] = [
     { brick: 'original', speedy: 'original', titan: 'original' },
@@ -134,19 +139,23 @@ export class SelectScreen {
     this.blades = opts.blades.slice();
     this.canBlades = opts.canBlades.slice();
     this.info = opts.info;
-    this.cpu = opts.cpuLabel !== null;
+    this.solo = !!opts.solo;
+    this.cpu = this.solo || opts.cpuLabel !== null;
     this.rival = this.cpu ? opts.rival : undefined;
     this.ready = [false, this.cpu];
     const card = this.cards[1];
+    card.hidden = this.solo;
     card.classList.toggle('cpu', this.cpu);
     card.classList.toggle('rival', !!this.rival);
-    card.querySelector('.who')!.textContent = this.cpu ? opts.cpuLabel! : 'Jugador 2';
+    card.querySelector('.who')!.textContent = opts.cpuLabel ?? 'Jugador 2';
     card.querySelector('.hint-text')!.innerHTML = this.rival
       ? 'tu rival del torneo'
       : this.cpu
         ? 'cambia su robot'
         : 'robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura';
-    this.root.getElementById('select-hint-text')!.textContent = this.rival
+    this.root.getElementById('select-hint-text')!.textContent = opts.hint
+      ? opts.hint
+      : this.rival
       ? 'Elige tu robot y tu pintura · F empieza'
       : this.cpu
         ? 'Elige tu robot y el de la computadora · F empieza'
@@ -170,7 +179,7 @@ export class SelectScreen {
 
   private cycle(p: number, delta: number): void {
     if (this.ready[p] && !(this.cpu && p === 1)) return; // confirmado: primero hay que quitar "listo"
-    if (this.rival && p === 1) return;
+    if ((this.rival || this.solo) && p === 1) return;
     const list = this.rosters[p];
     const i = list.indexOf(this.picks[p]);
     this.picks[p] = list[(Math.max(0, i) + delta + list.length) % list.length];
@@ -179,7 +188,7 @@ export class SelectScreen {
   }
 
   private toggleBlades(p: number): void {
-    if (!this.canBlades[p] || (this.ready[p] && !(this.cpu && p === 1))) return;
+    if (!this.canBlades[p] || (this.solo && p === 1) || (this.ready[p] && !(this.cpu && p === 1))) return;
     this.blades[p] = !withSides(this.info(p, this.picks[p]).build, this.blades[p]).laterales;
     this.paint();
     this.result(this.onChange);

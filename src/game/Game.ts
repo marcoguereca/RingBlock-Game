@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RING_CLASICO } from '../data/arenas';
+import { RING_CLASICO, RING_GRANDE } from '../data/arenas';
 import { ENVIRONMENTS, type EnvironmentId } from '../data/environments';
 import { MODES } from '../data/modes';
 import type { RobotId } from '../data/robots';
@@ -28,7 +28,7 @@ import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type Bout
 import { boostStats, deriveStats } from '../rules/stats';
 import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
-import { Hud } from '../ui/hud';
+import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
@@ -44,7 +44,7 @@ import { IslandScreen } from '../ui/islandScreen';
 import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
 import { TourView } from '../render/tourView';
 import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
-import { setCpuOpponent } from '../ui/hud';
+import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
 import { adminAllowed, AdminPanel } from '../ui/adminPanel';
@@ -56,8 +56,7 @@ import { browserStorage, loadSettings, saveSettings, type Settings } from '../sa
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
 const TICK = 1 / TICK_RATE;
-const PLAYERS = 2;
-/** island = taller-isla · menu = dificultad de 1 jugador (sobre la isla) · tour = islitas del torneo. */
+/** island = taller-isla · menu = dificultad o Battle Royale (sobre la isla) · tour = islitas del torneo. */
 type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
 
@@ -73,6 +72,14 @@ export class Game {
   private readonly hud = new Hud(document);
   private readonly arena = parseArena(RING_CLASICO);
   private readonly arenaView: ArenaView;
+  /** Ring grande de Battle Royale. */
+  private readonly bigArena = parseArena(RING_GRANDE);
+  private readonly bigArenaView: ArenaView;
+  private readonly royaleMenu: RoyaleMenu;
+  /** Battle Royale en curso (o por empezar), o null en las peleas de 2. */
+  private royale: RoyaleSetup | null = null;
+  /** Robots de la computadora en Battle Royale, en los lugares que no son de personas. */
+  private rivals: FighterId[] = [];
   private readonly sea: SeaView;
   /** Paisaje del ambiente: agua, cielo, luces y decoración. */
   private readonly scenery: Scenery;
@@ -99,8 +106,8 @@ export class Game {
   private pendingMode: ModeId = 'arcade';
   /** Rival elegido en el menú. */
   private opponent: Opponent = { kind: 'cpu', level: 'normal' };
-  /** Cerebro de la computadora (jugador 2) o null si juegan 2 personas. */
-  private brain: AiBrain | null = null;
+  /** Por cada lugar, el cerebro de la computadora, o null si lo maneja una persona. */
+  private brains: (AiBrain | null)[] = [null, null];
   private readonly effects = new Effects();
   private readonly sfx = new Sfx();
   private readonly music = new Music(() => this.sfx.context());
@@ -182,6 +189,9 @@ export class Game {
     this.scene.add(sun);
     this.arenaView = new ArenaView(this.arena);
     this.scene.add(this.arenaView.group);
+    this.bigArenaView = new ArenaView(this.bigArena);
+    this.bigArenaView.group.visible = false;
+    this.scene.add(this.bigArenaView.group);
     // Sin hueco bajo el ring: así el torneo (islitas sueltas) también tiene agua alrededor.
     this.sea = new SeaView(WATER_Y, 0);
     this.scene.add(this.sea.group);
@@ -231,11 +241,17 @@ export class Game {
         // En celular solo se juega contra la computadora (ARQUITECTURA.md, decisión 12).
         this.opponent = this.isTouch && opponent.kind === 'local' ? { kind: 'cpu', level: 'normal' } : opponent;
         this.tourIndex = null;
+        this.royale = null;
         this.blades = [null, null];
         this.showSelect(mode);
       },
       () => this.rematchAction(),
       () => this.backFromMatch(),
+      () => this.showIsland(),
+    );
+    this.royaleMenu = new RoyaleMenu(
+      document,
+      (setup) => this.startRoyale(setup),
       () => this.showIsland(),
     );
     this.tournament = new TournamentScreen(
@@ -262,7 +278,7 @@ export class Game {
         this.pendingMode = mode;
         this.sfx.ui();
       },
-      () => this.settingsPanel.isOpen || this.menu.visible,
+      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible,
     );
     if (this.isTouch) this.island.setDisabled(STATIONS.findIndex((s) => s.id === 'dos'), true);
     this.select = new SelectScreen(
@@ -277,7 +293,12 @@ export class Game {
         this.choose(picks, paints);
         this.startBout(this.pendingMode);
       },
-      () => (this.tourIndex !== null ? this.showTournament(this.pendingMode) : this.opponent.kind === 'cpu' ? this.showLevel() : this.showIsland()),
+      () => {
+        if (this.royale) this.showRoyale();
+        else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
+        else if (this.opponent.kind === 'cpu') this.showLevel();
+        else this.showIsland();
+      },
     );
     this.previews = [0, 1].map((p) => {
       const w = toWorld(this.arena, p === 0 ? 2 : 6, 4);
@@ -383,6 +404,7 @@ export class Game {
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
+    this.bigArenaView.setReducedMotion(s.reducedMotion);
     this.sea.setFrozen(s.reducedMotion);
     this.fpsEl.hidden = !s.showFps;
     this.sfx.setVolume(s.masterVolume, s.sfxVolume);
@@ -391,10 +413,24 @@ export class Game {
     this.island.calm = s.reducedMotion;
   }
 
+  /** Cuántos robots hay en el ring. */
+  private seats(): number[] {
+    return Array.from({ length: this.royale?.count ?? 2 }, (_, i) => i);
+  }
+
+  private isCpu(seat: number): boolean {
+    return this.royale ? seat >= this.royale.people : seat === 1 && this.opponent.kind === 'cpu';
+  }
+
+  /** Qué robot ocupa cada lugar. */
+  private idAt(seat: number): FighterId {
+    return this.royale && seat >= this.royale.people ? this.rivals[seat - this.royale.people] : this.picks[seat];
+  }
+
   private setPicks(picks: FighterId[], paints: PaintId[] = this.paints): void {
     this.picks = picks.slice();
-    this.paints = paints.slice();
-    picks.forEach((_, i) => this.previews[i]?.setRobot(this.buildFor(i), this.paints[i]));
+    this.paints = this.seats().map((i) => (this.royale && this.isCpu(i) ? this.paintFor(i, this.idAt(i)) : paints[i]));
+    this.previews.forEach((v, i) => v.setRobot(this.buildFor(i), this.paints[i]));
   }
 
   /**
@@ -402,7 +438,8 @@ export class Game {
    * torneo, con su robot completo; la computadora, con el robot tal como viene. Encima va lo que se
    * haya pedido en el botón de cuchillas laterales.
    */
-  private buildFor(player: number, id: FighterId = this.picks[player]): Build {
+  private buildFor(player: number, id: FighterId = this.idAt(player)): Build {
+    if (this.royale && this.isCpu(player)) return this.baseBuild(player, id);
     const rival = player === 1 && this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) return stockBuild(rival.id, !!rival.blades);
     const choice = this.blades[player] && !this.canBlades(player) ? null : this.blades[player];
@@ -410,10 +447,11 @@ export class Game {
   }
 
   private baseBuild(player: number, id: FighterId): Build {
-    if (player === 0 || this.opponent.kind === 'local') return fighterBuild(this.progress, id);
+    if (!this.isCpu(player)) return fighterBuild(this.progress, id);
+    const level = this.royale?.level ?? (this.opponent.kind === 'cpu' ? this.opponent.level : 'normal');
     const source = id as RivalId;
     const stock = isOriginal(id as RobotId) ? stockBuild(id as RobotId) : PART_SOURCES.includes(source) ? rivalStock(source) : fighterBuild(this.progress, id);
-    return AI_LEVELS[this.opponent.level].blades ? withSides(stock, true) : stock;
+    return AI_LEVELS[level].blades ? withSides(stock, true) : stock;
   }
 
   /** En las partidas rápidas la otra tarjeta es libre; las tuyas se abren al vencer a Ryu. */
@@ -424,6 +462,7 @@ export class Game {
 
   private paintFor(player: number, id: FighterId): PaintId {
     if (!isOriginal(id as RobotId)) return fighterPaint(this.progress, id);
+    if (this.isCpu(player)) return 'original';
     if (player === 0) return this.progress.paints[id as RobotId];
     return this.opponent.kind === 'local' && this.tourIndex === null ? this.p2Paints[id as RobotId] : 'original';
   }
@@ -489,6 +528,8 @@ export class Game {
     const p2 = rival ? all('original') : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
     const rosters: [FighterId[], FighterId[]] = [roster(this.progress, rival ? 'tour' : 'match'), roster(this.progress, 'match')];
     const picks = this.picks.map((id, i) => (rosters[i].includes(id) ? id : i === 0 ? 'brick' : 'titan'));
+    const royale = this.royale;
+    if (royale) this.rivals = this.pickRivals(royale.count - royale.people, picks.slice(0, royale.people), rosters[1]);
     this.setPicks(picks, picks.map((id, i) => this.paintFor(i, id)));
     this.newBout(mode); // ring completo de fondo (el anterior pudo haberse encogido)
     this.select.show({
@@ -498,7 +539,13 @@ export class Game {
       canBlades: [this.canBlades(0), this.canBlades(1)],
       paints: [this.progress.paints, p2],
       unlocked: unlockedPaints(this.progress),
-      cpuLabel: rival
+      solo: royale?.people === 1,
+      hint: royale
+        ? `Contra ${this.rivals.map((id) => fighterName(this.progress, id)).join(', ')} · ${royale.people === 1 ? 'F empieza' : 'listos los dos, empieza'}`
+        : undefined,
+      cpuLabel: royale
+        ? null
+        : rival
         ? `${phaseOf(this.tourIndex!).name} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
         : this.opponent.kind === 'cpu'
           ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
@@ -507,11 +554,39 @@ export class Game {
       info: (player, id) => ({
         name: fighterName(this.progress, id),
         tagline: fighterTagline(this.progress, id),
-        build: this.baseBuild(player, id),
+        // La tarjeta del rival del torneo enseña sus piezas, no las del robot que estaba elegido.
+        build: rival && player === 1 ? this.buildFor(1) : this.baseBuild(player, id),
         paint: fighterPaint(this.progress, id),
       }),
     });
     this.input.clear();
+  }
+
+  /** Robots para la computadora: sin repetir mientras alcancen. */
+  private pickRivals(count: number, taken: FighterId[], from: FighterId[]): FighterId[] {
+    const shuffled = from
+      .map((id) => ({ id, k: Math.random() }))
+      .sort((a, b) => a.k - b.k)
+      .map((x) => x.id);
+    const fresh = shuffled.filter((id) => !taken.includes(id));
+    const pool = fresh.concat(shuffled.filter((id) => taken.includes(id)));
+    return Array.from({ length: count }, (_, i) => pool[i % pool.length]);
+  }
+
+  /** Panel de Battle Royale, encima del estadio. */
+  private showRoyale(): void {
+    this.showIsland();
+    this.screen = 'menu';
+    this.royaleMenu.show(this.pendingMode, this.isTouch);
+  }
+
+  private startRoyale(setup: RoyaleSetup): void {
+    this.royale = this.isTouch ? { ...setup, people: 1 } : setup;
+    this.opponent = this.royale.people === 2 ? { kind: 'local' } : { kind: 'cpu', level: setup.level };
+    this.tourIndex = null;
+    this.blades = [null, null];
+    this.royaleMenu.hide();
+    this.showSelect(this.pendingMode);
   }
 
   /** Cambia el lugar de la pelea: paisaje, peligro (solo Arcade) y aviso. */
@@ -561,6 +636,8 @@ export class Game {
   }
 
   private showIsland(): void {
+    this.royale = null;
+    this.royaleMenu.hide();
     this.prize.close();
     this.intro.stop();
     this.introUi.hide();
@@ -596,6 +673,7 @@ export class Game {
         ? '¡Eres campeón! Repite a cualquier rival'
         : `Sigue: ${RIVALS[b].name} · ${next.name}, rival ${b - next.from + 1} de ${next.planned}`,
       solo: 'Partida rápida contra la computadora',
+      royale: 'Todos contra todos: 3 o 4 robots',
       dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
       garaje: 'Arma tus robots con las piezas que ganes',
       config: 'Volumen, calidad y más',
@@ -615,6 +693,9 @@ export class Game {
       case 'solo':
         this.showLevel();
         break;
+      case 'royale':
+        this.showRoyale();
+        break;
       case 'dos':
         if (this.isTouch) {
           this.islandUi.note('2 jugadores se juega en computadora, con teclado.');
@@ -622,6 +703,7 @@ export class Game {
         }
         this.opponent = { kind: 'local' };
         this.tourIndex = null;
+        this.royale = null;
         this.blades = [null, null];
         this.showSelect(this.pendingMode);
         break;
@@ -690,6 +772,7 @@ export class Game {
   private startTournamentRival(index: number): void {
     if (index > this.progress.beaten || index >= RIVALS.length) return; // bloqueado
     this.tourIndex = index;
+    this.royale = null;
     this.blades = [null, null];
     this.opponent = { kind: 'cpu', level: 'normal' }; // el cerebro usa las perillas del rival
     this.showSelect(this.pendingMode);
@@ -793,31 +876,43 @@ export class Game {
 
   private newBout(mode: ModeId): void {
     const boost = this.tourIndex !== null && !!RIVALS[this.tourIndex].boost;
-    const stats = Array.from({ length: PLAYERS }, (_, i) => {
+    const stats = this.seats().map((i) => {
       const s = deriveStats(buildParts(this.buildFor(i)));
       return boost && i === 1 ? boostStats(s) : s;
     });
-    this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed(), ENVIRONMENTS[this.env].hazard);
+    this.bout = createBout(this.royale ? this.bigArena : this.arena, MODES[mode], stats, this.takeSeed(), ENVIRONMENTS[this.env].hazard);
     this.makeBrain();
     this.input.clear();
     this.accumulator = 0;
   }
 
   private makeBrain(): void {
-    const op = this.opponent;
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
-    setCpuOpponent(op.kind === 'cpu', rival?.name ?? null);
     this.shownMatch = null; // etiquetas J2 / CPU
-    const knobs = rival ? rivalKnobs(rival, this.progress.wins[rival.id]) : op.kind === 'cpu' ? AI_LEVELS[op.level].knobs : null;
-    this.brain = knobs ? createBrain(1, knobs, Math.floor(Math.random() * 2 ** 31)) : null;
+    const level = this.royale?.level ?? (this.opponent.kind === 'cpu' ? this.opponent.level : 'normal');
+    const knobs = rival ? rivalKnobs(rival, this.progress.wins[rival.id]) : AI_LEVELS[level].knobs;
+    this.brains = this.seats().map((i) => (this.isCpu(i) ? createBrain(i, knobs, Math.floor(Math.random() * 2 ** 31)) : null));
+    this.hud.setSeats(this.seats().map((i) => this.seatName(i)));
+  }
+
+  /** Cómo se llama cada lugar en el marcador y en los avisos. */
+  private seatName(i: number): Seat {
+    if (!this.isCpu(i)) return { label: `Jugador ${i + 1}`, spoken: `el Jugador ${i + 1}` };
+    const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
+    if (rival) return { label: rival.name, spoken: rival.name };
+    if (!this.royale) return { label: 'Computadora', spoken: 'la computadora' };
+    const name = fighterName(this.progress, this.idAt(i));
+    return { label: name, spoken: name };
   }
 
   /** Intención de cada robot: teclado para las personas, el cerebro para la computadora. */
   private sampleIntents(): Intent[] {
+    const people = this.brains.filter((b) => !b).length;
     return this.bout.match.robots.map((r) => {
       const ready = r.mode === 'idle' || r.mode === 'teetering' || r.mode === 'charging';
-      if (this.brain && r.id === this.brain.robot) return think(this.brain, this.bout.match);
-      if (!this.brain) return this.input.sample(r.id, ready);
+      const brain = this.brains[r.id];
+      if (brain) return think(brain, this.bout.match);
+      if (people > 1) return this.input.sample(r.id, ready);
       // Un jugador: sirven las dos combinaciones de teclas (WASD + F o flechas + L).
       const a = this.input.sample(0, ready);
       const b = this.input.sample(1, ready);
@@ -841,7 +936,7 @@ export class Game {
       disposeObject3D(v.root);
     }
     this.views = match.robots.map((r) => {
-      const v = new RobotView(r.id, this.buildFor(r.id), this.brain?.robot === r.id ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
+      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
       v.snapTo(match, r);
       this.scene.add(v.root);
       return v;
@@ -851,7 +946,10 @@ export class Game {
   private update(dt: number): void {
     if (this.screen !== 'playing' || this.panelOpen || this.userPaused || this.settingsPanel.isOpen) return;
     this.elapsed += dt;
-    this.accumulator += dt;
+    // Battle Royale: si ya no queda ninguna persona en el ring, lo que falta se ve 3 veces más rápido.
+    const watching =
+      !!this.royale && this.bout.phase === 'fighting' && this.bout.match.robots.every((r) => this.brains[r.id] || r.mode === 'falling' || r.mode === 'out');
+    this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
       for (const e of stepBout(this.bout, this.sampleIntents())) this.onEvent(e);
@@ -1004,7 +1102,8 @@ export class Game {
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
     // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.9 : 1.18) : 1;
+    const bigRing = this.bout.baseArena === this.bigArena;
+    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.98 : 1.28) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
     resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
@@ -1025,7 +1124,8 @@ export class Game {
     const alpha = this.paused ? 0 : this.accumulator / TICK;
     const hz = this.bout.hazard;
     const kind = hz.def?.kind;
-    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt, {
+    const ringView = bigRing ? this.bigArenaView : this.arenaView;
+    ringView.update(match.arena, this.bout.warning, this.elapsed, animDt, {
       hot: kind === 'vanishing' ? hz.warning : [],
       gone: hz.gone,
       frost: kind === 'ice' ? hz.warning : [],
@@ -1052,7 +1152,8 @@ export class Game {
     }
     this.workshop.group.visible = inGarage;
     if (inGarage) this.workshop.applyCamera(this.camera);
-    this.arenaView.group.visible = inRing;
+    this.arenaView.group.visible = inRing && !bigRing;
+    this.bigArenaView.group.visible = inRing && bigRing;
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
     this.island.group.visible = inIsland;
@@ -1062,10 +1163,10 @@ export class Game {
     for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage && !inIntro;
     this.garagePreview.root.visible = inGarage;
     if (inGarage) this.garagePreview.update(dt, performance.now() / 1000);
-    for (const p of this.previews) {
-      p.root.visible = selecting;
+    this.previews.forEach((p, i) => {
+      p.root.visible = selecting && !(i === 1 && this.royale?.people === 1);
       if (selecting) p.update(dt, performance.now() / 1000);
-    }
+    });
     if (this.screen === 'playing') this.hud.update(this.bout);
     this.updateTouch();
     // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
@@ -1116,6 +1217,8 @@ export class Game {
         this.sfx.splash();
       }
       this.splashed[i] = inWater || (this.splashed[i] && r.mode === 'out');
+      // Sobrecalentado: humea.
+      if (r.heat > 0.5 && dt > 0 && r.mode !== 'falling' && r.mode !== 'out') this.effects.smoke(pos.x, 0.75, pos.z, r.heat * 0.35);
       const flying = r.motion.kind === 'launch' && r.motion.elapsed < r.motion.total;
       if (this.airborne[i] && !flying && r.mode === 'stunned') {
         this.effects.burst(pos.x, 0.1, pos.z, [0xd8c7a0, 0xffffff], 14, 3);
@@ -1150,7 +1253,7 @@ export class Game {
         tiles: b.match.arena.tiles.flat().filter(Boolean).length,
         matchWinner: b.matchWinner,
       },
-      robots: b.match.robots.map((r) => ({ x: r.x, y: r.y, mode: r.mode, facing: r.facing, charge: r.charge })),
+      robots: b.match.robots.map((r) => ({ x: r.x, y: r.y, mode: r.mode, facing: r.facing, charge: r.charge, heat: r.heat })),
       renderer: {
         calls: info.render.calls,
         triangles: info.render.triangles,
@@ -1247,7 +1350,13 @@ export class Game {
         // Para pruebas: null = 2 jugadores; 'facil' | 'normal' | 'dificil' = contra la computadora.
         this.opponent = level === 'facil' || level === 'normal' || level === 'dificil' ? { kind: 'cpu', level } : { kind: 'local' };
         this.tourIndex = null;
+        this.royale = null;
         return { opponent: this.opponent };
+      },
+      startRoyale: (count = 4, people = 1, level = 'normal') => {
+        // Para pruebas: abre la elección de robot de Battle Royale.
+        this.startRoyale({ count: count === 3 ? 3 : 4, people: people === 2 ? 2 : 1, level: level === 'facil' || level === 'dificil' ? level : 'normal' });
+        return { royale: this.royale };
       },
       setAllParts: (all: boolean) => {
         // Para pruebas: todas las piezas de rival ganadas.
@@ -1305,6 +1414,7 @@ export class Game {
     this.touch.dispose();
     this.controls.dispose();
     this.menu.dispose();
+    this.royaleMenu.dispose();
     this.tournament.dispose();
     this.introUi.dispose();
     this.prize.dispose();

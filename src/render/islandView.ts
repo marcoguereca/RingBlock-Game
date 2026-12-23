@@ -6,11 +6,12 @@ import { buildLook, type BuiltRobot } from './models';
 import { buildStadium, type Stadium } from './stadium';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
+import { PLAYER_COLORS } from './robotView';
 
 // Menú de inicio (1.3): un estadio de bloques con 5 estaciones unidas por un camino.
 // Tu robot rueda de una estación a otra. Solo dibuja: qué hace cada estación lo decide el juego.
 
-export type StationId = 'torneo' | 'solo' | 'dos' | 'garaje' | 'config';
+export type StationId = 'torneo' | 'solo' | 'dos' | 'royale' | 'garaje' | 'config';
 
 export interface StationInfo {
   id: StationId;
@@ -19,6 +20,8 @@ export interface StationInfo {
   at: [number, number];
   /** Dónde va su objeto: a un lado o detrás, para no tapar al robot ni el camino. */
   prop: [number, number];
+  /** Dónde va su letrero (x, alto, z), si no es entre la estación y su objeto. */
+  tag?: [number, number, number];
 }
 
 /** En orden alrededor de la isla: ← y → (o A y D) van a la anterior y a la siguiente. */
@@ -26,6 +29,8 @@ export const STATIONS: readonly StationInfo[] = [
   { id: 'torneo', name: 'Torneo', at: [0, -3], prop: [1.4, -3.6] },
   { id: 'solo', name: '1 jugador', at: [3, -1], prop: [3.9, -1.5] },
   { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
+  // Su objeto es el ring del centro del estadio, con cuatro postes de los colores de cada robot.
+  { id: 'royale', name: 'Battle Royale', at: [0, 3], prop: [0, 0.7], tag: [0, 0.4, 4.2] },
   { id: 'garaje', name: 'Taller', at: [-2, 3], prop: [-2, 2] },
   { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
 ];
@@ -198,6 +203,17 @@ function stationProp(id: StationId): THREE.Group {
       g.add(a, b);
       break;
     }
+    case 'royale': {
+      // Cuatro postes en las esquinas del ring, con los colores de los cuatro robots.
+      PLAYER_COLORS.forEach((color, i) => {
+        const x = i % 2 ? 1.35 : -1.35;
+        const z = i < 2 ? -1.35 : 1.35;
+        // Sin sombra propia: ahorra dibujos.
+        box(g, 0.16, 0.8, 0.16, C.stoneDark, x, 0.4, z).castShadow = false;
+        box(g, 0.28, 0.22, 0.28, color, x, 0.9, z).castShadow = false;
+      });
+      break;
+    }
     case 'garaje': {
       // Taller con cortina metálica y una llave inglesa grande recargada.
       box(g, 1.1, 0.75, 0.8, 0xe9e1cf, 0, 0.375, -0.05);
@@ -287,14 +303,14 @@ export class IslandView {
       const prop = stationProp(info.id);
       prop.position.set(info.prop[0], 0, info.prop[1]);
       // Grandes, para que se reconozcan desde la cámara y en un celular.
-      prop.userData.baseScale = info.id === 'garaje' ? 1.3 : 1.6;
+      prop.userData.baseScale = info.id === 'royale' ? 1 : info.id === 'garaje' ? 1.3 : 1.6;
       prop.scale.setScalar(prop.userData.baseScale);
       prop.traverse((o) => (o.userData.station = this.stations.length));
       // Letrero con el nombre: claro normalmente y amarillo en la estación elegida.
       const tag = makeTag(info.name, 0xfffdf7, '#1d2330', 0.42);
       const tagOn = makeTag(info.name, 0xffd23f, '#10131a', 0.52);
       for (const t of [tag, tagOn]) {
-        t.position.set((info.at[0] + info.prop[0]) / 2, 2.2, (info.at[1] + info.prop[1]) / 2);
+        t.position.set(...(info.tag ?? [(info.at[0] + info.prop[0]) / 2, 2.2, (info.at[1] + info.prop[1]) / 2]));
         this.group.add(t);
       }
       this.group.add(pad, prop);
