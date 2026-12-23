@@ -87,21 +87,21 @@ function resize(): void {
 window.addEventListener('resize', resize);
 resize();
 
-// Cuchillas laterales de los robots del juego (B): sin ellas → guardadas → abajo.
+// Cuchillas laterales de los robots del juego (B): guardadas → abajo → sin ellas.
 const BLADE_LABELS = ['Sin cuchillas laterales', 'Cuchillas: verticales', 'Cuchillas: abajo'];
 let bladeMode = 0;
 const bladeBtn = document.getElementById('blades')!;
-bladeBtn.addEventListener('click', () => {
-  bladeMode = (bladeMode + 1) % BLADE_LABELS.length;
+function showBlades(mode: number): void {
+  bladeMode = mode;
   bladeBtn.textContent = BLADE_LABELS[bladeMode];
   items.forEach((it, i) => {
-    // Por ahora solo Speedy está rediseñado; Titan y Brick entran al hacer sus piezas.
-    const robot = ROBOT_ORDER[Math.floor(i / MODEL_VARIANTS.length)];
-    if (robot !== 'speedy' || MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
+    if (MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
     if (bladeMode) it.blades ??= it.model.addSideBlades();
     if (it.blades) it.blades.root.visible = bladeMode > 0;
   });
-});
+}
+bladeBtn.addEventListener('click', () => showBlades((bladeMode + 1) % BLADE_LABELS.length));
+showBlades(1);
 
 let angle = 0.6;
 let last = performance.now();

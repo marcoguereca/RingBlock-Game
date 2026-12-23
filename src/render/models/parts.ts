@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { RobotModel } from './kit';
+import { boxMaker, std, type RobotModel } from './kit';
 
 // Robots por piezas (ARQUITECTURA.md §2.9). Cada pieza se arma en las mismas medidas, para que a
 // futuro se puedan intercambiar: centro de la casilla en el piso, frente hacia +Z, ancho 0.66,
@@ -79,6 +79,53 @@ export function assemble(name: string, kit: RobotKit): RobotModel {
       for (const w of wheels) w.rotation.x = angle;
     },
   };
+}
+
+// Medidas compartidas de las cuchillas, para que las piezas de un robot le sirvan a otro.
+
+/** Bisagra de las cuchillas laterales. */
+export const HINGE = { x: 0.1, y: 0.2 };
+/** De la bisagra a donde empieza la hoja lateral, y largo de la hoja (igual que la central). */
+export const ARM = 0.26;
+export const LENGTH = 0.66;
+
+/** Perfil de cuchilla (z, y): frente inclinado desde el piso hasta `top`, con la misma pendiente. */
+export function bladeProfile(top: number, y0 = 0): [number, number][] {
+  const back = 0.45 - ((top - 0.02) / 0.22) * 0.19;
+  return ([[0.2, 0.004], [0.45, 0.004], [0.45, 0.02], [back, top], [0.2, top]] as [number, number][]).map(([z, y]) => [z, y + y0]);
+}
+
+/** Filo al pie de la cuchilla. */
+export const lipProfile = (y0 = 0): [number, number][] =>
+  ([[0.38, 0], [0.47, 0], [0.47, 0.012], [0.43, 0.052]] as [number, number][]).map(([z, y]) => [z, y + y0]);
+
+/** El material brilla (con esta fuerza) al cargar la embestida. */
+export function glowing(m: THREE.MeshStandardMaterial, amount: number): THREE.MeshStandardMaterial {
+  m.emissive.setHex(0xffe08a);
+  m.emissiveIntensity = 0;
+  m.userData.glow = amount;
+  return m;
+}
+
+/** Ruedas redondas con tapón (para que se note el giro), una por grupo. */
+export function discWheels(o: { radius: number; width: number; x: number; z: number; hub: number }): THREE.Group[] {
+  const tire = std(0x131416, { roughness: 0.95, flatShading: true });
+  const hub = std(o.hub, { metalness: 0.3, roughness: 0.45, flatShading: true });
+  const cap = std(0x2b2d33, { roughness: 0.5 });
+  return [-1, 1].map((s) => {
+    const wheel = new THREE.Group();
+    for (const [r, width, mat] of [
+      [o.radius, o.width, tire],
+      [o.radius * 0.84, o.width + 0.006, hub],
+    ] as const) {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, width, 12), mat);
+      disc.rotation.z = Math.PI / 2;
+      wheel.add(disc);
+    }
+    boxMaker(wheel)(o.width + 0.014, o.radius * 0.22, o.radius * 0.22, cap, 0, 0, 0);
+    wheel.position.set(s * o.x, o.radius, o.z);
+    return wheel;
+  });
 }
 
 const DANGER = 0xe0321f;

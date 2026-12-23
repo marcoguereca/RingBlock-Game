@@ -35,7 +35,7 @@ export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 
 export const ROBOT_BASE_COLORS: Record<RobotId, { main: number; accent: number }> = {
   brick: { main: 0x1d1e22, accent: 0xd3262e },
   speedy: { main: 0x24262b, accent: 0xf08a24 },
-  titan: { main: 0xeeeeea, accent: 0xf07a1a },
+  titan: { main: 0x97989c, accent: 0xc26a14 },
 };
 
 /** Muestra de color para los botones: la pintura sobre el robot. */

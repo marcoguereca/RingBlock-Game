@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boxMaker, prism, std } from './kit';
-import { HingedBlades, type RobotKit } from './parts';
+import { ARM, bladeProfile, discWheels, glowing, HINGE, HingedBlades, LENGTH, lipProfile, type RobotKit } from './parts';
 
 // Speedy por piezas, lo más parecido posible al mini-sumo "Qro" de Marco (diseño 1): jaula negra
 // con ventanas, marco naranja arriba con fondo morado, franja naranja sobre el arco de la rueda,
@@ -22,29 +22,12 @@ const C = {
   tire: 0x131416,
 };
 
-const glow = (m: THREE.MeshStandardMaterial, amount: number) => {
-  m.emissive.setHex(0xffe08a);
-  m.emissiveIntensity = 0;
-  m.userData.glow = amount;
-  return m;
-};
-
-/** Perfil de cuchilla (z, y): frente inclinado desde el piso hasta `top`, con la misma pendiente. */
-function bladeProfile(top: number, y0 = 0): [number, number][] {
-  const back = 0.45 - ((top - 0.02) / 0.22) * 0.19;
-  return ([[0.2, 0.004], [0.45, 0.004], [0.45, 0.02], [back, top], [0.2, top]] as [number, number][]).map(([z, y]) => [z, y + y0]);
-}
-
-/** Filo más claro al pie de la cuchilla. */
-const lipProfile = (y0 = 0): [number, number][] =>
-  ([[0.38, 0], [0.47, 0], [0.47, 0.012], [0.43, 0.052]] as [number, number][]).map(([z, y]) => [z, y + y0]);
-
 function body(): THREE.Group {
   const g = new THREE.Group();
   const box = boxMaker(g);
   const black = std(C.black);
   const dark = std(C.dark, { roughness: 0.9 });
-  const orange = glow(std(C.orange), 0.9);
+  const orange = glowing(std(C.orange), 0.9);
   const purple = std(C.purple, { emissive: 0x4b1478, emissiveIntensity: 0.5 });
   const board = std(C.board, { roughness: 0.7 });
   const metal = std(C.metal, { metalness: 0.6, roughness: 0.35 });
@@ -106,30 +89,13 @@ function motors(): THREE.Group {
 }
 
 function wheels(): THREE.Group[] {
-  const radius = 0.16;
-  const tire = std(C.tire, { roughness: 0.95, flatShading: true });
-  const hub = std(C.white, { metalness: 0.3, roughness: 0.45, flatShading: true });
-  const cap = std(C.arm, { roughness: 0.5 });
-  return [-1, 1].map((s) => {
-    const wheel = new THREE.Group();
-    for (const [r, width, mat] of [
-      [radius, 0.09, tire],
-      [radius * 0.84, 0.096, hub],
-    ] as const) {
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, width, 12), mat);
-      disc.rotation.z = Math.PI / 2;
-      wheel.add(disc);
-    }
-    boxMaker(wheel)(0.104, radius * 0.22, radius * 0.22, cap, 0, 0, 0);
-    wheel.position.set(s * 0.29, radius, -0.2);
-    return wheel;
-  });
+  return discWheels({ radius: 0.16, width: 0.09, x: 0.29, z: -0.2, hub: C.white });
 }
 
 /** Cuchilla central: ancha, pegada al piso, con la lengüeta levantada en medio. */
 function centerBlade(): THREE.Group {
   const g = new THREE.Group();
-  const gray = glow(std(C.gray, { metalness: 0.45, roughness: 0.4 }), 0.5);
+  const gray = glowing(std(C.gray, { metalness: 0.45, roughness: 0.4 }), 0.5);
   const lip = std(C.lip, { metalness: 0.6, roughness: 0.3 });
   const black = std(C.black);
   for (const x of [-0.23, 0.23]) prism(g, bladeProfile(0.215), 0.2, gray, x);
@@ -138,11 +104,6 @@ function centerBlade(): THREE.Group {
   for (const s of [-1, 1]) prism(g, [[0.14, 0.02], [0.4, 0.02], [0.22, 0.215], [0.14, 0.215]], 0.02, black, s * 0.335);
   return g;
 }
-
-const HINGE = { x: 0.1, y: 0.2 };
-/** De la bisagra a donde empieza la hoja, y largo de la hoja (igual que la central). */
-const ARM = 0.26;
-const LENGTH = 0.66;
 
 /** Cuchillas laterales: la misma forma que la central, negras y con la muesca en medio. */
 function sideBlades(): HingedBlades {

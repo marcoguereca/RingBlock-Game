@@ -59,7 +59,7 @@ Sus números **se calculan a partir de sus piezas** (`src/data/robots.ts`, `src/
 |---|---|---|
 | **Brick** | Chasis pesado | Lento, pero casi no lo mueven |
 | **Speedy** | Chasis ligero + motores potentes | Rapidísimo, pero sale volando fácil |
-| **Titan** | Pala grande | Su embestida empuja más lejos, pero carga lento |
+| **Titan** | Cuchilla central grande | Su embestida empuja más lejos, pero carga lento |
 
 Las pinturas solo cambian el color, nunca los números.
 

@@ -35,6 +35,9 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **Música** (etapa 13): tres piezas originales hechas con código, para el taller, las peleas en
   Japón y las peleas en México. Su volumen se ajusta en Configuración. La de pelea es rápida e
   intensa (shamisen y taiko en Japón; trompeta y marimba en México) y se apura al final.
+- **Robots rediseñados:** más parecidos a los mini-sumos originales y armados por piezas. Las
+  cuchillas laterales ya no son sierras: tienen la forma de cada robot, van verticales y bajan al
+  cargar.
 - **Cajas del mercado:** si te caen, sales volando a una esquina y quedan como bloques que estorban
   unos segundos.
 - Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).

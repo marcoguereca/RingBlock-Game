@@ -10,14 +10,14 @@ const meshes = (o: Object3D) => {
 };
 const colors = (o: Object3D) => meshes(o).map((m) => (m.material as MeshStandardMaterial).color.getHex());
 
-describe('Speedy por piezas', () => {
+describe.each(['brick', 'speedy', 'titan'] as const)('%s por piezas', (robot) => {
   it('se arma con cuerpo, motores, ruedas y cuchilla central', () => {
-    const { root } = buildRobotModel('speedy', 'b');
+    const { root } = buildRobotModel(robot, 'b');
     expect(root.children.map((c) => c.name)).toEqual(['cuerpo', 'motores', 'ruedas', 'cuchilla-central']);
   });
 
   it('las cuchillas laterales empiezan verticales, como dos torres', () => {
-    const side = buildRobotModel('speedy', 'b').addSideBlades();
+    const side = buildRobotModel(robot, 'b').addSideBlades();
     side.update(false, [], 1);
     const b = bounds(side.root);
     expect(b.max.y).toBeGreaterThan(0.95);
@@ -25,7 +25,7 @@ describe('Speedy por piezas', () => {
   });
 
   it('bajan a horizontal y llegan a las casillas de al lado', () => {
-    const side = buildRobotModel('speedy', 'b').addSideBlades();
+    const side = buildRobotModel(robot, 'b').addSideBlades();
     side.update(true, [], 1);
     const b = bounds(side.root);
     expect(b.max.y).toBeLessThan(0.35);
@@ -34,7 +34,7 @@ describe('Speedy por piezas', () => {
   });
 
   it('solo se pone roja la del lado en peligro, y luego recupera su color', () => {
-    const side = buildRobotModel('speedy', 'b').addSideBlades();
+    const side = buildRobotModel(robot, 'b').addSideBlades();
     const before = colors(side.root);
     side.update(true, [true, false], 1);
     for (const m of meshes(side.root)) {
@@ -47,12 +47,12 @@ describe('Speedy por piezas', () => {
   });
 
   it('la pintura cambia también las cuchillas laterales', () => {
-    const side = buildRobotModel('speedy', 'b', 'cobalto').addSideBlades();
+    const side = buildRobotModel(robot, 'b', 'cobalto').addSideBlades();
     expect(colors(side.root)).toContain(0x1e4fa3);
   });
 
   it('usa pocas piezas de dibujo (las cajas del mismo color van juntas)', () => {
-    const model = buildRobotModel('speedy', 'b');
+    const model = buildRobotModel(robot, 'b');
     model.addSideBlades();
     expect(meshes(model.root).length).toBeLessThanOrEqual(32);
   });

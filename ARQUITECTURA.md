@@ -584,3 +584,8 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - **Música de pelea más intensa:** Japón al estilo *aikata* del teatro kabuki (inspirada en las peleas de One Piece, con melodía original): entrada con palos de madera, shamisen en dieciseisavos, flauta, taiko y campanita. México: trompeta y marimba rápidas. Se apura cuando el ring se va a encoger.
   - **Pruebas:** 139 de reglas.
   - Probado en el navegador de Claude (computadora y celular acostado): garaje, guardado, hojas abajo al cargar, aviso rojo, caída por la cuchilla y pelea contra la computadora.
+- **Robots rediseñados por piezas** (2026-12-23, §2.9): los tres se arman con cuerpo, motores, ruedas,
+  cuchilla central y cuchillas laterales (`render/models/parts.ts` y un archivo por robot). Las
+  laterales tienen la forma de las de cada mini-sumo, van **verticales como torres** y bajan al cargar;
+  reemplazan a las de sierra. Titan cambió a gris y cobre, sin el logo del felino; Brick y Speedy
+  conservan el aspecto que Marco eligió. Las reglas no cambiaron. 157 pruebas (18 de los modelos).

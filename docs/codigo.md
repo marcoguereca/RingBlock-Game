@@ -50,7 +50,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Una pintura nueva | `src/data/paints.ts` |
 | Cambiar la forma de un robot | `src/render/models/` (la versión del juego es la B) |
 | La música | `src/data/music.ts` (las notas están escritas como texto) |
-| Las cuchillas laterales | Reglas en `src/rules/match.ts`, lentitud de carga en `src/rules/stats.ts`, dibujo en `src/render/models/blades.ts` |
+| Las cuchillas laterales | Reglas en `src/rules/match.ts`, lentitud de carga en `src/rules/stats.ts`, dibujo en `src/render/models/` (cada robot en su archivo `...Kit.ts`; la bisagra en `parts.ts`) |
 | Cambiar el ring | `src/data/arenas.ts` (es un mapa de texto) |
 | Lugares y sus peligros (cada cuánto, cuánto avisa...) | `src/data/environments.ts`; el lugar de cada rival en `src/data/tournament.ts` |
 
@@ -58,7 +58,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 145 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
+| `npm test` | 157 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 
