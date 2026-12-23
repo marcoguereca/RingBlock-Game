@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.4.1] — sin publicar
+## [1.4.1] — 2026-12-23
 
 - **Sonido en iPhone:** si el motor de sonido se quedó bloqueado al cargar la página (o lo interrumpió
   una llamada), el siguiente toque crea uno nuevo.
