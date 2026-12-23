@@ -16,15 +16,16 @@ Cada uno tiene su aspecto y sus piezas. Toda pieza tiene algo bueno y algo malo.
 
 **Aspecto (pedido de Marco):** inspirado, no idéntico al animal, y sencillo. Todos comparten la
 forma de un mini-sumo: cuerpo bajo y cuadrado, pala ancha al frente, dos ruedas y sensores.
-En Japón son samuráis; en México, gente de la Revolución (sin personajes reales).
+En Japón son samuráis. En México son guerreros de inspiración prehispánica con colores vivos, y el
+animal se nota más. Sin sombreros, sarapes ni carrilleras: pueden leerse como estereotipos.
 
 | Japón | Se reconoce por | México | Se reconoce por |
 |---|---|---|---|
-| Koi | manchas naranjas, aleta y cola, sin ojos | Axolotl | rosa, branquias y paliacate |
-| Tanuki | casco con hoja, antifaz, orugas y tambor | Colibrí | tornasol, pico largo, alas de plumas |
-| Kitsune | dos puntas, estandarte y fuego azul | Coyote | franjas de sarape, sombrero, ruedas de carreta |
-| Saru | careta roja y media luna dorada | Quetzal | penacho, carrillera, filo de obsidiana y alas |
-| Ryu | cuernos, dragón en la tapa y alas | Jaguar | sombrero grande, carrilleras cruzadas y locomotora |
+| Koi | manchas naranjas, aleta y cola, sin ojos | Axolotl | cabeza ancha, branquias grandes y sonrisa |
+| Tanuki | casco con hoja, antifaz, orugas y tambor | Colibrí | pico largo, garganta magenta y alas hacia atrás |
+| Kitsune | dos puntas, estandarte y fuego azul | Coyote | orejas grandes, hocico, cola esponjada y greca |
+| Saru | careta roja y media luna dorada | Quetzal | copete, pico amarillo, pecho rojo y cola larga |
+| Ryu | cuernos, dragón en la tapa y alas | Jaguar | cabeza con colmillos, manchas, cola y zarpas |
 
 Ryu, Colibrí y Quetzal traen cuchillas laterales (como en el torneo de hoy). Las piezas y los números
 de abajo son de Japón; los de México se definen cuando se aprueben sus modelos.

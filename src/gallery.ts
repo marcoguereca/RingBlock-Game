@@ -67,9 +67,9 @@ const NUEVOS: Record<RivalModelId, [string, string]> = {
   ryu: ['Ryu', 'Dragón · Trueno · Nube · Mandíbula · Alas'],
   axolotl: ['Axolotl', 'Laguna · Branquia · Chinampa · Sonrisa'],
   colibri: ['Colibrí', 'Tornasol · Zumbido · Flor · Pico · Plumas'],
-  coyote: ['Coyote', 'Sarape · Escape · Carreta · Machete'],
+  coyote: ['Coyote', 'Aullido · Sigilo · Escudo · Greca'],
   quetzal: ['Quetzal', 'Penacho · Viento · Jade · Obsidiana · Plumaje'],
-  jaguar: ['Jaguar', 'General · Locomotora · Cañón · Garras'],
+  jaguar: ['Jaguar', 'Guerrero · Selva · Sol · Zarpas'],
 };
 
 if (nuevos) {
@@ -168,7 +168,8 @@ function showBlades(mode: number): void {
   });
 }
 bladeBtn.addEventListener('click', () => showBlades((bladeMode + 1) % BLADE_LABELS.length));
-showBlades(1);
+// Los robots nuevos abren sin ellas, para que se vea bien cada animal.
+showBlades(nuevos ? 0 : 1);
 
 let angle = 0.6;
 let last = performance.now();

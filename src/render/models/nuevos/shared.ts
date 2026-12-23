@@ -102,25 +102,6 @@ export function shoulders(g: THREE.Object3D, plateMat: THREE.Material, cord: THR
   }
 }
 
-/** Sombrero de ala ancha, sobre la tapa. */
-export function sombrero(g: THREE.Object3D, felt: THREE.Material, trim: THREE.Material, radius: number, z: number): void {
-  cyl(g, trim, radius + 0.008, 0.012, 'y', [0, 0.355, z], 16);
-  cyl(g, felt, radius, 0.022, 'y', [0, 0.368, z], 16);
-  cyl(g, felt, radius * 0.48, 0.12, 'y', [0, 0.44, z], 10, radius * 0.36);
-  cyl(g, trim, radius * 0.485, 0.03, 'y', [0, 0.395, z], 10, radius * 0.46);
-}
-
-/** Carrillera: banda de cuero en diagonal con sus balas. `turn` la gira sobre la tapa. */
-export function bandolier(g: THREE.Object3D, leather: THREE.Material, brass: THREE.Material, turn: number, z = -0.08): void {
-  const band = new THREE.Group();
-  const box = boxMaker(band);
-  box(0.6, 0.016, 0.07, leather, 0, 0, 0);
-  for (let i = -3; i <= 3; i++) box(0.028, 0.026, 0.09, brass, i * 0.078, 0.012, 0);
-  band.position.set(0, 0.352, z);
-  band.rotation.y = turn;
-  g.add(band);
-}
-
 /** Dos motores en la parte de atrás. */
 export function motorPair(g: THREE.Object3D, body: THREE.Material, cap: THREE.Material): void {
   for (const s of [-1, 1]) {
