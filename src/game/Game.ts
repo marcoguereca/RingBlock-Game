@@ -14,7 +14,9 @@ import { HazardView } from '../render/hazardView';
 import { PreviewView } from '../render/previewView';
 import { GarageScreen } from '../ui/garageScreen';
 import { Effects } from '../render/effects';
+import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
+import { trackFor } from '../data/music';
 import { SelectScreen } from '../ui/selectScreen';
 import { disposeObject3D } from '../render/dispose';
 import { createRenderer, resizeRenderer } from '../render/renderer';
@@ -85,6 +87,7 @@ export class Game {
   private brain: AiBrain | null = null;
   private readonly effects = new Effects();
   private readonly sfx = new Sfx();
+  private readonly music = new Music(() => this.sfx.context());
   private splashed: boolean[] = [];
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
@@ -344,6 +347,7 @@ export class Game {
     this.sea.setFrozen(s.reducedMotion);
     this.fpsEl.hidden = !s.showFps;
     this.sfx.setVolume(s.masterVolume, s.sfxVolume);
+    this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
   }
 
@@ -891,6 +895,9 @@ export class Game {
     }
     if (this.screen === 'playing') this.hud.update(this.bout);
     this.updateTouch();
+    // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
+    this.music.play(this.screen === 'playing' ? trackFor(this.env) : 'taller');
+    this.music.setDucked(this.screen === 'playing' && (this.userPaused || this.bout.phase === 'matchOver'));
     document.body.dataset.screen = this.screen;
     this.renderer.render(this.scene, this.camera);
     this.publishDiagnostics();
@@ -942,6 +949,7 @@ export class Game {
       paused: this.userPaused,
       mode: b.mode.id,
       environment: this.env,
+      music: this.music.playing(),
       hazard: { kind: b.hazard.def?.kind ?? null, warning: b.hazard.warning.length, gone: b.hazard.gone.length },
       phase: b.match.phase,
       winner: b.match.winner,
@@ -1095,6 +1103,7 @@ export class Game {
     this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
     this.canvas.removeEventListener('pointerup', this.onCanvasUp);
     this.select.dispose();
+    this.music.dispose();
     this.sfx.dispose();
     window.removeEventListener('keydown', this.onGlobalKey);
     disposeObject3D(this.scene);

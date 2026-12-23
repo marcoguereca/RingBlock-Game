@@ -8,6 +8,8 @@ interface ThreeGameDiagnostics {
   mode: string;
   /** Lugar de la pelea (mar, bambu, volcan...). */
   environment: string;
+  /** Pieza que está sonando, o null. */
+  music: string | null;
   hazard: { kind: string | null; warning: number; gone: number };
   phase: string;
   winner: number | null;

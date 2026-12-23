@@ -203,6 +203,11 @@ export class Sfx {
 
   // --- Piezas básicas -----------------------------------------------------------------------
 
+  /** El contexto de audio, compartido con la música. */
+  context(): AudioContext | null {
+    return this.ensure();
+  }
+
   private ensure(): AudioContext | null {
     if (!this.ctx) {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

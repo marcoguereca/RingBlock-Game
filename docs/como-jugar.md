@@ -51,6 +51,12 @@ una cuchilla abajo es chocar contigo. A cambio cargas más lento, y si una cuchi
 ring** mientras está abajo, **pierdes** aunque tu robot siga adentro. Una cuchilla **roja** avisa que
 ese lado está en la orilla. Las usan las personas; los rivales y la computadora pelean sin ellas.
 
+## Música y sonido
+
+La música se fabrica con código dentro del juego: una pieza tranquila en el taller y los menús, otra
+en las peleas de Japón y otra en las de México. Empieza con tu primera tecla o toque (así lo piden
+los navegadores) y su volumen está en **Configuración → Música** (en 0 se apaga).
+
 ## Torneo
 
 El torneo se juega **por países**, en escalera:

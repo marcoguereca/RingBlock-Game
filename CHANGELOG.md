@@ -32,7 +32,9 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - **Garaje** (etapa 13): cambia la pintura de cada robot y ponle o quítale las **cuchillas
   laterales**. Bajan al cargar, hacen que tu embestida pegue en 3 casillas de ancho y la carga sea
   más lenta; si una queda fuera del ring, pierdes (se pone roja en la orilla).
-- Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13; la música sigue pendiente).
+- **Música** (etapa 13): tres piezas originales hechas con código, para el taller, las peleas en
+  Japón y las peleas en México. Su volumen se ajusta en Configuración.
+- Planeado: torneo por países con 5 ambientes cada uno — Japón (mar, bambú, azotea con cerezos, monte nevado, volcán) y México (trajinera, mercado, desierto, azotea con lluvia, pirámide) —, peligros solo en Arcade (etapas 9 a 12); garaje con cuchillas laterales y música (etapa 13).
 
 ## [1.0.0] — 2026-12-23
 
