@@ -95,7 +95,9 @@ bladeBtn.addEventListener('click', () => {
   bladeMode = (bladeMode + 1) % BLADE_LABELS.length;
   bladeBtn.textContent = BLADE_LABELS[bladeMode];
   items.forEach((it, i) => {
-    if (MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
+    // Por ahora solo Speedy está rediseñado; Titan y Brick entran al hacer sus piezas.
+    const robot = ROBOT_ORDER[Math.floor(i / MODEL_VARIANTS.length)];
+    if (robot !== 'speedy' || MODEL_VARIANTS[i % MODEL_VARIANTS.length] !== 'b') return;
     if (bladeMode) it.blades ??= it.model.addSideBlades();
     if (it.blades) it.blades.root.visible = bladeMode > 0;
   });
