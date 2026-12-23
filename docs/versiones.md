@@ -1,0 +1,37 @@
+# Versiones y publicación
+
+Todo vive en **un solo repositorio**. Las versiones se distinguen con **ramas** (líneas de
+trabajo) y **etiquetas** (marcas fijas en un momento del código).
+
+## Ramas
+
+| Rama | Qué es |
+|---|---|
+| `main` | Lo que está publicado. Cada cambio aquí se prueba y, si pasa, se publica solo. |
+| `version-1.1` | El trabajo de la versión 1.1. No se publica hasta unirla a `main`. |
+
+Así la 1.0 sigue en línea, estable, mientras se construye la 1.1.
+
+## Cómo sale una versión nueva
+
+1. Se trabaja en `version-1.1`. Cada subida corre las pruebas, pero **no** publica.
+2. Cuando la versión está lista, se abre un **pull request** (solicitud para unir) de
+   `version-1.1` a `main`. GitHub muestra todos los cambios y corre las pruebas otra vez.
+3. Al unirla, se publica sola en <https://marcoguereca.github.io/RingBlock/>.
+4. Se marca con una etiqueta (`v1.1.0`) y se crea su página en **Releases** con lo que trae
+   (copiado de [CHANGELOG.md](../CHANGELOG.md)).
+
+## Etiquetas y Releases
+
+- `v1.0.0`: la primera versión pública (2026-12-23).
+- En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
+  del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
+
+## Publicación automática
+
+`.github/workflows/publicar.yml`: en cada subida a `main`, GitHub instala, corre las pruebas,
+revisa los tipos y compila. Si todo pasa, publica `dist/` en GitHub Pages; si algo falla, se
+queda la versión anterior. En las otras ramas y en los pull requests solo prueba.
+
+Los números de versión siguen la idea de [versionado semántico](https://semver.org/lang/es/):
+`1.1.0` agrega cosas sin romper, `1.0.1` solo corrige errores.

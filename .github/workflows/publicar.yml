@@ -1,11 +1,12 @@
-# Publicación automática (ARQUITECTURA.md, decisión 21): cada cambio en main pasa las pruebas
-# de reglas, la revisión de tipos y la compilación. Si todo pasa, se publica en GitHub Pages.
+# Publicación automática (ARQUITECTURA.md, decisión 21; docs/versiones.md): cada cambio en main
+# o en una rama version-* pasa las pruebas
+# de reglas, la revisión de tipos y la compilación. Solo main se publica en GitHub Pages.
 # Si algo falla, no se publica nada y queda la versión anterior.
 name: Probar y publicar
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'version-*']
   pull_request:
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
       # vitest run && tsc && vite build
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 

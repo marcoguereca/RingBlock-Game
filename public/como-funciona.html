@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cómo funciona RingBlock</title>
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <style>
+      :root {
+        --ink: #1d2330;
+        --paper: #f3ecdc;
+        --card: #fffdf7;
+        --muted: #5d6474;
+        --in: #2f8cff;
+        --rules: #d3262e;
+        --out: #1f7a5a;
+        --data: #c98a1a;
+        --dir: #6b4bd1;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--paper); color: var(--ink);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 56px; }
+      header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+      h1 { font-size: clamp(28px, 5vw, 42px); margin: 0; font-weight: 900; letter-spacing: -0.5px; }
+      h2 { font-size: 22px; margin: 44px 0 6px; }
+      p.lead { max-width: 68ch; color: var(--muted); margin: 6px 0 0; }
+      a { color: inherit; font-weight: 700; }
+      .links { display: flex; gap: 14px; font-size: 15px; }
+      .sub { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+
+      /* Bloques */
+      .block {
+        background: var(--card); border: 2.5px solid var(--ink); border-radius: 12px;
+        box-shadow: 0 4px 0 var(--ink); padding: 10px 12px; position: relative;
+      }
+      .block b { display: block; font-size: 16px; }
+      .block small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+      .block code { font-size: 12px; background: #efe8d8; padding: 1px 5px; border-radius: 4px; }
+      .tag { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 1px; }
+
+      /* Flujo principal */
+      .flow {
+        display: grid; grid-template-columns: 1fr auto 1.1fr auto 1.25fr auto 1.1fr; align-items: center;
+        gap: 10px; margin-top: 8px;
+      }
+      .col { display: grid; gap: 10px; }
+      .arrow { font-size: 28px; font-weight: 900; text-align: center; color: var(--ink); }
+      .in { border-color: var(--in); box-shadow: 0 4px 0 var(--in); }
+      .rules { border-color: var(--rules); box-shadow: 0 4px 0 var(--rules); padding: 16px 14px; }
+      .rules b { font-size: 19px; }
+      .out { border-color: var(--out); box-shadow: 0 4px 0 var(--out); }
+      .intent { border-style: dashed; }
+      .director {
+        margin-top: 18px; border-color: var(--dir); box-shadow: 0 4px 0 var(--dir);
+        display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline;
+      }
+      .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+      .data { border-color: var(--data); box-shadow: 0 4px 0 var(--data); }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+      /* Paso a paso */
+      ol.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: s; }
+      ol.steps li { counter-increment: s; }
+      ol.steps li .block::before {
+        content: counter(s); position: absolute; top: -12px; left: -10px; width: 28px; height: 28px;
+        display: grid; place-items: center; background: var(--ink); color: #fff; border-radius: 8px; font-weight: 900; font-size: 14px;
+      }
+
+      /* Pantallas */
+      .screens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .screens .block { padding: 8px 12px; }
+      .screens .arrow { font-size: 22px; }
+
+      /* Futuro en línea */
+      .online { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; gap: 10px; align-items: center; }
+      .server { border-color: var(--rules); box-shadow: 0 4px 0 var(--rules); background: #fff4f2; }
+
+      table { border-collapse: collapse; width: 100%; background: var(--card); border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; font-size: 14px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #ddd3bf; vertical-align: top; }
+      th { background: #efe8d8; }
+      tr:last-child td { border-bottom: 0; }
+      td code { font-size: 12px; }
+      footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+
+      @media (max-width: 820px) {
+        .flow, .online { grid-template-columns: 1fr; }
+        .arrow { transform: rotate(90deg); line-height: 1; }
+        .screens .arrow { transform: none; }
+        ol.steps { grid-template-columns: 1fr 1fr; row-gap: 22px; }
+        .side { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Cómo funciona RingBlock</h1>
+        <nav class="links">
+          <a href="./">Jugar</a>
+          <a href="https://github.com/marcoguereca/RingBlock">Código</a>
+          <a href="https://github.com/marcoguereca/RingBlock/tree/main/docs">Documentación</a>
+        </nav>
+      </header>
+      <p class="lead">
+        Un mapa sencillo de las partes del juego. La idea principal: <strong>las reglas están separadas
+        del dibujo</strong>. Las reglas deciden qué pasa; el dibujo, el sonido y la pantalla solo lo muestran.
+      </p>
+
+      <h2>1. Las partes y cómo se conectan</h2>
+      <p class="sub">De izquierda a derecha: quién da órdenes, qué decide y quién lo muestra.</p>
+
+      <div class="flow" role="img" aria-label="Teclado, táctil y computadora producen intenciones; las reglas las convierten en estado y eventos; dibujo, sonido y pantalla los muestran.">
+        <div class="col">
+          <div class="block in"><b>Teclado</b><small>WASD + F · flechas + L</small><code>input/keyboard</code></div>
+          <div class="block in"><b>Táctil</b><small>Cruceta y botón Embestir</small><code>input/touch</code></div>
+          <div class="block in"><b>Computadora</b><small>Rivales con “perillas”</small><code>ai/brain</code></div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block in intent">
+          <b>Intenciones</b>
+          <small>Lo que cada jugador <em>quiere</em> hacer en este paso: “rodar ←”, “cargar”, “soltar”.
+            No importa de dónde vengan.</small>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block rules">
+          <b>Reglas</b>
+          <small>Casillas, rodar, choques, embestidas, caídas y asaltos. 30 pasos por segundo.
+            Sin 3D: con las mismas intenciones, siempre el mismo resultado.</small>
+          <code>rules/</code>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="col">
+          <div class="block out"><b>Dibujo 3D</b><small>Mar, ring, robots de bloques, chispas</small><code>render/</code></div>
+          <div class="block out"><b>Sonido</b><small>Efectos hechos con código</small><code>audio/</code></div>
+          <div class="block out"><b>Pantalla</b><small>Menú, reloj, barras, pausa</small><code>ui/</code></div>
+        </div>
+      </div>
+
+      <div class="block director">
+        <b>El director</b>
+        <small>Corre el ciclo, pide intenciones, avanza las reglas, avisa a los demás y cambia de pantalla.
+          Es la única parte que conoce a todas.</small>
+        <code>game/Game.ts</code>
+      </div>
+
+      <div class="side">
+        <div class="block data"><b>Datos</b><small>Robots y sus piezas, el ring, los modos Arcade y Pro, tiempos, rivales y
+          pinturas. Solo números y mapas: cambiarlos no requiere tocar código.</small><code>data/</code></div>
+        <div class="block data"><b>Guardado</b><small>Opciones y avance del torneo en el navegador, con número de versión.
+          Si se daña, el juego empieza limpio.</small><code>save/</code></div>
+      </div>
+
+      <div class="legend">
+        <span><i class="tag" style="background: var(--in)"></i>Entradas</span>
+        <span><i class="tag" style="background: var(--rules)"></i>Decide</span>
+        <span><i class="tag" style="background: var(--out)"></i>Muestra</span>
+        <span><i class="tag" style="background: var(--dir)"></i>Coordina</span>
+        <span><i class="tag" style="background: var(--data)"></i>Datos y guardado</span>
+      </div>
+
+      <h2>2. Un paso del juego (30 veces por segundo)</h2>
+      <p class="sub">Así se convierte apretar una tecla en un robot cayendo al mar.</p>
+      <ol class="steps">
+        <li><div class="block"><b>Pedir órdenes</b><small>El director pide una intención por robot: al teclado o al dedo para personas, al cerebro para la computadora.</small></div></li>
+        <li><div class="block"><b>Aplicar reglas</b><small>Las reglas mueven, empujan y revisan la orilla. Devuelven el estado nuevo.</small></div></li>
+        <li><div class="block"><b>Avisar eventos</b><small>“Empujón”, “caída”, “fin de asalto”: suena un golpe, salen chispas o salpica el agua.</small></div></li>
+        <li><div class="block"><b>Dibujar</b><small>Cada cuadro de pantalla se dibuja el estado, suavizando el movimiento entre pasos.</small></div></li>
+      </ol>
+
+      <h2>3. Las pantallas</h2>
+      <div class="screens" role="img" aria-label="Inicio, cómo jugar, elegir robot, pelea, resultado; desde el resultado se vuelve a pelear o al menú.">
+        <div class="block"><b>Inicio</b><small>Arcade o Pro</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block"><b>Cómo jugar</b><small>Torneo · 1 jugador · 2 jugadores</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block"><b>Elegir robot</b><small>Robot y pintura</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block"><b>Pelea</b><small>Mejor de 3 asaltos · pausa</small></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="block"><b>Resultado</b><small>Revancha, siguiente rival o menú</small></div>
+      </div>
+
+      <h2>4. Para el futuro: jugar en línea</h2>
+      <p class="sub">Como las reglas no dependen del dibujo, un servidor podrá correr <strong>las mismas reglas</strong>
+        y ser el que decide. Cada navegador solo envía intenciones y dibuja lo que el servidor le dice: así nadie hace trampa.</p>
+      <div class="online">
+        <div class="block in"><b>Jugador A</b><small>Envía intenciones</small></div>
+        <div class="arrow" aria-hidden="true">⇄</div>
+        <div class="block server"><b>Servidor</b><small>Corre <code>rules/</code> y decide posiciones y caídas</small></div>
+        <div class="arrow" aria-hidden="true">⇄</div>
+        <div class="block in"><b>Jugador B</b><small>Envía intenciones</small></div>
+      </div>
+
+      <h2>5. Dónde cambiar cada cosa</h2>
+      <table>
+        <thead><tr><th>Quiero…</th><th>Archivo</th></tr></thead>
+        <tbody>
+          <tr><td>Que un robot sea más rápido o más pesado</td><td><code>src/data/robots.ts</code> (sus piezas)</td></tr>
+          <tr><td>Cambiar tiempos de asalto, tambaleo o encogimiento</td><td><code>src/data/modes.ts</code></td></tr>
+          <tr><td>Cambiar distancias de empuje o tiempos de carga</td><td><code>src/data/timing.ts</code></td></tr>
+          <tr><td>Que la computadora juegue distinto</td><td><code>src/data/ai.ts</code> · <code>src/data/tournament.ts</code></td></tr>
+          <tr><td>Agregar una pintura</td><td><code>src/data/paints.ts</code></td></tr>
+          <tr><td>Cambiar la forma de un robot</td><td><code>src/render/models/</code></td></tr>
+          <tr><td>Cambiar el ring</td><td><code>src/data/arenas.ts</code> (un mapa de texto)</td></tr>
+        </tbody>
+      </table>
+
+      <footer>
+        Más detalle en la <a href="https://github.com/marcoguereca/RingBlock/tree/main/docs">documentación</a> y en
+        <a href="https://github.com/marcoguereca/RingBlock/blob/main/ARQUITECTURA.md">ARQUITECTURA.md</a>.
+      </footer>
+    </main>
+  </body>
+</html>

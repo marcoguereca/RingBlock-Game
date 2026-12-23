@@ -169,7 +169,7 @@ regla de oro de `rules/` no se rompe nunca.
 RingBlock/
 ├─ .claude/skills/          ← skills del zip (sin cambios)
 ├─ .github/workflows/
-│  └─ deploy.yml            ← pruebas + armado + publicación en GitHub Pages
+│  └─ publicar.yml          ← pruebas + armado + publicación en GitHub Pages
 ├─ CLAUDE.md
 ├─ ARQUITECTURA.md
 ├─ index.html
