@@ -93,15 +93,6 @@ export function sensors(g: THREE.Object3D): void {
   for (const x of [-0.1, 0, 0.1]) box(0.022, 0.018, 0.008, led, x, 0.268, 0.165);
 }
 
-/** Placas en los costados con dos cordones, como las hombreras de un samurái. */
-export function shoulders(g: THREE.Object3D, plateMat: THREE.Material, cord: THREE.Material): void {
-  const box = boxMaker(g);
-  for (const s of [-1, 1]) {
-    box(0.024, 0.13, 0.32, plateMat, s * 0.322, 0.275, -0.03);
-    for (const y of [0.245, 0.305]) box(0.008, 0.016, 0.32, cord, s * 0.337, y, -0.03);
-  }
-}
-
 /** Dos motores en la parte de atrás. */
 export function motorPair(g: THREE.Object3D, body: THREE.Material, cap: THREE.Material): void {
   for (const s of [-1, 1]) {

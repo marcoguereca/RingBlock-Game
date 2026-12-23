@@ -63,7 +63,7 @@ const NUEVOS: Record<RivalModelId, [string, string]> = {
   koi: ['Koi', 'Escamas · Aleta · Remolino · Boca'],
   tanuki: ['Tanuki', 'Barril · Tambor · Orugas · Panza'],
   kitsune: ['Kitsune', 'Zorro · Fuego fatuo · Huellas · Colmillo'],
-  saru: ['Saru', 'Careta · Engranes · Garras · Palmas'],
+  saru: ['Saru', 'Casco · Engranes · Estrella · Coraza'],
   ryu: ['Ryu', 'Dragón · Trueno · Nube · Mandíbula · Alas'],
   axolotl: ['Axolotl', 'Laguna · Branquia · Chinampa · Sonrisa'],
   colibri: ['Colibrí', 'Tornasol · Zumbido · Flor · Pico · Plumas'],

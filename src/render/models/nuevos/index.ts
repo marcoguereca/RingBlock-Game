@@ -1,6 +1,6 @@
 import type { RobotModel } from '../kit';
 import { assemble, type SideBlades } from '../parts';
-import { kitsune, koi, ryu, saru, tanuki } from './japon';
+import { kitsune, koi, ryu, saru, tanuki } from './japon/index';
 import { axolotl, colibri, coyote, jaguar, quetzal } from './mexico';
 import type { NewKit } from './shared';
 
