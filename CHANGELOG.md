@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.3.0] — sin publicar
+## [1.3.0] — 2026-12-23
 
 - **Piezas:** diez rivales con robots propios (cinco de Japón y cinco de México) que sueltan una pieza
   cada vez que los vences: carcasa, motores, llantas, cuchilla central o cuchillas laterales. Cada

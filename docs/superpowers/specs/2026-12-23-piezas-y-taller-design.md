@@ -1,6 +1,6 @@
 # RingBlock 1.3 — robots nuevos, piezas y taller
 
-**Estado:** construido en la rama `version-1.3`, sin publicar. Incluye Japón y México.
+**Estado:** publicado en la versión 1.3.0 (2026-12-23). Incluye Japón y México.
 La dificultad se ajustó con partidas simuladas contra la computadora Normal (ver ARQUITECTURA.md §9);
 Coyote quedó algo más difícil que en la 1.2 y falta probarlo a mano.
 
