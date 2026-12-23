@@ -5,7 +5,7 @@ una búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 ## Dónde estamos
 
-- La versión 1.4 está publicada en <https://marcoguereca.github.io/RingBlock-Game/>. Cualquiera con el
+- La versión 1.4.1 está publicada en <https://marcoguereca.github.io/RingBlock-Game/>. Cualquiera con el
   enlace puede jugar.
 - Todo corre en el navegador de cada persona: no hay servidor, ni cuentas, ni récords compartidos.
 - El avance se guarda en el navegador y está atado a la dirección.
