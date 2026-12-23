@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>RingBlock · Galería de modelos</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #efe4cc; font-family: "Segoe UI", system-ui, sans-serif; color: #1d2330; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      header { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+        padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,0.9); box-shadow: 0 3px 0 #1d2330; }
+      header h1 { margin: 0; font-size: 18px; }
+      header button { padding: 6px 12px; border: 2px solid #1d2330; border-radius: 8px; background: #fff; font: 700 14px "Segoe UI", sans-serif; cursor: pointer; }
+      header button[aria-pressed="true"] { background: #1d2330; color: #fff; }
+      .label { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; white-space: nowrap;
+        padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,0.85); }
+      .label.col { font-size: 18px; }
+      .label.row { font-size: 16px; background: #1d2330; color: #fff; }
+      .label small { font-weight: 600; opacity: 0.7; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <header>
+      <h1>Modelos: A · B (en el juego) · C</h1>
+      <button id="spin" type="button" aria-pressed="true">Girando</button>
+      <button id="game" type="button" aria-pressed="false">Vista del juego</button>
+    </header>
+    <div id="labels"></div>
+    <script type="module" src="/src/gallery.ts"></script>
+  </body>
+</html>

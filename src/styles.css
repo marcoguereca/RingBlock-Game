@@ -1,0 +1,435 @@
+:root {
+  color: #1d2330;
+  background: #efe4cc;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  --p0: #2f8cff;
+  --p1: #ffd23f;
+  --ink: #1d2330;
+}
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+/* Celular: sin zoom con doble toque, sin rebote al deslizar y sin agrandar el texto solo. */
+html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+input, textarea { user-select: text; }
+/* El juego ocupa exactamente la parte visible (no el alto "máximo" que cambia con la barra del navegador). */
+#app { position: fixed; inset: 0; }
+#game-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+
+#round-info {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center;
+  padding: 4px 16px 6px; border-radius: 12px; background: rgba(241, 231, 208, 0.88); box-shadow: 0 3px 0 var(--ink);
+}
+#round-label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+#clock {
+  min-width: 3.2ch; font-size: 38px; font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 3px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#clock.low { color: #ff5a4a; }
+#mode-label { font-size: 12px; font-weight: 700; opacity: 0.7; }
+
+#alert {
+  position: absolute; top: 92px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px;
+  background: #ff4d3d; color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 0.5px; pointer-events: none;
+  box-shadow: 0 3px 0 var(--ink); animation: pulse 0.6s ease-in-out infinite alternate;
+}
+#alert[hidden] { display: none; }
+@keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+
+#callout {
+  position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column;
+  align-items: center; pointer-events: none; text-align: center; white-space: nowrap;
+}
+#callout[hidden] { display: none; }
+#callout strong { font-size: clamp(28px, 5.5vw, 56px); font-weight: 900; color: #fff; text-shadow: 0 5px 0 var(--ink); line-height: 1.05; max-width: 92vw; text-align: center; text-wrap: balance; }
+#callout strong[data-who="0"] { color: var(--p0); }
+#callout strong[data-who="1"] { color: var(--p1); }
+#callout[data-kind="count"] strong { font-size: clamp(56px, 12vw, 120px); }
+#callout span { margin-top: 6px; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 var(--ink); }
+
+/* Botón con forma de control */
+#pause-button {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 68px);
+  width: 44px; height: 44px; padding: 8px; border: 0; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.85); box-shadow: 0 3px 0 var(--ink);
+}
+#pause-button svg { width: 100%; height: 100%; display: block; }
+#pause-button rect { fill: var(--ink); }
+#pause-button:hover { background: #fff; }
+#pause-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+#pause-button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+body:not([data-screen="playing"]) #pause-button { display: none; }
+
+#fps {
+  position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; margin: 0; padding: 2px 6px; border-radius: 6px;
+  background: rgba(29, 35, 48, 0.75); color: #fff; font: 700 12px ui-monospace, monospace; pointer-events: none;
+}
+#fps[hidden] { display: none; }
+
+#controls-button {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+  width: 56px; height: 44px; padding: 6px; border: 0; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.85); box-shadow: 0 3px 0 var(--ink);
+}
+#controls-button svg { width: 100%; height: 100%; display: block; }
+#controls-button path { fill: var(--ink); }
+#controls-button .cut { fill: #fff; }
+#controls-button:hover { background: #fff; }
+#controls-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+#controls-button:focus-visible, #controls-close:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+
+#controls-panel {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(16, 19, 26, 0.45); padding: 16px;
+}
+#controls-panel[hidden] { display: none; }
+.panel {
+  width: min(560px, 100%); padding: 20px 22px; border-radius: 16px; background: #fff;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.panel h2 { margin: 0 0 12px; font-size: 22px; font-weight: 900; text-align: center; }
+.panel .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel section { padding: 12px; border-radius: 10px; border-top: 5px solid var(--c); background: #f3f6fa; }
+.panel section.p0 { --c: var(--p0); }
+.panel section.p1 { --c: var(--p1); }
+.panel h3 { margin: 0 0 8px; font-size: 16px; }
+.panel section p { margin: 6px 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.panel .keys { flex: none; }
+.panel .general { margin: 14px 0 12px; font-size: 13px; text-align: center; opacity: 0.85; }
+#controls-close {
+  display: block; margin: 0 auto; padding: 8px 22px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--ink); color: #fff; font: 700 15px "Segoe UI", sans-serif;
+}
+@media (max-width: 520px) { .panel .cols { grid-template-columns: 1fr; } }
+
+/* Barras de carga */
+.player {
+  position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); width: min(280px, 42vw);
+  padding: 8px 12px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.85);
+  border-bottom: 5px solid var(--c); display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+.player b { font-size: 14px; color: var(--ink); }
+.player b::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--c); }
+.player.p0 { --c: var(--p0); left: 16px; }
+.player.p1 { --c: var(--p1); right: 16px; text-align: right; }
+.charge { height: 10px; border-radius: 5px; background: rgba(29, 35, 48, 0.15); overflow: hidden; }
+.charge div { height: 100%; background: var(--c); transform: scaleX(0); transform-origin: left; opacity: 0.55; }
+.charge div.ready { opacity: 1; }
+.p1 .charge div { transform-origin: right; }
+
+kbd {
+  display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; border-radius: 5px;
+  background: var(--ink); color: #fff; font: 700 12px/20px "Segoe UI", sans-serif; text-align: center;
+}
+
+/* Marcador de asaltos */
+.player .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--c); background: transparent; }
+.pips i.on { background: var(--c); }
+
+/* Pantallas: menú y fin de partida */
+.overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(16, 19, 26, 0.45);
+}
+.overlay[hidden] { display: none; }
+.panel.menu, .panel.result { width: min(460px, 100%); text-align: center; }
+.panel.menu { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.panel h1 { margin: 0; font-size: clamp(34px, 7vw, 52px); font-weight: 900; color: #fff; text-shadow: 0 4px 0 var(--ink); -webkit-text-stroke: 1px var(--ink); }
+.panel h1[data-who="0"] { color: var(--p0); }
+.panel h1[data-who="1"] { color: var(--p1); }
+.tagline { margin: 4px 0 16px; font-weight: 600; opacity: 0.75; }
+.modes { border: 0; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.modes legend { font-weight: 800; margin-bottom: 6px; }
+.mode { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #f3f6fa; border: 2px solid transparent; cursor: pointer; }
+.mode:has(input:checked) { border-color: var(--ink); background: #e6eef8; }
+.mode input { margin-top: 3px; accent-color: var(--ink); }
+.mode b { display: block; font-size: 16px; }
+.mode span { font-size: 13px; }
+.score { margin: 6px 0 18px; font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.panel button {
+  padding: 10px 20px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; background: #fff;
+  color: var(--ink); font: 800 16px "Segoe UI", sans-serif; box-shadow: 0 3px 0 var(--ink);
+}
+.panel button.primary { background: var(--ink); color: #fff; }
+.panel button.primary kbd { background: #fff; color: var(--ink); }
+.panel button.big { width: 100%; font-size: 19px; padding: 12px; }
+.panel button:hover { filter: brightness(1.08); }
+.panel button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.panel button:focus-visible, .mode:has(input:focus-visible) { outline: 3px solid var(--p0); outline-offset: 2px; }
+.hint { margin: 12px 0 0; font-size: 13px; opacity: 0.75; }
+
+/* Controles táctiles: cruceta a la izquierda, embestida a la derecha (solo en pantallas táctiles). */
+#touch-controls {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: none; pointer-events: none;
+  justify-content: space-between; align-items: flex-end;
+  padding: 0 max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+body.touch[data-screen="playing"] #touch-controls:not([hidden]) { display: flex; }
+.dpad, .dash { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dpad {
+  position: relative; width: 156px; height: 156px; border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82); box-shadow: 0 4px 0 var(--ink);
+}
+.dpad::before { /* cruz */
+  content: ""; position: absolute; inset: 52px 10px; border-radius: 10px; background: rgba(29, 35, 48, 0.12);
+  box-shadow: 0 0 0 0 transparent;
+}
+.dpad::after { content: ""; position: absolute; inset: 10px 52px; border-radius: 10px; background: rgba(29, 35, 48, 0.12); }
+.dpad .arrow {
+  position: absolute; width: 0; height: 0; border: 15px solid transparent; z-index: 1; transition: transform 60ms;
+}
+.dpad .up { left: 63px; top: 14px; border-bottom: 20px solid var(--ink); border-top-width: 0; }
+.dpad .down { left: 63px; bottom: 14px; border-top: 20px solid var(--ink); border-bottom-width: 0; }
+.dpad .left { top: 63px; left: 14px; border-right: 20px solid var(--ink); border-left-width: 0; }
+.dpad .right { top: 63px; right: 14px; border-left: 20px solid var(--ink); border-right-width: 0; }
+.dpad[data-dir="up"] .up { border-bottom-color: var(--p0); transform: scale(1.25); }
+.dpad[data-dir="down"] .down { border-top-color: var(--p0); transform: scale(1.25); }
+.dpad[data-dir="left"] .left { border-right-color: var(--p0); transform: scale(1.25); }
+.dpad[data-dir="right"] .right { border-left-color: var(--p0); transform: scale(1.25); }
+.dash {
+  position: relative; width: 112px; height: 112px; border: 3px solid var(--ink); border-radius: 26px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.88); box-shadow: 0 4px 0 var(--ink); color: var(--ink); padding: 0; cursor: pointer;
+}
+.dash b { position: relative; font: 900 15px "Segoe UI", sans-serif; }
+.dash .fill { position: absolute; inset: 0; background: var(--p0); opacity: 0.45; transform: scaleY(var(--charge, 0)); transform-origin: bottom; }
+.dash.ready .fill { opacity: 0.9; }
+.dash.down { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+/* En pantallas táctiles: barras arriba (abajo van los controles), sin atajos de teclado. */
+body.touch .player { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 84px); width: min(220px, 40vw); padding: 6px 10px 8px; }
+body.touch .player.p0 { left: max(12px, env(safe-area-inset-left)); }
+body.touch .player.p1 { right: max(12px, env(safe-area-inset-right)); }
+body.touch kbd, body.touch .keys-hint, body.touch .select-hint, body.touch #controls-button, body.touch #menu-back kbd { display: none; }
+body.touch .panel button.choice[data-local] { display: none; }
+
+
+/* En el menú no se muestra el HUD de pelea. */
+body:not([data-screen="playing"]) #round-info,
+body:not([data-screen="playing"]) .player,
+body:not([data-screen="playing"]) #alert,
+body:not([data-screen="playing"]) #callout { display: none; }
+
+/* Pausa y configuración */
+.panel.small { width: min(340px, 100%); text-align: center; }
+.stack { display: grid; gap: 10px; margin-top: 18px; }
+.panel button.secondary { margin-top: 10px; }
+.panel.settings { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.panel.settings fieldset { border: 0; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #f3f6fa; display: grid; gap: 10px; }
+.panel.settings legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-weight: 900; font-size: 15px; }
+.slider { display: grid; grid-template-columns: 9.5em 1fr 3ch; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.slider input { width: 100%; accent-color: var(--ink); }
+.slider output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
+.select { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.select select { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; font: 700 14px "Segoe UI", sans-serif; background: #fff; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.check small { font-weight: 400; opacity: 0.7; }
+.note { margin: 0; font-size: 12px; opacity: 0.7; }
+.panel.settings .actions { justify-content: space-between; }
+.panel.settings fieldset button { justify-self: start; padding: 6px 14px; font-size: 14px; }
+.panel select:focus-visible, .panel input:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+/* Capas: configuración y controles siempre encima del menú y la pausa. */
+#pause { z-index: 10; }
+#settings { z-index: 20; }
+#controls-panel { z-index: 30; }
+
+/* Elegir robot: el ring de fondo muestra los robots; las tarjetas van abajo a cada lado. */
+#select { position: absolute; inset: 0; pointer-events: none; }
+#select[hidden] { display: none; }
+#select button { pointer-events: auto; }
+.select-head {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; padding: 6px 10px 6px 18px; border-radius: 14px;
+  background: rgba(241, 231, 208, 0.92); box-shadow: 0 3px 0 var(--ink);
+}
+.select-head h2 { margin: 0; font-size: 22px; font-weight: 900; white-space: nowrap; }
+.select-head button { white-space: nowrap; }
+.select-head button, .pick button {
+  padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; background: #fff;
+  color: var(--ink); font: 800 14px "Segoe UI", sans-serif; box-shadow: 0 2px 0 var(--ink);
+}
+.picks {
+  position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex;
+  justify-content: space-between; padding: 0 max(14px, env(safe-area-inset-left)); gap: 16px;
+}
+.pick {
+  --c: var(--p0); width: min(300px, 44vw); padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.95);
+  border-top: 6px solid var(--c); box-shadow: 0 4px 0 var(--ink); pointer-events: auto;
+}
+.pick.p1 { --c: var(--p1); }
+.pick h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+.chooser { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chooser .name { font-size: 28px; font-weight: 900; }
+.pick .tagline { margin: 4px 0 8px; font-size: 13px; min-height: 2.6em; }
+.bars { display: grid; gap: 4px; margin-bottom: 10px; }
+.bar { display: grid; grid-template-columns: 7.5em 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+.bar i { height: 8px; border-radius: 4px; background: #e3e8ef; overflow: hidden; }
+.bar b { display: block; height: 100%; background: var(--c); transform-origin: left; transition: transform 160ms ease; }
+.pick .ready { width: 100%; font-size: 16px; padding: 8px; }
+.pick.is-ready .ready { background: var(--ink); color: #fff; }
+.pick.is-ready .ready kbd { background: #fff; color: var(--ink); }
+.keys-hint { margin: 6px 0 0; font-size: 12px; text-align: center; opacity: 0.75; }
+.select-hint {
+  position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0;
+  max-width: 24vw; text-align: center; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px var(--ink);
+}
+.pick button:focus-visible, .select-head button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+@media (max-width: 640px) { .select-hint { display: none; } .pick { width: 48vw; padding: 10px; } .chooser .name { font-size: 22px; } }
+
+/* Menú en dos pasos: modo (inicio) y rival */
+.menu-step[hidden] { display: none; }
+.choice-list { display: grid; gap: 10px; margin: 0 0 14px; }
+.choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.panel button.choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  padding: 12px 14px; background: #f3f6fa; box-shadow: 0 3px 0 var(--ink); font-weight: 600;
+}
+.panel button.choice b { font-size: 20px; font-weight: 900; }
+.panel button.choice span { font-size: 13px; font-weight: 600; opacity: 0.8; }
+.choice-row button.choice { align-items: center; text-align: center; padding: 10px 6px; }
+.choice-row button.choice b { font-size: 17px; }
+.choice-row button.choice span { font-size: 12px; }
+.panel button.choice.last { background: #e6eef8; }
+.panel button.choice:hover { background: #e6eef8; filter: none; }
+.step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.step-head h2 { margin: 0; font-size: 28px; font-weight: 900; }
+.panel button.back { padding: 6px 10px; font-size: 14px; }
+.step-label { margin: 12px 0 6px; text-align: left; font-weight: 800; }
+.pick.cpu .ready { display: none; }
+body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
+/* Celular acostado (pantalla bajita): tarjetas de robot más angostas para no tapar los robots. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pick { width: min(240px, 29vw); padding: 8px 10px; }
+  .pick .tagline { display: none; }
+  .chooser .name { font-size: 20px; }
+  .pick h3 { font-size: 12px; margin-bottom: 4px; }
+}
+
+/* Aviso para girar el celular (solo pantallas táctiles en vertical). */
+#rotate { display: none; }
+@media (orientation: portrait) {
+  body.touch #rotate {
+    position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 24px; text-align: center; background: rgba(16, 19, 26, 0.97); color: #fff;
+  }
+}
+#rotate strong { font-size: 26px; font-weight: 900; }
+#rotate span { font-size: 15px; opacity: 0.85; max-width: 260px; }
+#rotate .phone {
+  width: 54px; height: 92px; border: 5px solid #fff; border-radius: 12px; position: relative; margin-bottom: 10px;
+  animation: turn 2.2s ease-in-out infinite;
+}
+#rotate .phone i { position: absolute; left: 50%; bottom: 5px; width: 10px; height: 4px; margin-left: -5px; border-radius: 2px; background: #fff; }
+@keyframes turn { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
+/* Celular acostado durante la pelea: marcador compacto, barras arriba en las esquinas y el ring libre. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #round-info { padding: 2px 12px 4px; top: max(8px, env(safe-area-inset-top)); }
+  #round-label { font-size: 10px; }
+  #clock { font-size: 28px; }
+  #mode-label { font-size: 10px; }
+  #alert { top: 66px; font-size: 13px; padding: 4px 10px; }
+  #callout { top: 34%; }
+  #callout strong { font-size: 26px; text-shadow: 0 3px 0 var(--ink); }
+  #callout[data-kind="count"] strong { font-size: 48px; }
+  #callout span { font-size: 15px; margin-top: 2px; }
+  body.touch .player { top: max(8px, env(safe-area-inset-top)); width: min(210px, 27vw); padding: 5px 10px 7px; gap: 4px; }
+  body.touch .player.p0 { left: max(12px, env(safe-area-inset-left)); }
+  body.touch .player.p1 { right: calc(max(12px, env(safe-area-inset-right)) + 54px); }
+  body.touch #pause-button { top: max(8px, env(safe-area-inset-top)); }
+  body.touch .player b { font-size: 13px; }
+  .dpad { transform: scale(0.92); transform-origin: bottom left; }
+  .dash { transform-origin: bottom right; }
+  #touch-controls { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+
+#install-tip { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4cc; font-size: 13px; font-weight: 600; }
+#install-tip[hidden] { display: none; }
+
+/* Pantalla bajita (celular acostado): menús compactos para que todo quepa sin desplazarse. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .overlay { padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .panel { padding: 12px 16px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .panel.menu { width: min(660px, 100%); }
+  .panel h1 { font-size: 30px; }
+  .panel.menu .tagline { display: none; }
+  .panel.menu h1 { margin-bottom: 6px; }
+  .panel.menu .hint { display: none; }
+  .choice-list { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .panel button.choice { padding: 8px 12px; }
+  .panel button.choice b { font-size: 18px; }
+  .panel button.choice span { font-size: 12px; }
+  .panel button.big { font-size: 16px; padding: 8px; }
+  .step-head { margin-bottom: 4px; }
+  .step-head h2 { font-size: 22px; }
+  .step-label { margin: 6px 0 4px; font-size: 13px; }
+  #install-tip { margin-top: 8px; font-size: 12px; }
+  #pause .panel.small { width: min(460px, 100%); }
+  #pause .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #pause .stack button { padding: 8px; margin: 0; }
+  #pause h1 { font-size: 26px; margin-bottom: 8px; }
+}
+
+/* Torneo (etapa 6) */
+.panel button.choice.tour { background: #fff4cc; }
+.panel button.choice.tour:hover, .panel button.choice.tour.last { background: #ffe99a; }
+.panel.tour { width: min(620px, 100%); }
+.tour-progress { margin-left: auto; font-weight: 900; font-size: 15px; padding: 4px 10px; border-radius: 999px; background: #fff4cc; }
+.tour-list { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 8px; }
+.tour-list .rival-row {
+  width: 100%; display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 10px;
+  padding: 8px 12px; text-align: left; border-radius: 12px; margin: 0;
+}
+.rival-row .num { font-style: normal; font-weight: 900; font-size: 18px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #e9e4d8; }
+.rival-row .who { display: grid; gap: 1px; min-width: 0; }
+.rival-row .who b { font-size: 17px; }
+.rival-row .who small { font-size: 12px; font-weight: 600; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rival-row .prize { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.rival-row .state { font-style: normal; font-weight: 900; font-size: 13px; min-width: 76px; text-align: right; }
+.rival-row.current { background: #fff4cc; }
+.rival-row.current .num { background: var(--ink, #1d2230); color: #fff; }
+.rival-row.beaten .state { color: #1f7a3a; }
+.rival-row.locked { opacity: 0.55; }
+.rival-row:disabled { cursor: default; }
+.sw { display: inline-block; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #1d2230;
+  background: linear-gradient(135deg, var(--m) 0 62%, var(--a) 62% 100%); flex: none; }
+.reward { margin: 4px 0 12px; padding: 8px 12px; border-radius: 10px; background: #fff4cc; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.reward[hidden] { display: none; }
+
+/* Pintura en la pantalla de elegir robot */
+.pick .paints { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 8px; }
+.pick .paints button { padding: 0; margin: 0; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: transparent; border: 2px solid transparent; box-shadow: none; }
+.pick .paints button .sw { width: 24px; height: 24px; }
+.pick .paints button[aria-pressed="true"] { border-color: #1d2230; background: #fff; }
+.pick .paints button:disabled { opacity: 0.35; cursor: default; }
+.pick .paints button:disabled .sw { background: #c9c4b8; }
+.pick .paint-name { display: block; font-size: 12px; font-weight: 700; margin-top: -4px; min-height: 15px; }
+.pick.cpu:not(.rival) .paints, .pick.cpu:not(.rival) .paint-name { display: none; }
+.pick.rival .paints { display: none; }
+.pick.rival .chooser .prev, .pick.rival .chooser .next { visibility: hidden; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel.tour { width: min(720px, 100%); }
+  .tour-list { gap: 5px; margin: 2px 0 4px; }
+  .tour-list .rival-row { padding: 5px 10px; }
+  .rival-row .who b { font-size: 15px; }
+  .rival-row .who small { display: none; }
+  .rival-row .num { width: 24px; height: 24px; font-size: 15px; }
+  .panel.tour .step-head h2 { font-size: 20px; }
+  .panel.tour .hint { display: none; }
+  .pick .paints { margin: 2px 0 4px; gap: 3px; flex-wrap: nowrap; }
+  .pick .paints button { width: 24px; height: 24px; border-radius: 6px; }
+  .pick .paints button .sw { width: 18px; height: 18px; border-width: 1.5px; border-radius: 4px; }
+  .pick .paint-name { margin-top: 0; }
+}
+.rival-row.locked .sw { background: #c9c4b8; }
+
+/* Paso "cómo jugar": Torneo, 1 jugador y 2 jugadores lado a lado en pantallas bajitas. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #menu-rival .choice-list { grid-template-columns: repeat(3, 1fr); }
+  body.touch #menu-rival .choice-list { grid-template-columns: 1fr 1fr; }
+}

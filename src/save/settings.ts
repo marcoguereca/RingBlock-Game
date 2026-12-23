@@ -1,0 +1,78 @@
+// Opciones del jugador, guardadas en el navegador (localStorage) con número de versión.
+// Si el guardado falta o está dañado, se usan los valores por defecto sin romper el juego.
+
+export type Quality = 'alta' | 'media' | 'baja';
+
+export interface Settings {
+  /** 0–100 */
+  masterVolume: number;
+  sfxVolume: number;
+  musicVolume: number;
+  quality: Quality;
+  reducedMotion: boolean;
+  showFps: boolean;
+}
+
+export const SETTINGS_KEY = 'ringblock.settings';
+export const SETTINGS_VERSION = 1;
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  masterVolume: 80,
+  sfxVolume: 80,
+  musicVolume: 60,
+  quality: 'alta',
+  reducedMotion: false,
+  showFps: false,
+};
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+const QUALITIES: readonly Quality[] = ['alta', 'media', 'baja'];
+
+function volume(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : fallback;
+}
+
+/** Limpia cualquier objeto y devuelve opciones válidas (lo que falte o sobre se ignora). */
+export function sanitizeSettings(raw: unknown): Settings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_SETTINGS;
+  return {
+    masterVolume: volume(r.masterVolume, d.masterVolume),
+    sfxVolume: volume(r.sfxVolume, d.sfxVolume),
+    musicVolume: volume(r.musicVolume, d.musicVolume),
+    quality: QUALITIES.includes(r.quality as Quality) ? (r.quality as Quality) : d.quality,
+    reducedMotion: typeof r.reducedMotion === 'boolean' ? r.reducedMotion : d.reducedMotion,
+    showFps: typeof r.showFps === 'boolean' ? r.showFps : d.showFps,
+  };
+}
+
+export function loadSettings(storage: StorageLike | null): Settings {
+  try {
+    const text = storage?.getItem(SETTINGS_KEY);
+    if (!text) return { ...DEFAULT_SETTINGS };
+    const data = JSON.parse(text) as { version?: unknown; settings?: unknown };
+    // Versión 1 es la única por ahora. Versiones futuras se convertirán aquí.
+    if (data?.version !== SETTINGS_VERSION) return sanitizeSettings(data?.settings);
+    return sanitizeSettings(data.settings);
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(storage: StorageLike | null, settings: Settings): void {
+  try {
+    storage?.setItem(SETTINGS_KEY, JSON.stringify({ version: SETTINGS_VERSION, settings: sanitizeSettings(settings) }));
+  } catch {
+    // Sin espacio o modo privado: el juego sigue con las opciones en memoria.
+  }
+}
+
+/** localStorage si el navegador lo permite. */
+export function browserStorage(): StorageLike | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}

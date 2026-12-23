@@ -1,0 +1,114 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createBrain, think, type AiKnobs } from '../../src/ai/brain';
+import { AI_LEVELS, type AiLevelId } from '../../src/data/ai';
+import { RING_CLASICO } from '../../src/data/arenas';
+import { MODES } from '../../src/data/modes';
+import { ROBOT_ORDER, ROBOTS, type RobotId } from '../../src/data/robots';
+import { RIVALS } from '../../src/data/tournament';
+import { parseArena } from '../../src/rules/arena';
+import { createBout, stepBout, type BoutState } from '../../src/rules/bout';
+import { deriveStats } from '../../src/rules/stats';
+import { NO_INTENT } from '../../src/rules/types';
+
+const arena = parseArena(RING_CLASICO);
+const MAX_TICKS = 30 * 60 * 4; // 4 minutos como tope
+
+interface Result {
+  bout: BoutState;
+  ticks: number;
+  selfFalls: number[];
+}
+
+/** Partida completa de la computadora contra sí misma (o contra un robot quieto). */
+function play(levels: (AiLevelId | 'quieto' | AiKnobs)[], robots: RobotId[], mode: 'arcade' | 'pro', seed: number): Result {
+  const bout = createBout(arena, MODES[mode], robots.map((id) => deriveStats(ROBOTS[id].parts)), seed);
+  const brains = levels.map((l, i) => (l === 'quieto' ? null : createBrain(i, typeof l === 'string' ? AI_LEVELS[l].knobs : l, seed * 31 + i)));
+  const selfFalls = [0, 0];
+  const lastPushed = [-999, -999];
+  let ticks = 0;
+  while (bout.phase !== 'matchOver' && ticks < MAX_TICKS) {
+    const intents = brains.map((b) => (b ? think(b, bout.match) : NO_INTENT));
+    for (const e of stepBout(bout, intents)) {
+      if (e.type === 'push') lastPushed[e.target] = ticks;
+      if (e.type === 'fall' && ticks - lastPushed[e.robot] > 20 && bout.match.arena.tiles.flat().filter(Boolean).length > 40) selfFalls[e.robot]++;
+    }
+    ticks++;
+  }
+  return { bout, ticks, selfFalls };
+}
+
+describe('computadora', () => {
+  it('la misma semilla da la misma partida', () => {
+    const a = play(['normal', 'dificil'], ['brick', 'titan'], 'arcade', 7);
+    const b = play(['normal', 'dificil'], ['brick', 'titan'], 'arcade', 7);
+    expect(a.ticks).toBe(b.ticks);
+    expect(a.bout.wins).toEqual(b.bout.wins);
+  });
+
+  it('contra sí misma, todas las partidas terminan (Arcade y Pro, todos los robots)', () => {
+    let n = 0;
+    for (const mode of ['arcade', 'pro'] as const) {
+      for (const a of ROBOT_ORDER) {
+        for (const b of ROBOT_ORDER) {
+          const r = play(['normal', 'normal'], [a, b], mode, 100 + n++);
+          expect(r.bout.phase, `${mode} ${a} vs ${b}`).toBe('matchOver');
+        }
+      }
+    }
+  });
+
+  it('le gana a un robot que no se mueve', () => {
+    for (const level of ['facil', 'normal', 'dificil'] as const) {
+      const r = play([level, 'quieto'], ['speedy', 'speedy'], 'pro', 5);
+      expect(r.bout.matchWinner, level).toBe(0);
+    }
+  });
+
+  it('Difícil le gana a Fácil casi siempre, pero Fácil también puede ganar asaltos', () => {
+    let hardWins = 0;
+    let easyRounds = 0;
+    const games = 24;
+    for (let s = 0; s < games; s++) {
+      const robots = [ROBOT_ORDER[s % 3], ROBOT_ORDER[(s + 1) % 3]];
+      const r = play(['dificil', 'facil'], robots, s % 2 ? 'pro' : 'arcade', 500 + s);
+      if (r.bout.matchWinner === 0) hardWins++;
+      easyRounds += r.bout.wins[1];
+    }
+    expect(hardWins / games).toBeGreaterThanOrEqual(0.7);
+    expect(easyRounds).toBeGreaterThan(0);
+  });
+
+  it('Difícil casi nunca se cae solo en Pro (donde no hay tambaleo)', () => {
+    let falls = 0;
+    for (let s = 0; s < 10; s++) falls += play(['dificil', 'dificil'], ['speedy', 'brick'], 'pro', 900 + s).selfFalls.reduce((a, b) => a + b, 0);
+    expect(falls).toBeLessThanOrEqual(2);
+  });
+
+  it('la carpeta ai/ no usa Three.js, la página, el reloj ni azar sin semilla', () => {
+    const dir = join(__dirname, '../../src/ai');
+    for (const file of readdirSync(dir)) {
+      const code = readFileSync(join(dir, file), 'utf8');
+      expect(code, file).not.toMatch(/from 'three'|document\.|window\.|Date\.now|performance\.now|Math\.random/);
+    }
+  });
+
+  it('cada rival del torneo termina sus partidas y le gana a un robot quieto', () => {
+    RIVALS.forEach((r, i) => {
+      const res = play(['quieto', r.knobs], ['speedy', r.robot], 'arcade', 500 + i);
+      expect(res.bout.phase, r.name).toBe('matchOver');
+      expect(res.bout.matchWinner, r.name).toBe(1);
+    });
+  });
+
+  it('el campeón (Boulder) le gana casi siempre al primer rival (Rivet)', () => {
+    let wins = 0;
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const res = play([RIVALS[0].knobs, RIVALS[4].knobs], [RIVALS[0].robot, RIVALS[4].robot], 'arcade', 700 + i);
+      if (res.bout.matchWinner === 1) wins++;
+    }
+    expect(wins).toBeGreaterThanOrEqual(9);
+  });
+});

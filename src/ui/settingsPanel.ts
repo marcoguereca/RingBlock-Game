@@ -1,0 +1,109 @@
+import { DEFAULT_SETTINGS, type Quality, type Settings } from '../save/settings';
+
+// Panel de configuración: lo abre el menú o la pausa. Avisa cada cambio para aplicarlo y guardarlo.
+
+export class SettingsPanel {
+  private readonly panel: HTMLElement;
+  private readonly el: {
+    master: HTMLInputElement;
+    sfx: HTMLInputElement;
+    music: HTMLInputElement;
+    quality: HTMLSelectElement;
+    motion: HTMLInputElement;
+    fps: HTMLInputElement;
+    fullscreen: HTMLButtonElement;
+  };
+  private returnFocus: HTMLElement | null = null;
+  private onClose: (() => void) | null = null;
+
+  constructor(
+    root: Document,
+    private settings: Settings,
+    private readonly onChange: (s: Settings) => void,
+  ) {
+    const $ = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
+    this.panel = $('settings');
+    this.el = {
+      master: $('set-master'),
+      sfx: $('set-sfx'),
+      music: $('set-music'),
+      quality: $('set-quality'),
+      motion: $('set-motion'),
+      fps: $('set-fps'),
+      fullscreen: $('set-fullscreen'),
+    };
+    const read = () => {
+      this.settings = {
+        masterVolume: Number(this.el.master.value),
+        sfxVolume: Number(this.el.sfx.value),
+        musicVolume: Number(this.el.music.value),
+        quality: this.el.quality.value as Quality,
+        reducedMotion: this.el.motion.checked,
+        showFps: this.el.fps.checked,
+      };
+      this.paint();
+      this.onChange(this.settings);
+    };
+    for (const input of [this.el.master, this.el.sfx, this.el.music]) input.addEventListener('input', read);
+    for (const input of [this.el.quality, this.el.motion, this.el.fps]) input.addEventListener('change', read);
+    this.el.fullscreen.addEventListener('click', () => this.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => this.paintFullscreen());
+    $('settings-reset').addEventListener('click', () => {
+      this.settings = { ...DEFAULT_SETTINGS };
+      this.paint();
+      this.onChange(this.settings);
+    });
+    $('settings-close').addEventListener('click', () => this.close());
+    this.panel.addEventListener('click', (e) => {
+      if (e.target === this.panel) this.close();
+    });
+    this.paint();
+  }
+
+  get isOpen(): boolean {
+    return !this.panel.hidden;
+  }
+
+  open(onClose?: () => void): void {
+    this.returnFocus = document.activeElement as HTMLElement | null;
+    this.onClose = onClose ?? null;
+    this.paint();
+    this.panel.hidden = false;
+    this.el.master.focus();
+  }
+
+  close(): void {
+    if (!this.isOpen) return;
+    this.panel.hidden = true;
+    this.returnFocus?.focus();
+    const cb = this.onClose;
+    this.onClose = null;
+    cb?.();
+  }
+
+  private paint(): void {
+    const s = this.settings;
+    this.el.master.value = String(s.masterVolume);
+    this.el.sfx.value = String(s.sfxVolume);
+    this.el.music.value = String(s.musicVolume);
+    this.el.quality.value = s.quality;
+    this.el.motion.checked = s.reducedMotion;
+    this.el.fps.checked = s.showFps;
+    for (const input of [this.el.master, this.el.sfx, this.el.music]) {
+      const out = this.panel.querySelector<HTMLOutputElement>(`output[for="${input.id}"]`);
+      if (out) out.textContent = input.value;
+    }
+    this.paintFullscreen();
+  }
+
+  private paintFullscreen(): void {
+    const can = !!document.documentElement.requestFullscreen;
+    this.el.fullscreen.hidden = !can;
+    this.el.fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+  }
+
+  private toggleFullscreen(): void {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  }
+}

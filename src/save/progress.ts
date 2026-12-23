@@ -1,0 +1,79 @@
+import { PAINT_ORDER, type PaintId } from '../data/paints';
+import { ROBOT_ORDER, type RobotId } from '../data/robots';
+import { RIVALS } from '../data/tournament';
+
+// Progreso del torneo, guardado en el navegador (localStorage) con número de versión
+// (ARQUITECTURA.md, decisión 20). Si falta o está dañado, se empieza de cero sin romper el juego.
+
+export interface Progress {
+  /** Cuántos rivales del torneo has vencido (0 a 5): siempre se vencen en orden. */
+  beaten: number;
+  /** Pintura elegida para cada robot. */
+  paints: Record<RobotId, PaintId>;
+}
+
+export const PROGRESS_KEY = 'ringblock.progress';
+export const PROGRESS_VERSION = 1;
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+export function newProgress(): Progress {
+  return { beaten: 0, paints: { brick: 'original', speedy: 'original', titan: 'original' } };
+}
+
+/** Pinturas disponibles: la original y la de cada rival vencido. */
+export function unlockedPaints(p: Progress): PaintId[] {
+  const won = new Set(RIVALS.slice(0, p.beaten).map((r) => r.paint));
+  return PAINT_ORDER.filter((id) => id === 'original' || won.has(id));
+}
+
+export function isChampion(p: Progress): boolean {
+  return p.beaten >= RIVALS.length;
+}
+
+/** Limpia cualquier objeto y devuelve un progreso válido (una pintura no ganada vuelve a "original"). */
+export function sanitizeProgress(raw: unknown): Progress {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out = newProgress();
+  if (typeof r.beaten === 'number' && Number.isFinite(r.beaten)) {
+    out.beaten = Math.min(RIVALS.length, Math.max(0, Math.floor(r.beaten)));
+  }
+  const unlocked = unlockedPaints(out);
+  const paints = (r.paints && typeof r.paints === 'object' ? r.paints : {}) as Record<string, unknown>;
+  for (const id of ROBOT_ORDER) {
+    const p = paints[id];
+    if (typeof p === 'string' && unlocked.includes(p as PaintId)) out.paints[id] = p as PaintId;
+  }
+  return out;
+}
+
+/** Victoria contra el rival `index`. Solo el rival que sigue en la escalera hace avanzar el torneo. */
+export function recordWin(p: Progress, index: number): { progress: Progress; newPaint: PaintId | null } {
+  if (index !== p.beaten || index >= RIVALS.length) return { progress: p, newPaint: null };
+  return { progress: { ...p, paints: { ...p.paints }, beaten: p.beaten + 1 }, newPaint: RIVALS[index].paint };
+}
+
+export function setPaint(p: Progress, robot: RobotId, paint: PaintId): Progress {
+  if (!unlockedPaints(p).includes(paint)) return p;
+  return { ...p, paints: { ...p.paints, [robot]: paint } };
+}
+
+export function loadProgress(storage: StorageLike | null): Progress {
+  try {
+    const text = storage?.getItem(PROGRESS_KEY);
+    if (!text) return newProgress();
+    const data = JSON.parse(text) as { version?: unknown; progress?: unknown };
+    // Versión 1 es la única por ahora. Versiones futuras se convertirán aquí antes de limpiar.
+    return sanitizeProgress(data?.progress);
+  } catch {
+    return newProgress();
+  }
+}
+
+export function saveProgress(storage: StorageLike | null, p: Progress): void {
+  try {
+    storage?.setItem(PROGRESS_KEY, JSON.stringify({ version: PROGRESS_VERSION, progress: sanitizeProgress(p) }));
+  } catch {
+    // Sin espacio o modo privado: el progreso sigue en memoria mientras el juego esté abierto.
+  }
+}

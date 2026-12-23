@@ -1,0 +1,453 @@
+# RingBlock — Arquitectura
+
+Juego de robots de sumo para navegador. Estilo de bloques (voxel), cámara inclinada y robots que
+ruedan de casilla en casilla. Nombres originales; los robots se inspiran en los mini-sumos reales de Marco.
+
+
+> **Cómo leer este documento.** Lo marcado como *(provisional)* es un punto de partida que se
+> ajusta al probar. Cambiarlo no rompe la arquitectura. Los números van en archivos de datos, no
+> dentro del código.
+
+Tecnología fijada por `CLAUDE.md`: **Three.js** (dibujo 3D), **TypeScript** (JavaScript con
+revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest** (reglas) y
+**Playwright** (navegador).
+
+---
+
+## 1. Decisiones y sus motivos
+
+| # | Tema | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Lo divertido | Mini-sumo con caos de arena: **se gana sacando al rival del ring**. Las medidas son nuestras, no las oficiales. | El movimiento por casillas es ideal para empujar y esquivar. Caerse da risa, no frustra. |
+| 2 | Robots por arena | **1 contra 1** en la versión 1. El código no da por hecho que son dos, para llegar a 4 después. | Es lo mínimo que ya divierte y es fácil de equilibrar. Fiel al mini-sumo. |
+| 3 | Partida | **Al mejor de 3 asaltos** de 45 s. En Arcade, el ring se encoge desde los 30 s *(provisional)*. | El ring que se encoge evita los empates sin contar puntos. Tres asaltos dan revancha. |
+| 4 | Ataque | Rodar hacia el rival lo **empuja 1 casilla**. La **embestida cargada** (mantener y soltar) lo empuja 2 o 3 *(provisional)*. | Empujar es la esencia del sumo. La embestida obliga a decidir: ¿me quedo quieto cargando o no? |
+| 5 | Defensa | **Solo esquivar.** Hay 2 controles: mover y embestir. | Es simple. Esquivar una embestida hace que el atacante se pase de largo. |
+| 6 | Vida | **No hay vida** (sumo puro). El **sobrecalentamiento** queda planeado para después. | Una sola regla clara. El empuje se calcula en un solo lugar, para poder multiplicarlo por el "calor" más adelante. |
+| 7–8 | Modos | **Arcade** (perdona errores) y **Pro** (parecido a una pelea real) *(nombres provisionales)*. Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
+| 9 | Robots | **3 robots fijos: Brick, Speedy y Titan**, inspirados en los 3 mini-sumos de Marco (similares, no idénticos; ver §2.9). Sus características se **calculan a partir de sus piezas**. El jugador no los modifica, salvo las **cuchillas laterales** en el garaje (1.1). | Variedad sin cientos de combinaciones. "Pesado, entonces lento" siempre es coherente. |
+| 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Pro, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
+| 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. Nadie tiene ventaja en línea por haber jugado más. |
+| 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, solo contra la computadora *(provisional)*. **El modo en línea queda planeado.** | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
+| 13 | Controles | Computadora: J1 `WASD` + `F` y J2 flechas + `L` *(provisional)*. Celular: **cruceta virtual + botón de embestida**. La embestida sale hacia donde mira el robot. | En una pelea la precisión importa. Mover y embestir separados no se confunden. |
+| 14 | Computadora | Cada rival del torneo tiene sus "perillas": reacción, agresividad y errores. En partida rápida eliges el rival. | Personalidad en vez de un "nivel 3". Una sola lógica con distintos números. |
+| 15–16 | Navegación | **Mapa de islitas**: taller-isla con 5 estaciones (Torneo, Partida rápida, 2 jugadores, Garaje y Opciones) y torneo como cadena de islas con niebla. **La versión 1 usa menú plano.** | Rápido como un menú, con encanto. El mapa es trabajo extra y no debe frenar la pelea. |
+| 17 | Estilo | **Juguete brillante con detalles de taller.** Las chispas y el humo también avisan (por ejemplo, de una carga). | Lo primero es que se vea claro dónde está la orilla y dónde está el rival, también en celular. |
+| — | Cámara | Inclinada, fija y mostrando todo el ring. Se acerca un poco cuando el ring se encoge *(provisional)*. | Los dos jugadores tienen que ver todo siempre. |
+| 18 | Sonido | **Efectos hechos con código** (Web Audio). La música llega después, **con permiso antes de descargar nada**. | Sonidos robóticos sin licencias. La música es lo más difícil de hacer con código. |
+| 19 | Código | **Reglas separadas del dibujo.** Corren a pasos fijos, siempre dan el mismo resultado y reciben intenciones. | El servidor del modo en línea reutiliza las mismas reglas. Se prueban sin navegador. |
+| 20 | Guardado | **localStorage** (en el navegador), con número de versión. Cuentas, quizá en la etapa en línea. | Son pocos datos y nada delicados. Sin contraseñas que proteger. |
+| 21 | Publicación | **GitHub Pages con GitHub Actions.** Las pruebas son el portero: si fallan, no se publica. | Gratis y sin cuentas extra. Nunca sale una versión rota. |
+| 22 | Versión 1 | Juego completo **sin lujos** (ver §6). | Publicar antes y escuchar a jugadores reales. |
+| 23 | Pruebas | **Tres capas:** reglas (Vitest), robot probador (Playwright) y prueba a mano en celular. | Lo traen preparado las skills. Es barato gracias a la decisión 19. |
+| A1 | Movimiento | Los robots **ruedan** a la casilla vecina (arrancan, avanzan y frenan). **Sin saltos.** | Un mini-sumo real rueda. Las reglas por casillas no cambian. |
+| A2 | Pantalla de pelea | Abajo, **solo las barras de carga** de J1 y J2. Los controles se ven con un **botón con forma de control** en una esquina. | Pantalla limpia; los controles se consultan cuando hacen falta. |
+| A3 | Colores | Cada robot conserva los **colores de su diseño**. Cada jugador se marca con un **aro de luz** bajo el robot y una etiqueta "J1"/"J2": **azul (J1)** y **amarillo (J2)** *(provisional)*. | Respeta los diseños y funciona aunque los dos elijan el mismo robot. El naranja ya lo usan los robots. |
+| A4 | Salida | Cada robot aparece en una **casilla al azar de su mitad del ring**, y los dos **se miran** al empezar. | Cada asalto empieza distinto, sin perder la idea de lados opuestos. |
+| A5 | Cuchillas laterales | Versión de cada robot **con cuchillas** que bajan solas al cargar la embestida y pegan en 3 casillas de ancho. **Si una cuchilla sale del ring, pierdes.** Llegan en la **1.1, con el garaje**. | Habilidad avanzada con riesgo propio. La 1.0 se queda con el mini-sumo base. |
+| 24–25 | Nombres | Juego: **RingBlock**. Robots: **Brick** (pesado), **Speedy** (rápido) y **Titan** (pala de empuje). | Cortos y funcionan en inglés y en español. Cada nombre dice su ventaja. |
+
+---
+
+## 2. Reglas del juego
+
+Todos los números son *(provisionales)* y viven en `src/data/`.
+
+### 2.1 Ring y casillas
+- **Ring clásico:** un círculo de casillas de 9 de diámetro, que se ve escalonado como en pixel art.
+- **Ocupación:** cada robot ocupa 1 casilla y mira hacia la última dirección en que se movió.
+- **Direcciones:** 4 (arriba, abajo, izquierda, derecha).
+- **Inicio:** el ring se divide en dos mitades (izquierda y derecha). Cada robot aparece en una **casilla al azar de su mitad**, sin estar en la orilla blanca y con al menos 3 casillas de separación *(provisional)*. Al empezar, los dos **se miran**: cada uno apunta hacia el rival por el eje donde está más lejos. El azar usa una **semilla**, para que las pruebas se puedan repetir.
+
+### 2.2 Tiempo
+- **Pasos:** las reglas avanzan a **30 pasos por segundo**.
+- **Duraciones:** todo se mide en pasos, no en segundos del reloj.
+
+### 2.3 Rodar (moverse)
+- Rodar a una casilla vecina tarda **unos pasos que dependen de la velocidad del robot**. Mientras rueda, no puede hacer otra cosa. Si mantienes la tecla, sigue rodando de corrido.
+- **Casilla libre:** el robot llega a ella.
+- **Casilla ocupada por el rival:** el rival es **empujado** en esa dirección (ver 2.5) y el que rueda se queda donde estaba.
+- **Casilla fuera del ring (movimiento propio):**
+  - **Arcade:** el robot se queda en la orilla **tambaleándose** unos 0.5 s. Si en ese momento lo tocan o vuelve a apretar hacia afuera, se cae. Si se mueve hacia adentro, se salva.
+  - **Pro:** se cae directo.
+
+### 2.4 Embestida
+- **Cargar:** mantener apretado el botón. Mientras carga, el robot **no se mueve**. Hay una carga mínima y una carga máxima.
+- **Soltar:** el robot sale disparado **hacia donde mira**, hasta K casillas.
+- **Si choca con el rival:** lo empuja de 2 a 3 casillas según la fuerza de la pala y lo cargado.
+- **Si no choca con nadie:** recorre todo el tramo. Si en el camino sale del ring, **se cae directo, sin tambaleo**, en cualquier modo.
+
+### 2.5 Empuje y caída
+- **Cuánto empuja:** un empujón mueve al rival N casillas. N se calcula **en una sola función**, a partir de la fuerza del atacante, el peso del defensor y, en el futuro, el "calor" del defensor.
+- **Caída por empujón:** si un empujón saca al robot del ring, se cae directo en cualquier modo.
+
+### 2.6 Choques al mismo tiempo
+- **Los dos saltan a la misma casilla:** rebotan y ninguno se mueve.
+- **Los dos embisten de frente:** gana el de mayor fuerza × carga. Si hay empate, los dos retroceden 1 casilla.
+- **Los dos se caen en el mismo paso:** el asalto se repite.
+
+### 2.7 Asalto y partida
+- **Asalto:** dura 45 s y lo gana quien deja al rival fuera del ring.
+- **Partida:** gana quien gane 2 asaltos. Entre asaltos hay una pausa de 2.5 s para ver la caída y el marcador. Cada asalto nuevo vuelve a sortear la salida.
+- **Arcade:** desde los 30 s, la orilla del ring parpadea 1 s y se cae, una capa cada 3 s. El robot que esté en una casilla que se cae, se cae con ella.
+  Si a los 45 s nadie ha caído, el ring **sigue encogiéndose** ("¡Muerte súbita!") hasta que alguien cae. En Arcade el asalto nunca se repite por tiempo.
+- **Pro:** el ring no se encoge. Si se acaba el tiempo, el asalto se repite (ver dudas abiertas).
+
+### 2.8 Tabla de modos
+
+| Ajuste | Arcade | Pro |
+|---|---|---|
+| Salto propio hacia afuera | Tambaleo de aviso | Caída directa |
+| Inicio del asalto | Inmediato | Cuenta de 5 s |
+| Ring que se encoge | Sí, desde los 30 s | No. Si se acaba el tiempo, se repite |
+| Carga de la embestida | Rápida | Más lenta |
+| Pasarse de largo al fallar la embestida | Normal | Más lejos |
+
+### 2.9 Robots (las características se calculan a partir de las piezas)
+
+| Robot | Inspirado en | Chasis | Motores | Pala | Resultado |
+|---|---|---|---|---|---|
+| **Brick** | Diseño 3: caja negra maciza con franjas rojas, frente con engranes, cuña baja de dos puntas | Pesado | Normales | Normal | Lento y difícil de empujar |
+| **Speedy** | Diseño 1 "Qro": chasis negro tipo jaula, orilla naranja, ventanas moradas, ruedas grandes atrás | Ligero | Potentes | Normal | Rueda más seguido, pero sale volando fácil |
+| **Titan** | Diseño 2: cuerpo gris con frente naranja en ángulo, placa electrónica arriba, cuña ancha | Normal | Normales | Grande | Su embestida empuja más lejos, pero carga más lento |
+
+Los modelos se hacen **con bloques y con código**, a partir de capturas de los ensambles de
+SolidWorks de Marco: misma silueta y rasgos, simplificados al estilo de bloques. No se importa el CAD.
+
+Cada pieza aporta números: peso, velocidad, fuerza, tiempo de carga y alcance. Las características
+del robot **se calculan** sumando esos números. Cada pieza tiene también su modelo de bloques,
+hecho con código.
+
+### 2.9.1 Cuchillas laterales (versión 1.1)
+- **Qué son:** pieza opcional de los 3 robots, que se instala o quita en el garaje. El robot base no la trae.
+- **Cómo funcionan:** al **cargar la embestida** las cuchillas bajan solas. Con ellas abajo, el robot ocupa **3 casillas de ancho** (su casilla y una a cada lado) y la embestida empuja en esas 3 columnas. Al terminar la embestida, suben.
+- **Costo:** con cuchillas, la embestida **carga más lento** *(provisional)*.
+- **Riesgo:** si una casilla de las cuchillas queda **fuera del ring** mientras están abajo, el robot **pierde**, aunque el cuerpo siga adentro. Aplica en Arcade y Pro, sin tambaleo.
+- **Aviso visual:** la cuchilla se pone roja cuando está a una casilla de salirse.
+
+### 2.10 Rivales de la computadora
+- **Cómo son:** 5 rivales (pilotos con nombres provisionales: Rivet, Gasket, Skid, Jolt y Boulder). Cada uno maneja uno de los 3 robots con colores propios.
+- **Perillas de cada rival:** retraso de reacción, agresividad (cuánto embiste) y probabilidad de error.
+- **Cómo piensa:** la computadora usa las mismas reglas para "imaginar" la siguiente jugada y luego entrega **intenciones**, igual que un jugador.
+
+---
+
+## 3. Partes del código y cómo se conectan
+
+```
+  Teclado ─┐
+  Táctil  ─┼──► INTENCIONES ──► REGLAS (paso fijo, sin 3D) ──► ESTADO ──► DIBUJO (Three.js)
+  Computadora ┘   "mover ←"        rules/                        │          render/
+  (futuro) Red ┘  "cargar/soltar"                                ├──► SONIDO   audio/
+                                                                 └──► PANTALLA ui/ (HUD, menús)
+                  game/ = el director: corre el ciclo, conecta todo y cambia de pantalla
+                  save/ = guarda progreso y opciones (localStorage)
+                  data/ = robots, piezas, arenas, rivales y modos (solo números y mapas)
+```
+
+| Parte | Qué hace | Regla de oro |
+|---|---|---|
+| `rules/` | Casillas, saltos, empujes, embestidas, caídas, asaltos y partida. Recibe estado + intenciones y entrega el estado nuevo y una lista de **eventos** (por ejemplo "empujón", "caída" o "fin de asalto"). | **No importa Three.js, ni la página, ni el reloj, ni el azar sin semilla.** Así corre igual en el navegador, en las pruebas y en el servidor. |
+| `input/` | Convierte teclado o cruceta en intenciones por jugador. | No toca el estado. |
+| `ai/` | Rivales de la computadora: lee el estado y entrega intenciones. | Usa `rules/` para simular. Nunca hace trampa leyendo intenciones del rival. |
+| `render/` | Escena, modelos de bloques, arena, cámara, rodar, chispas y humo. **Suaviza** el movimiento entre pasos. | Solo **lee** el estado y los eventos. Nunca decide nada. |
+| `audio/` | Efectos con Web Audio a partir de los eventos. | Solo reacciona a eventos. |
+| `ui/` | Menú plano, elegir robot, HUD (asaltos, reloj, carga), resultado, opciones y cruceta táctil. | No contiene reglas del juego. |
+| `save/` | Lee y escribe el progreso con número de versión. Convierte guardados viejos. | Si el guardado está dañado, empieza limpio sin romper el juego. |
+| `data/` | Piezas, robots, arenas (mapas), rivales y la tabla de modos. | Solo datos. Cambiarlos no requiere tocar código. |
+| `game/` | Ciclo principal: junta intenciones, avanza las reglas a 30 pasos/s y avisa a dibujo, sonido y pantalla. | Es el único que conoce a todos. |
+
+**El modo en línea (futuro):** el servidor (Colyseus) corre **el mismo `rules/`** y es el que
+decide. El navegador solo envía intenciones y dibuja lo que el servidor le dice. Por eso la
+regla de oro de `rules/` no se rompe nunca.
+
+---
+
+## 4. Carpetas
+
+```
+RingBlock/
+├─ .claude/skills/          ← skills del zip (sin cambios)
+├─ .github/workflows/
+│  └─ deploy.yml            ← pruebas + armado + publicación en GitHub Pages
+├─ CLAUDE.md
+├─ ARQUITECTURA.md
+├─ index.html
+├─ package.json  tsconfig.json  vite.config.ts  playwright.config.ts
+├─ src/
+│  ├─ main.ts
+│  ├─ game/                 ← director y ciclo de paso fijo
+│  ├─ rules/                ← reglas puras (sin 3D)
+│  ├─ input/                ← teclado y táctil → intenciones
+│  ├─ ai/                   ← rivales de la computadora
+│  ├─ render/               ← Three.js: escena, robots, arena, efectos, cámara
+│  │  └─ models/            ← modelos de bloques hechos con código, por pieza
+│  ├─ audio/                ← efectos con Web Audio
+│  ├─ ui/                   ← menús, HUD y cruceta
+│  ├─ save/                 ← localStorage con versión
+│  └─ data/                 ← piezas, robots, arenas, rivales y modos
+├─ tests/
+│  ├─ rules/                ← pruebas de reglas (Vitest)
+│  └─ e2e/                  ← robot probador (Playwright)
+└─ server/                  ← (futuro) servidor en línea con Colyseus
+```
+
+---
+
+## 5. Pruebas
+
+1. **Reglas (Vitest):** se corren en cada cambio. Por ejemplo: "el empujón en la orilla tira al
+   rival", "Arcade tambalea y Pro cae", "el ring se encoge a los 30 s", "Brick se mueve menos que
+   Speedy", "si los dos se caen, el asalto se repite".
+2. **Robot probador (Playwright):** abre el juego, juega una partida apretando teclas, revisa que
+   no haya errores en la consola ni pantalla negra y guarda capturas.
+3. **A mano:** al final de cada etapa, una lista corta de qué revisar, incluida la prueba en
+   celular cuando aplique.
+
+GitHub Actions corre las capas 1 y 2 antes de publicar.
+
+---
+
+## 6. Qué entra y qué queda fuera
+
+**Versión 1.0 (se publica):**
+- **Pelea:** ring clásico y los 3 robots.
+- **Modos de reglas:** Arcade y Pro.
+- **Quién juega:** partida rápida contra la computadora y 2 jugadores en la misma computadora.
+- **Torneo:** 5 rivales, en menú plano, que desbloquean colores.
+- **Guardado:** en el navegador.
+- **Sonido:** efectos hechos con código.
+- **Dispositivos:** computadora y celular.
+
+**Versión 1.1:**
+- Mapa de islitas (taller y torneo).
+- 1 o 2 arenas con peligros como desbloqueo del torneo.
+- Garaje: apariencias e **instalar o quitar las cuchillas laterales** (§2.9.1).
+- Música (con permiso de licencia).
+
+**Más adelante:**
+- Modo en línea (Colyseus), con posibles cuentas.
+- Sobrecalentamiento.
+- Hasta 4 robots por arena.
+- Controles de deslizar el dedo.
+- Exportar el progreso.
+
+**Fuera (sin plan):**
+- Física realista.
+- Armar tu propio robot (las cuchillas son la única pieza intercambiable).
+- Barra de vida clásica.
+- Botón de defensa o anclarse.
+- 2 jugadores en un mismo celular.
+
+---
+
+## 7. Dudas abiertas
+
+1. **Repositorio público o privado:** no se decidió. GitHub Pages gratis necesita repositorio público *(provisional: público)*.
+2. **Nombres:** revisar que "RingBlock" y "Speedy" no choquen con marcas o juegos existentes antes de publicar.
+3. **Empates en Pro:** si el asalto se repite varias veces por tiempo, ¿cuándo se declara empate?
+4. **Números de juego:** tamaño del ring, tiempos, empujes y cargas. Se ajustan jugando.
+5. **Nombres de modos y rivales:** "Arcade" y "Pro", y los nombres de los 5 rivales.
+6. **Servidor en línea:** en qué servicio alojarlo y si es de pago. Se decide en su etapa.
+7. **Música:** de dónde sale y con qué licencia.
+8. **Cámara:** cuánto se acerca cuando el ring se encoge.
+9. **Teclas:** confirmar `F` y `L` con pruebas reales en teclado.
+10. **Colores de jugador:** confirmar azul (J1) y amarillo (J2).
+11. **Salida al azar:** confirmar las condiciones (fuera de la orilla, separación mínima de 3 casillas).
+12. **Ruedas del diseño 3:** el ensamble no las trae. Se agregan en el modelo del juego, al estilo de los otros dos.
+
+---
+
+## 8. Plan por etapas
+
+Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.claude/skills/`.
+
+### Versión 1.0
+
+**Etapa 1 — "Primer empujón"**
+- **Skills:** `threejs-game-director` (coordina) y `threejs-gameplay-systems`.
+- **Qué incluye:**
+  - Proyecto con Vite + TypeScript + Three.js.
+  - `rules/` con ring clásico, saltos, empuje, embestida, tambaleo de Arcade y caída.
+  - Ciclo de paso fijo e intenciones desde el teclado para 2 jugadores locales.
+  - Ring y robots dibujados con bloques simples (cubos de colores).
+  - Un solo asalto que termina cuando alguien cae, con "R" para reiniciar.
+- **Se comprueba con:** pruebas de reglas en Vitest pasando, y dos personas se empujan en el
+  mismo teclado hasta que una cae.
+
+**Etapa 2 — "Partida completa"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-game-ui-designer`.
+- **Qué incluye:**
+  - Mejor de 3, reloj de 45 s y ring que se encoge.
+  - Tabla de modos Arcade y Pro, con la cuenta de 5 s.
+  - HUD (asaltos, reloj, carga) y pantalla de resultado con revancha.
+  - Menú plano mínimo.
+- **Se comprueba con:** una partida completa en los dos modos, pruebas de reglas de asaltos y
+  modos, y el primer robot probador en Playwright.
+
+**Etapa 3 — "Brick, Speedy y Titan"**
+- **Skills:** `threejs-aaa-graphics-builder` y `threejs-gameplay-systems`.
+- **Qué incluye:**
+  - Piezas y robots en `data/`, con las características calculadas a partir de ellas.
+  - Modelos de bloques con código y estilo juguete + taller.
+  - Chispas, humo, animación de rodar y cámara.
+  - Pantalla para elegir robot.
+  - Efectos de sonido con código.
+- **Se comprueba con:** las diferencias entre los robots se sienten al jugar, y las pruebas
+  confirman que "Brick se mueve menos" y que "Titan empuja más lejos".
+
+**Etapa 4 — "Rival de la computadora"**
+- **Skill:** `threejs-gameplay-systems`.
+- **Qué incluye:** `ai/` con sus perillas y la partida rápida contra la computadora.
+- **Se comprueba con:** se le puede ganar y perder. El robot probador corre partidas de la
+  computadora contra sí misma sin errores.
+
+**Etapa 5 — "Celular"**
+- **Skills:** `threejs-game-ui-designer` y `threejs-debug-profiler`.
+- **Qué incluye:** cruceta y botón táctiles, pantalla que se adapta y revisión de rendimiento.
+- **Se comprueba con:** una partida completa en un celular real, y Playwright en vista de
+  celular.
+
+**Etapa 6 — "Torneo y guardado"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-game-ui-designer`.
+- **Qué incluye:** 5 rivales en escalera, colores desbloqueables y guardado con versión.
+- **Se comprueba con:** el progreso sobrevive al recargar la página, y hay pruebas de guardado
+  (incluido un guardado dañado).
+
+**Etapa 7 — "Publicar 1.0"**
+- **Skills:** `threejs-qa-release` y `webapp-testing`.
+- **Qué incluye:** revisión final, GitHub Actions y GitHub Pages.
+- **Se comprueba con:** el juego abre desde el enlace público en computadora y en celular, y
+  las pruebas bloquean una publicación rota.
+
+### Versión 1.1
+
+**Etapa 8 — "Islitas"**
+- **Skills:** `threejs-game-ui-designer` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** taller-isla con 5 estaciones y torneo como cadena de islas con niebla.
+- **Se comprueba con:** se llega a cualquier estación en 1 o 2 toques.
+
+**Etapa 9 — "Arenas con peligro"**
+- **Skills:** `threejs-gameplay-systems` y `threejs-aaa-graphics-builder`.
+- **Qué incluye:** 1 o 2 arenas con peligros, como desbloqueo del torneo.
+- **Se comprueba con:** pruebas de reglas de cada peligro y una partida en cada arena.
+
+**Etapa 10 — "Garaje, cuchillas y música"**
+- **Skills:** `threejs-game-ui-designer`, `threejs-gameplay-systems` (regla de las cuchillas) y `threejs-aaa-graphics-builder` (modelos con cuchillas).
+- **Qué incluye:** garaje de apariencias, instalar o quitar las cuchillas laterales (con sus pruebas de reglas) y música, con permiso de licencia.
+- **Se comprueba con:** las apariencias se guardan y la música suena sin cortes.
+
+### Más adelante
+
+**Etapa 11 — "En línea"**
+- **Skills:** `colyseus-multiplayer` y `webapp-testing`.
+- **Qué incluye:** `server/` que corre `rules/` y decide, salas para 2 jugadores y reconexión.
+- **Se comprueba con:** dos navegadores pelean en línea, y una prueba que simula conexión lenta.
+
+**Etapa 12 — "Sobrecalentamiento y hasta 4 robots"**
+- **Skill:** `threejs-gameplay-systems`.
+- **Qué incluye:** el sobrecalentamiento y arenas para hasta 4 robots.
+- **Se comprueba con:** pruebas de reglas y una partida de 4.
+
+---
+
+## 9. Registro de cambios
+
+**Ajustes tras probar la etapa 1** (decididos por Marco):
+- **Movimiento:** se cambió de saltos a **rodar** (A1).
+- **Pantalla de pelea:** abajo solo las barras de carga, y un botón con forma de control para ver los controles (A2).
+- **Diseño de los robots:** se basan en los 3 mini-sumos de Marco. Brick = diseño 3, Speedy = diseño 1 "Qro", Titan = diseño 2 (§2.9).
+- **Colores:** originales de cada diseño, con un aro de luz por jugador (A3).
+- **Salida:** al azar en la mitad de cada robot, mirándose (A4).
+- **Cuchillas laterales:** habilidad automática con la embestida, que hace perder si una cuchilla sale del ring. Llegan en la 1.1, con el garaje (A5).
+
+**Etapa 1 revisada** (2026-12-22), aplicada y probada:
+- El juego se movió a `KOBI/RingBlock/`.
+- Los robots ruedan, aparecen al azar mirándose y llevan el aro azul o amarillo.
+- Hay un modelo base inspirado en el "Qro" para los dos jugadores.
+- La pantalla tiene las barras de carga y el botón de controles.
+- Brick y Titan con sus diseños llegan en la etapa 3.
+- **Aprobada por Marco** (visto bueno) el 2026-12-22. Lo siguiente es la etapa 2.
+
+**Etapa 2 "Partida completa"** (2026-12-22), lista para revisión:
+- Mejor de 3 asaltos con reloj de 45 s.
+- Arcade: inicio inmediato y orilla que parpadea y cae desde los 30 s.
+- Pro: cuenta de 5 s, sin encogerse y el asalto se repite si se acaba el tiempo.
+- Menú para elegir modo, marcador de asaltos, avisos y pantalla final con Revancha y Menú.
+- **Aprobada por Marco** (visto bueno) el 2026-12-22. Lo siguiente es la etapa 3.
+
+**Ajustes antes de la etapa 3** (2026-12-22, pedidos por Marco):
+- **Pausa:** botón junto al de controles, o `Esc` / `P`. Opciones: Continuar, Reiniciar partida, Configuración y Salir al menú.
+- **Configuración** (desde el menú o la pausa), guardada en `save/settings.ts` (localStorage, versión 1):
+  - Volumen general, efectos y música. Se guardan ya; se escuchan cuando haya sonidos (etapa 3) y música (después).
+  - Calidad gráfica alta, media o baja: resolución y sombras.
+  - Reducir movimiento: mar quieto y menos parpadeo.
+  - Mostrar cuadros por segundo y pantalla completa.
+  - No hay "sensibilidad": el juego se mueve por casillas con teclas, así que no aplica. Se revisará con los controles táctiles (etapa 5).
+- **Escenario del ring clásico:** mar de bloques al estilo de los grabados japoneses antiguos.
+  - Olas añil en franjas con cresta de espuma blanca fría (la orilla del ring es crema, para no confundirlas).
+  - Lejanía y franjas de neblina color papel (kasumi), rocas con musgo y un torii rojo detrás del ring.
+  - Es la estética de esta arena. Las arenas con peligro de la versión 1.1 tendrán la suya.
+- **Aprobados por Marco** (visto bueno) el 2026-12-22.
+
+**Etapa 3 "Brick, Speedy y Titan"** (2026-12-22), lista para revisión:
+- **Piezas** en `data/robots.ts`: chasis ligero 0.75 / normal 1 / pesado 1.5, motor normal 1 / potente 1.6, pala normal / grande (fuerza 1.4, carga 12–34 pasos).
+  - Brick = chasis pesado; Speedy = chasis ligero + motores potentes; Titan = pala grande.
+  - Fórmulas (`rules/stats.ts`): rodar = 5 × peso ÷ motor (entre 3 y 9 pasos); fuerza = pala × (0.5 + 0.5 × peso).
+  - Las pruebas confirman: Brick rueda más lento, Speedy sale volando fácil y Titan empuja más lejos y carga más lento.
+- **Modelos de bloques** en `render/models/`: Brick (diseño 3, negro con franjas rojas, engranes y cuña de dos puntas, con ruedas agregadas), Speedy (diseño 1 "Qro") y Titan (diseño 2, gris con frente naranja, placa verde y la cuña más ancha). Sin cuchillas. El emblema de Titan es un cuadro dorado genérico.
+- **Elegir robot:** después de Jugar. J1 cambia con A/D y confirma con F; J2 con ←/→ y L; Enter empieza ya; Esc vuelve. Cada robot gira grande sobre el ring con barras de velocidad, peso, empuje y carga.
+- **Efectos de bloques:** chispas al empujar o chocar, humo al cargar y chapuzón al caer al agua.
+- **Sonidos hechos con código** (Web Audio): rodar, choque, empujón, zumbido de carga, embestida, tambaleo, caída, chapuzón, orilla que se cae, alarma, cuenta de Pro y fanfarrias. Usan el volumen de la configuración.
+
+**Ajuste de modelos** (2026-12-22, pedido por Marco): los modelos de la etapa 3 se guardan como **versión A** y se agregan las versiones **B** y **C** de cada robot para comparar.
+- B y C usan formas en rampa (perfiles inclinados y troncos de pirámide) en lugar de cajas.
+- La cuña mide exactamente el ancho de las paredes.
+- Brick es más chico y bajo. Titan es mayormente blanco y su placa electrónica también.
+- Para compararlas: `galeria.html` (solo en desarrollo). Para probar una en el juego: `?modelos=b` o `?modelos=c` en la dirección. El juego sigue usando la A hasta que Marco elija.
+- **Marco eligió la versión B para los tres robots** (2026-12-22). A y C se conservan; se ven con `?modelos=a` o `?modelos=c`.
+- **Etapa 3 aprobada por Marco** (visto bueno) el 2026-12-22. Lo siguiente es la etapa 4.
+
+**Etapa 4 — "Rival de la computadora"** (2026-12-22, lista para revisión)
+- `src/ai/brain.ts`: la computadora solo lee el estado y devuelve una intención, como el teclado. Sin 3D, sin reloj y con azar de semilla (podrá correr en el servidor).
+- Perillas (`src/data/ai.ts`): reacción, agresividad, errores, cuidado de la orilla, esquivar y cuánto llena la carga. Tres niveles provisionales: Fácil, Normal y Difícil. Los 5 rivales del torneo (etapa 6) serán combinaciones de estas perillas.
+- Comportamiento: se acerca por el lado del centro para empujar hacia afuera, embiste cuando el rival está en línea y la embestida no lo tira, esquiva embestidas, sale de la línea cuando lo acorralan contra la orilla y regresa si se tambalea. Si pasan 8 s sin contacto se impacienta y ataca más.
+- Menú: "Rival" (Computadora / 2 jugadores) y el nivel. Contra la computadora, el jugador elige su robot y el de ella; F empieza. Sirven WASD + F y flechas + L. En pantalla se llama "Computadora" y su etiqueta es "CPU".
+- Pruebas: 6 nuevas (misma semilla = misma partida, todas las partidas computadora contra computadora terminan en Arcade y Pro con todos los robots, le gana a un robot quieto, Difícil le gana a Fácil al menos 70 %, Difícil casi nunca se cae solo, y `ai/` es pura).
+
+**Ajustes a la etapa 4** (2026-12-22, pedidos por Marco)
+- **Ring que se encoge:** cada casilla tiene su propia columna de piedra hasta el agua. Al caerse, cae con su columna y por el hueco se ve el mar (antes quedaba un bloque gris debajo).
+- **Menú en dos pasos:** el inicio solo tiene Arcade, Pro y Configuración. Al elegir modo aparece el paso "rival": Fácil, Normal o Difícil contra la computadora, o 2 jugadores. `Esc` o ◀ regresa un paso; desde la pantalla de robots, `Esc` vuelve al paso del rival. El menú recuerda y resalta la última elección.
+- **En el taller (versión 1.1):** cada paso del menú se convierte en estaciones de la isla (ver la respuesta a Marco en la conversación): la estación "Arcade" y la "Pro" llevan a un muelle con los rivales; Configuración y Garaje son estaciones aparte.
+- **Etapa 4 aprobada por Marco** (visto bueno, con sus ajustes) el 2026-12-22. Lo siguiente es la etapa 5.
+
+**Etapa 5 — "Celular"** (2026-12-22, lista para revisión)
+- `src/input/touch.ts`: cruceta a la izquierda (un dedo, se puede deslizar entre direcciones) y botón "Embestir" a la derecha (mantener para cargar; se llena con la carga y se pinta fuerte cuando ya se puede soltar). Aprietan las mismas teclas virtuales del jugador 1, así que las reglas reciben las mismas intenciones. Sueltan todo si se levanta el dedo, se cancela el toque, se cambia de app o se pausa. Vibración cortita si el celular la tiene.
+- Se activan en pantallas táctiles (o con `?tactil=1` para probar en computadora). En celular se oculta "2 jugadores" (decisión 12), los atajos de teclado y el botón de controles; las barras suben arriba para dejar abajo los controles.
+- Pantalla: el ring llena casi todo el ancho con el celular parado; la niebla se aleja junto con la cámara; los avisos largos se parten en dos líneas; con el celular acostado las tarjetas de robot son más angostas.
+- Rendimiento: las columnas de piedra se dibujan como 2 grupos de instancias: de 287 a 151 dibujos por cuadro.
+- Para probar en un celular real: `npm run celular` y abrir `http://<IP de la computadora>:4188` en el celular, en la misma red wifi.
+
+**Ajustes a la etapa 5** (2026-12-22, tras probar Marco en su celular)
+- **Celular acostado:** es la forma de jugar en celular. Al elegir modo se pide pantalla completa y se fija la orientación horizontal (donde el navegador lo permite; iPhone no). Si el celular está en vertical aparece "Gira tu celular" y, si había pelea, se pausa. En horizontal el marcador es compacto, las barras van arriba en las esquinas y la cámara deja ver la orilla de abajo entre la cruceta y el botón.
+- **La pantalla ya no cambia de tamaño al tocar:** se bloquea el zoom (doble toque y pellizco) y el juego ocupa exactamente la parte visible de la pantalla, en lugar del alto "máximo" que cambia cuando aparece o se esconde la barra del navegador.
+- El robot probador de celular corre en horizontal (iPhone 13 acostado).
+- **iPhone (Safari):** una página no puede ocultar la barra de Safari ni pedir pantalla completa. Por eso RingBlock se puede instalar como app: `public/manifest.webmanifest` (pantalla completa, horizontal) y un ícono hecho con código (`public/icons/`). En Safari se agrega con Compartir → Agregar a inicio; el menú muestra ese consejo solo en iPhone y solo si no está instalado.
+- **Pantallas bajitas** (celular acostado, sobre todo con la barra de Safari): menú con Arcade y Pro lado a lado y sin textos extra, pausa en dos columnas, aviso de asalto más chico y cámara un poco más lejos para que el marcador no tape el ring. "2 jugadores" ahora sí se oculta en celular (una regla de estilo más fuerte lo mostraba).
+- **Etapa 5 aprobada por Marco** (visto bueno, probada en su iPhone 16) el 2026-12-22. Lo siguiente es la etapa 6.
+
+**Etapa 6 — "Torneo y guardado"** (2026-12-22, lista para revisión)
+- **Torneo** (`src/data/tournament.ts`): 5 rivales en escalera, cada uno con su robot, su pintura y sus perillas de la computadora. Provisionales: Rivet (Speedy, novato), Gasket (Brick, tímido), Skid (Speedy, kamikaze), Jolt (Titan, cargas largas) y Boulder (Brick, el campeón). Se entra desde el paso del rival (Arcade o Pro, misma escalera). Los rivales vencidos se pueden repetir; los siguientes se ven bloqueados ("???").
+- **Pinturas** (`src/data/paints.ts`): Original + una por rival (Cobalto, Jade, Ceniza, Grana, Oro). Al vencer a un rival por primera vez te quedas con su pintura. Solo cambian el color principal y el de detalle de los modelos (`src/render/paint.ts`); los números del robot no cambian. Se eligen en la pantalla de elegir robot (W/S, ↑/↓ o tocando la muestra); la del jugador 1 se guarda por robot.
+- **Guardado** (`src/save/progress.ts`): `ringblock.progress` en localStorage con versión 1: rivales vencidos y pintura de cada robot. Un guardado dañado, trucado o bloqueado no rompe el juego (pruebas en `tests/rules/progress.test.ts`).
+- **Resultado:** "¡Gana Rivet!", premio de pintura, y botones "Siguiente rival" / "Revancha" y "Torneo".
+- **Pruebas:** 67 de reglas (12 nuevas: torneo, guardado, cada rival termina sus partidas y Boulder le gana a Rivet). Robot probador: prueba nueva del torneo (sin poder correr aquí).
+- **Ajuste del menú (2026-12-22, pedido de Marco):** después de Arcade o Pro, el paso "cómo jugar" tiene tres opciones: **Torneo**, **1 jugador** y **2 jugadores** (en celular solo las dos primeras). "1 jugador" abre un paso aparte con la dificultad (Fácil, Normal, Difícil). `Esc` o ◀ regresan un paso.
+- **Etapa 6 aprobada por Marco** (visto bueno, con el ajuste del menú) el 2026-12-22. Lo siguiente es la etapa 7.
+
+**Etapa 7 — "Publicar 1.0"** (2026-12-22, en curso)
+- Repositorio **público** (decisión de Marco), para usar GitHub Pages gratis.
+- `vite.config.ts` usa rutas relativas (`base: './'`), así funciona en `usuario.github.io/repositorio/`.
+- Los atajos de prueba solo existen al programar o con `?pruebas=1`; la versión publicada no los trae. Probado con la compilación final: abre sin errores, con manifiesto e íconos.
+- `.github/workflows/publicar.yml`: en cada cambio a `main` corre pruebas + tipos + compilación y, si pasan, publica en GitHub Pages. Si algo falla, no se publica.
+- Nombres: existe un juego de rompecabezas llamado "RingBlocks" (Playgama, otro género); no se encontró una marca registrada "Ring Block". "Speedy" es una palabra común. Decisión pendiente de Marco.

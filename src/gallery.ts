@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import { ROBOT_ORDER, ROBOTS } from './data/robots';
+import { buildRobotModel, MODEL_VARIANTS, type RobotModel } from './render/models';
+
+// Galería para comparar las versiones de los modelos (A, B, C) de los tres robots.
+// Cada robot está sobre una casilla de 1 × 1, igual que en el ring, para ver su tamaño real.
+
+const canvas = document.getElementById('c') as HTMLCanvasElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xefe4cc);
+scene.add(new THREE.HemisphereLight(0xfff6e6, 0x2c4670, 1.35));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(-6, 12, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+const COL = 2.1;
+const ROW = 1.9;
+const items: { model: RobotModel; base: THREE.Vector3 }[] = [];
+const labels = document.getElementById('labels')!;
+const anchors: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
+
+const tileMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.75 });
+const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.75 });
+ROBOT_ORDER.forEach((id, row) => {
+  MODEL_VARIANTS.forEach((v, col) => {
+    const x = (col - 1) * COL;
+    const z = (row - 1) * ROW;
+    // Casilla de 1 × 1 y una orilla blanca alrededor, como el ring.
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.5, 0.98), tileMat);
+    tile.position.set(x, -0.25, z);
+    tile.receiveShadow = true;
+    scene.add(tile);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 1.5), edgeMat);
+    rim.position.set(x, -0.26, z);
+    rim.receiveShadow = true;
+    scene.add(rim);
+    const model = buildRobotModel(id, v);
+    model.root.position.set(x, 0, z);
+    scene.add(model.root);
+    items.push({ model, base: new THREE.Vector3(x, 0, z) });
+  });
+  const el = document.createElement('div');
+  el.className = 'label row';
+  el.textContent = ROBOTS[id].name;
+  labels.append(el);
+  anchors.push({ el, pos: new THREE.Vector3(-COL * 1.5 - 0.25, 0, (row - 1) * ROW) });
+});
+MODEL_VARIANTS.forEach((v, col) => {
+  const el = document.createElement('div');
+  el.className = 'label col';
+  el.innerHTML = v === 'b' ? 'B <small>(en el juego)</small>' : v.toUpperCase();
+  labels.append(el);
+  anchors.push({ el, pos: new THREE.Vector3((col - 1) * COL, 0.2, -ROW - 1.05) });
+});
+
+let spinning = true;
+let gameView = false;
+const spinBtn = document.getElementById('spin')!;
+const gameBtn = document.getElementById('game')!;
+spinBtn.addEventListener('click', () => {
+  spinning = !spinning;
+  spinBtn.setAttribute('aria-pressed', String(spinning));
+  spinBtn.textContent = spinning ? 'Girando' : 'Quieto';
+});
+gameBtn.addEventListener('click', () => {
+  gameView = !gameView;
+  gameBtn.setAttribute('aria-pressed', String(gameView));
+});
+
+function resize(): void {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let angle = 0.6;
+let last = performance.now();
+function frame(now: number): void {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (spinning) angle += dt * 0.6;
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+function draw(now: number): void {
+  // Vista del juego: misma inclinación que en la pelea, robots mirando de lado como al empezar.
+  const tilt = THREE.MathUtils.degToRad(gameView ? 52 : 38);
+  const dist = 11.5 * Math.max(1, 1.5 / camera.aspect);
+  camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist);
+  camera.lookAt(0, 0, 0.2);
+  for (const it of items) {
+    it.model.root.rotation.y = gameView && !spinning ? Math.PI / 2 : angle;
+    it.model.spinWheels(now / 300);
+  }
+  renderer.render(scene, camera);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  for (const a of anchors) {
+    const p = a.pos.clone().project(camera);
+    a.el.style.left = `${((p.x + 1) / 2) * w}px`;
+    a.el.style.top = `${((1 - p.y) / 2) * h}px`;
+  }
+}
+requestAnimationFrame(frame);
+
+// Para pruebas: fijar el ángulo y dibujar una vez.
+(window as unknown as { __galleryPose?: (a: number, game: boolean) => void }).__galleryPose = (a, game) => {
+  spinning = false;
+  angle = a;
+  gameView = game;
+  draw(performance.now());
+};

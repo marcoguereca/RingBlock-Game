@@ -1,0 +1,144 @@
+// Tipos de las reglas. Esta carpeta NO puede importar Three.js, la página (window/document),
+// el reloj ni azar sin semilla: así corre igual en el navegador, en las pruebas y en un servidor.
+
+export type Dir = 'up' | 'down' | 'left' | 'right';
+
+export const DIR_VECTORS: Record<Dir, { dx: number; dy: number }> = {
+  up: { dx: 0, dy: -1 },
+  down: { dx: 0, dy: 1 },
+  left: { dx: -1, dy: 0 },
+  right: { dx: 1, dy: 0 },
+};
+
+export const OPPOSITE: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+/** Lo que un jugador QUIERE hacer en este paso. Llega del teclado, la cruceta, la computadora o la red. */
+export interface Intent {
+  /** Dirección que mantiene apretada (o recién apretada), o null. */
+  move: Dir | null;
+  /** true solo en el paso en que se apretó una dirección nueva. Sirve para el tambaleo. */
+  movePressed: boolean;
+  /** Botón de embestida mantenido. */
+  charge: boolean;
+}
+
+export const NO_INTENT: Intent = { move: null, movePressed: false, charge: false };
+
+export interface Arena {
+  id: string;
+  width: number;
+  height: number;
+  /** tiles[y][x] = true si hay casilla. */
+  tiles: boolean[][];
+  starts: { x: number; y: number; facing: Dir }[];
+}
+
+/** Piezas de las que sale un robot. Las características se calculan, no se escriben a mano. */
+export interface RobotParts {
+  chassis: { id: string; weight: number };
+  motors: { id: string; power: number };
+  shovel: { id: string; force: number; chargeMinTicks: number; chargeMaxTicks: number; reach: number };
+}
+
+export interface RobotStats {
+  weight: number;
+  force: number;
+  moveTicks: number;
+  chargeMinTicks: number;
+  chargeMaxTicks: number;
+  dashRange: number;
+}
+
+export interface ModeConfig {
+  id: 'arcade' | 'pro';
+  /** Arcade: moverte hacia afuera te deja tambaleando en la orilla en vez de caer. */
+  teeter: boolean;
+  teeterTicks: number;
+  /** Multiplica el tiempo de carga de la embestida. */
+  chargeTimeMult: number;
+  /** Casillas extra que recorre una embestida (pasarse de largo al fallar). */
+  dashRangeExtra: number;
+  /** Cuenta regresiva antes de cada asalto, en pasos (0 = empieza de inmediato). */
+  countdownTicks: number;
+  /** Duración del asalto, en pasos. */
+  roundTicks: number;
+  /** Arcade: la orilla se cae por capas desde `shrinkStartTicks`. Pro: no; si se acaba el tiempo, se repite. */
+  shrink: boolean;
+  shrinkStartTicks: number;
+  shrinkEveryTicks: number;
+  /** Cuánto parpadea la orilla antes de caerse. */
+  shrinkWarnTicks: number;
+}
+
+export type RobotMode =
+  | 'idle'
+  | 'rolling'
+  | 'bumping' // rodó hacia el rival (o rebotó) y se quedó en su casilla
+  | 'charging'
+  | 'dashing'
+  | 'recovering' // tras una embestida
+  | 'pushed'
+  | 'teetering'
+  | 'falling'
+  | 'out';
+
+/** Movimiento actual, para que el dibujo lo pueda suavizar. No afecta las reglas. */
+export interface Motion {
+  kind: 'roll' | 'bump' | 'push' | 'dash' | 'fall' | 'none';
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  /** Pasos que dura el movimiento. */
+  total: number;
+  /** Pasos transcurridos. */
+  elapsed: number;
+  dir: Dir;
+}
+
+export interface RobotState {
+  id: number;
+  x: number;
+  y: number;
+  facing: Dir;
+  mode: RobotMode;
+  /** Pasos restantes del estado actual (rodar, tambaleo, aturdido, etc.). */
+  timer: number;
+  /** Pasos que lleva cargando la embestida. */
+  charge: number;
+  /** Embestida en curso. */
+  dashLeft: number;
+  dashPush: number;
+  dashHit: boolean;
+  /** Hacia dónde se tambalea. */
+  teeterDir: Dir;
+  /** El botón de carga estaba apretado en el paso anterior (para detectar el "soltar"). */
+  chargeHeld: boolean;
+  stats: RobotStats;
+  motion: Motion;
+}
+
+export type MatchPhase = 'fighting' | 'over';
+
+export interface MatchState {
+  tick: number;
+  phase: MatchPhase;
+  /** Índice del ganador, -1 = empate, null = sin decidir. */
+  winner: number | null;
+  arena: Arena;
+  mode: ModeConfig;
+  robots: RobotState[];
+}
+
+export type GameEvent =
+  | { type: 'roll'; robot: number }
+  | { type: 'bump'; robot: number; target: number | null }
+  | { type: 'push'; attacker: number; target: number; cells: number; dir: Dir }
+  | { type: 'chargeStart'; robot: number }
+  | { type: 'dash'; robot: number; dir: Dir }
+  | { type: 'clash'; robots: [number, number] }
+  | { type: 'teeter'; robot: number }
+  | { type: 'saved'; robot: number }
+  | { type: 'fall'; robot: number }
+  | { type: 'roundOver'; winner: number }
+  | { type: 'collapse'; cells: { x: number; y: number }[] };

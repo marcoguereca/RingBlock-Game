@@ -1,0 +1,219 @@
+import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
+import { ROBOT_ORDER, ROBOTS, type RobotId } from '../data/robots';
+import { deriveStats } from '../rules/stats';
+
+// Pantalla para elegir robot: cada jugador cambia con sus flechas y confirma con su botón de
+// embestida. También se puede usar el mouse o el dedo.
+
+const KEYS = [
+  { prev: 'KeyA', next: 'KeyD', ready: 'KeyF', paintPrev: 'KeyW', paintNext: 'KeyS' },
+  { prev: 'ArrowLeft', next: 'ArrowRight', ready: 'KeyL', paintPrev: 'ArrowUp', paintNext: 'ArrowDown' },
+];
+
+interface StatBar {
+  label: string;
+  value: (id: RobotId) => number;
+}
+
+const ALL = ROBOT_ORDER.map((id) => ({ id, s: deriveStats(ROBOTS[id].parts) }));
+const norm = (f: (s: ReturnType<typeof deriveStats>) => number) => {
+  const max = Math.max(...ALL.map((r) => f(r.s)));
+  return (id: RobotId) => f(ALL.find((r) => r.id === id)!.s) / max;
+};
+
+const BARS: StatBar[] = [
+  { label: 'Velocidad', value: norm((s) => 1 / s.moveTicks) },
+  { label: 'Peso', value: norm((s) => s.weight) },
+  { label: 'Empuje', value: norm((s) => s.force) },
+  { label: 'Carga rápida', value: norm((s) => 1 / s.chargeMaxTicks) },
+];
+
+const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+
+/** Pintura de cada robot, por jugador. */
+export type RobotPaints = Record<RobotId, PaintId>;
+
+export interface SelectOptions {
+  picks: RobotId[];
+  /** Pintura guardada de cada robot, para el jugador 1 y el 2. */
+  paints: [RobotPaints, RobotPaints];
+  /** Pinturas ganadas en el torneo (las demás se ven bloqueadas). */
+  unlocked: PaintId[];
+  /** null = 2 jugadores; si no, el nombre que se ve en la tarjeta de la computadora. */
+  cpuLabel: string | null;
+  /** Rival del torneo: su robot y su pintura no se pueden cambiar. */
+  rivalFixed?: boolean;
+}
+
+export class SelectScreen {
+  private readonly panel: HTMLElement;
+  private readonly cards: HTMLElement[];
+  private ready = [false, false];
+  /** Contra la computadora: la tarjeta 2 es su robot (lo elige el jugador, siempre "listo"). */
+  private cpu = false;
+  private rival = false;
+  private paints: [RobotPaints, RobotPaints] = [
+    { brick: 'original', speedy: 'original', titan: 'original' },
+    { brick: 'original', speedy: 'original', titan: 'original' },
+  ];
+  private unlocked: PaintId[] = ['original'];
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (!this.visible || e.repeat) return;
+    if (!this.root.getElementById('settings')!.hidden) return;
+    if (e.code === 'Escape') {
+      if (!e.defaultPrevented) this.onBack();
+      return;
+    }
+    if (e.code === 'Enter') {
+      if (e.defaultPrevented) return; // el mismo Enter que abrió esta pantalla
+      e.preventDefault();
+      this.ready = [true, true];
+      this.paint();
+      this.check();
+      return;
+    }
+    KEYS.forEach((k, p) => {
+      if (e.code === k.prev) this.cycle(p, -1);
+      else if (e.code === k.next) this.cycle(p, 1);
+      else if (e.code === k.ready) this.toggleReady(p);
+      else if (e.code === k.paintPrev || e.code === k.paintNext) {
+        e.preventDefault();
+        this.cyclePaint(p, e.code === k.paintNext ? 1 : -1);
+      }
+    });
+  };
+
+  constructor(
+    private readonly root: Document,
+    private picks: RobotId[],
+    private readonly onChange: (picks: RobotId[], paints: PaintId[]) => void,
+    private readonly onDone: (picks: RobotId[], paints: PaintId[]) => void,
+    private readonly onBack: () => void,
+  ) {
+    this.panel = root.getElementById('select')!;
+    this.cards = [0, 1].map((p) => root.getElementById(`pick-${p}`)!);
+    this.cards.forEach((card, p) => {
+      card.querySelector('.prev')!.addEventListener('click', () => this.cycle(p, -1));
+      card.querySelector('.next')!.addEventListener('click', () => this.cycle(p, 1));
+      card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
+      const bars = card.querySelector('.bars')!;
+      bars.innerHTML = BARS.map((b) => `<div class="bar"><span>${b.label}</span><i><b></b></i></div>`).join('');
+      const paints = card.querySelector('.paints')!;
+      paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');
+      paints.insertAdjacentHTML('afterend', '<span class="paint-name" aria-live="polite"></span>');
+      paints.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-paint]');
+        if (btn && !btn.disabled) this.setPaint(p, btn.dataset.paint as PaintId);
+      });
+    });
+    root.getElementById('select-back')!.addEventListener('click', () => this.onBack());
+    window.addEventListener('keydown', this.onKey);
+  }
+
+  get visible(): boolean {
+    return !this.panel.hidden;
+  }
+
+  show(opts: SelectOptions): void {
+    this.picks = opts.picks.slice();
+    this.paints = [{ ...opts.paints[0] }, { ...opts.paints[1] }];
+    this.unlocked = opts.unlocked.slice();
+    this.cpu = opts.cpuLabel !== null;
+    this.rival = this.cpu && !!opts.rivalFixed;
+    this.ready = [false, this.cpu];
+    const card = this.cards[1];
+    card.classList.toggle('cpu', this.cpu);
+    card.classList.toggle('rival', this.rival);
+    card.querySelector('.who')!.textContent = this.cpu ? opts.cpuLabel! : 'Jugador 2';
+    card.querySelector('.hint-text')!.innerHTML = this.rival
+      ? 'tu rival del torneo'
+      : this.cpu
+        ? 'cambia su robot'
+        : 'robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura';
+    this.root.getElementById('select-hint-text')!.textContent = this.rival
+      ? 'Elige tu robot y tu pintura · F empieza'
+      : this.cpu
+        ? 'Elige tu robot y el de la computadora · F empieza'
+        : 'Cuando los dos estén listos empieza la pelea';
+    this.panel.hidden = false;
+    this.paint();
+  }
+
+  hide(): void {
+    this.panel.hidden = true;
+  }
+
+  private currentPaints(): PaintId[] {
+    return this.picks.map((r, p) => this.paints[p][r]);
+  }
+
+  private cycle(p: number, delta: number): void {
+    if (this.ready[p] && !(this.cpu && p === 1)) return; // confirmado: primero hay que quitar "listo"
+    if (this.rival && p === 1) return;
+    const i = ROBOT_ORDER.indexOf(this.picks[p]);
+    this.picks[p] = ROBOT_ORDER[(i + delta + ROBOT_ORDER.length) % ROBOT_ORDER.length];
+    this.paint();
+    this.onChange(this.picks.slice(), this.currentPaints());
+  }
+
+  private cyclePaint(p: number, delta: number): void {
+    if (this.cpu && p === 1) return;
+    const list = this.unlocked;
+    const i = list.indexOf(this.paints[p][this.picks[p]]);
+    this.setPaint(p, list[(Math.max(0, i) + delta + list.length) % list.length]);
+  }
+
+  private setPaint(p: number, paint: PaintId): void {
+    if (this.cpu && p === 1) return;
+    if (this.ready[p] || !this.unlocked.includes(paint)) return;
+    if (this.paints[p][this.picks[p]] === paint) return;
+    this.paints[p][this.picks[p]] = paint;
+    this.paint();
+    this.onChange(this.picks.slice(), this.currentPaints());
+  }
+
+  private toggleReady(p: number): void {
+    if (this.cpu && p === 1) return;
+    this.ready[p] = !this.ready[p];
+    this.paint();
+    this.check();
+  }
+
+  private check(): void {
+    if (this.ready.every(Boolean)) this.onDone(this.picks.slice(), this.currentPaints());
+  }
+
+  private paint(): void {
+    this.cards.forEach((card, p) => {
+      const def = ROBOTS[this.picks[p]];
+      card.querySelector('.name')!.textContent = def.name;
+      card.querySelector('.tagline')!.textContent = def.tagline;
+      card.querySelectorAll<HTMLElement>('.bar b').forEach((el, i) => {
+        el.style.transform = `scaleX(${BARS[i].value(def.id).toFixed(3)})`;
+      });
+      const robot = this.picks[p];
+      const chosen = this.paints[p][robot];
+      card.querySelectorAll<HTMLButtonElement>('.paints button').forEach((b) => {
+        const id = b.dataset.paint as PaintId;
+        const open = this.unlocked.includes(id);
+        const sw = paintSwatch(robot, id);
+        b.disabled = !open;
+        b.title = open ? PAINTS[id].name : 'Gánala en el torneo';
+        b.setAttribute('aria-label', b.title);
+        b.setAttribute('aria-pressed', String(id === chosen));
+        const i = b.querySelector<HTMLElement>('.sw')!;
+        i.style.setProperty('--m', hex(sw.main));
+        i.style.setProperty('--a', hex(sw.accent));
+      });
+      card.querySelector('.paint-name')!.textContent = `Pintura: ${PAINTS[chosen].name}`;
+      const btn = card.querySelector<HTMLButtonElement>('.ready')!;
+      card.classList.toggle('is-ready', this.ready[p]);
+      btn.setAttribute('aria-pressed', String(this.ready[p]));
+      btn.firstChild!.textContent = this.ready[p] ? '¡Listo! ' : 'Listo ';
+    });
+  }
+
+  dispose(): void {
+    window.removeEventListener('keydown', this.onKey);
+  }
+}

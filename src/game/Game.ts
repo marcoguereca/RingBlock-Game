@@ -1,0 +1,725 @@
+import * as THREE from 'three';
+import { RING_CLASICO } from '../data/arenas';
+import { MODES } from '../data/modes';
+import { ROBOTS, type RobotId } from '../data/robots';
+import { TICK_RATE } from '../data/timing';
+import { KeyboardInput } from '../input/keyboard';
+import { TouchControls } from '../input/touch';
+import { goLandscape, isPortrait } from '../ui/landscape';
+import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
+import { SeaView } from '../render/seaView';
+import { PreviewView } from '../render/previewView';
+import { Effects } from '../render/effects';
+import { Sfx } from '../audio/sfx';
+import { SelectScreen } from '../ui/selectScreen';
+import { disposeObject3D } from '../render/dispose';
+import { createRenderer, resizeRenderer } from '../render/renderer';
+import { RobotView } from '../render/robotView';
+import { parseArena } from '../rules/arena';
+import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
+import { deriveStats } from '../rules/stats';
+import type { Intent, MatchState, ModeConfig } from '../rules/types';
+import { ControlsPanel } from '../ui/controlsPanel';
+import { Hud } from '../ui/hud';
+import { Menu, type Opponent } from '../ui/menu';
+import { createBrain, think, type AiBrain } from '../ai/brain';
+import { AI_LEVELS } from '../data/ai';
+import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
+import { RIVALS } from '../data/tournament';
+import { isChampion, loadProgress, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, unlockedPaints, type Progress } from '../save/progress';
+import { TournamentScreen } from '../ui/tournamentScreen';
+import type { RobotPaints } from '../ui/selectScreen';
+import { setCpuOpponent } from '../ui/hud';
+import { PauseMenu } from '../ui/pauseMenu';
+import { SettingsPanel } from '../ui/settingsPanel';
+import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
+
+// El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
+
+const TICK = 1 / TICK_RATE;
+const PLAYERS = 2;
+type Screen = 'menu' | 'select' | 'playing';
+type ModeId = ModeConfig['id'];
+
+export class Game {
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  private readonly input: KeyboardInput;
+  private readonly touch: TouchControls;
+  /** Pantalla táctil (o ?tactil=1 para probar en computadora): cruceta, botón y solo contra la computadora. */
+  private readonly isTouch =
+    new URLSearchParams(window.location.search).get('tactil') === '1' || window.matchMedia('(pointer: coarse)').matches;
+  private readonly hud = new Hud(document);
+  private readonly arena = parseArena(RING_CLASICO);
+  private readonly arenaView: ArenaView;
+  private readonly sea: SeaView;
+  private readonly controls: ControlsPanel;
+  private readonly menu: Menu;
+  private readonly select: SelectScreen;
+  private readonly previews: PreviewView[];
+  private pendingMode: ModeId = 'arcade';
+  /** Rival elegido en el menú. */
+  private opponent: Opponent = { kind: 'cpu', level: 'normal' };
+  /** Cerebro de la computadora (jugador 2) o null si juegan 2 personas. */
+  private brain: AiBrain | null = null;
+  private readonly effects = new Effects();
+  private readonly sfx = new Sfx();
+  private splashed: boolean[] = [];
+  private lastCount = -1;
+  private readonly pauseMenu: PauseMenu;
+  private readonly settingsPanel: SettingsPanel;
+  private settings: Settings = loadSettings(browserStorage());
+  private readonly sun: THREE.DirectionalLight;
+  private readonly fpsEl = document.getElementById('fps')!;
+  private fpsFrames = 0;
+  private fpsTime = 0;
+  private maxDpr = 2;
+  /** Pausa pedida por el jugador (botón o Esc). */
+  private userPaused = false;
+  private readonly onGlobalKey = (e: KeyboardEvent) => {
+    if (e.code !== 'Escape' && e.code !== 'KeyP') return;
+    if (e.defaultPrevented || e.repeat) return;
+    if (this.settingsPanel.isOpen) {
+      if (e.code === 'Escape') this.settingsPanel.close();
+      return;
+    }
+    if (this.panelOpen || this.screen !== 'playing') return;
+    if (this.userPaused) this.resume();
+    else this.pause();
+  };
+  private bout!: BoutState;
+  /** Robot elegido por cada jugador. */
+  private picks: RobotId[] = ['brick', 'titan'];
+  /** Pintura de cada jugador en la partida actual. */
+  private paints: PaintId[] = ['original', 'original'];
+  /** Progreso del torneo y pinturas del jugador 1 (guardado en el navegador). */
+  private progress: Progress = loadProgress(browserStorage());
+  /** Pinturas del jugador 2 en 2 jugadores (solo mientras el juego está abierto). */
+  private p2Paints: RobotPaints = { brick: 'original', speedy: 'original', titan: 'original' };
+  /** Rival del torneo que se está jugando (0 a 4) o null en partida rápida. */
+  private tourIndex: number | null = null;
+  /** La última partida del torneo la ganó el jugador. */
+  private tourWon = false;
+  private readonly tournament: TournamentScreen;
+  private shownMatch: MatchState | null = null;
+  private views: RobotView[] = [];
+  private screen: Screen = 'menu';
+  private accumulator = 0;
+  private last = 0;
+  private frame = 0;
+  private rafId = 0;
+  private paused = false;
+  private panelOpen = false;
+  /** Semilla para la próxima partida; null = al azar; 'fixed' = salidas fijas del mapa (pruebas). */
+  private nextSeed: number | 'fixed' | null = null;
+  private elapsed = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.renderer = createRenderer(canvas);
+    // Cielo y lejanía color papel, como un grabado antiguo: el mar se pierde en el papel.
+    this.scene.background = new THREE.Color(0xefe4cc);
+    this.scene.fog = new THREE.Fog(0xefe4cc, 34, 64);
+    this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x2c4670, 1.35));
+    const sun = (this.sun = new THREE.DirectionalLight(0xfff1dc, 2.2));
+    sun.position.set(-6, 12, 7);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
+    this.scene.add(sun);
+    this.arenaView = new ArenaView(this.arena);
+    this.scene.add(this.arenaView.group);
+    this.sea = new SeaView(WATER_Y, (this.arena.width - 3.5) / 2);
+    this.scene.add(this.sea.group);
+    this.scene.add(this.effects.mesh);
+
+    this.input = new KeyboardInput(window, undefined, (code) => {
+      if (code === 'KeyR' && this.screen === 'playing' && this.bout.phase === 'matchOver' && !this.panelOpen && !this.settingsPanel.isOpen) this.rematchAction();
+    });
+    document.body.classList.toggle('touch', this.isTouch);
+    if (this.isTouch) {
+      // iPhone en Safari no deja ocultar su barra: se explica cómo instalar el juego como app.
+      const nav = navigator as Navigator & { standalone?: boolean };
+      const installed = nav.standalone || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      document.getElementById('install-tip')!.hidden = !(ios && !installed);
+      // Al elegir modo (un toque real) se pide pantalla completa y celular acostado.
+      document.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest?.('[data-mode]')) void goLandscape();
+      });
+      // Si giran el celular a vertical a media pelea, se pausa.
+      window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
+        if (isPortrait() && this.screen === 'playing' && !this.userPaused) this.pause();
+        this.input.clear();
+        this.touch.releaseAll();
+      });
+    }
+    this.touch = new TouchControls(document, this.input, 0);
+    this.controls = new ControlsPanel(document, (open) => {
+      this.panelOpen = open;
+      this.input.clear();
+    });
+    this.menu = new Menu(
+      document,
+      (mode, opponent) => {
+        // En celular solo se juega contra la computadora (ARQUITECTURA.md, decisión 12).
+        this.opponent = this.isTouch && opponent.kind === 'local' ? { kind: 'cpu', level: 'normal' } : opponent;
+        this.tourIndex = null;
+        this.showSelect(mode);
+      },
+      () => this.rematchAction(),
+      () => this.backFromMatch(),
+      () => this.settingsPanel.open(),
+      (mode) => this.showTournament(mode),
+    );
+    this.tournament = new TournamentScreen(
+      document,
+      (i) => this.startTournamentRival(i),
+      () => this.showMenu('rival'),
+    );
+    this.select = new SelectScreen(
+      document,
+      this.picks,
+      (picks, paints) => {
+        this.choose(picks, paints);
+        this.sfx.ui();
+      },
+      (picks, paints) => {
+        this.choose(picks, paints);
+        this.startBout(this.pendingMode);
+      },
+      () => (this.tourIndex !== null ? this.showTournament(this.pendingMode) : this.showMenu(this.opponent.kind === 'cpu' ? 'level' : 'rival')),
+    );
+    this.previews = [0, 1].map((p) => {
+      const w = toWorld(this.arena, p === 0 ? 2 : 6, 4);
+      const v = new PreviewView(p, w.x, w.z);
+      this.scene.add(v.root);
+      return v;
+    });
+    this.settingsPanel = new SettingsPanel(document, this.settings, (s) => this.applySettings(s, true));
+    this.pauseMenu = new PauseMenu(
+      document,
+      {
+        resume: () => this.resume(),
+        restart: () => {
+          this.resume();
+          this.startRematch();
+        },
+        settings: () => {
+          this.pauseMenu.setVisible(false);
+          this.settingsPanel.open(() => this.pauseMenu.show());
+        },
+        quit: () => {
+          this.resume();
+          this.backFromMatch();
+        },
+      },
+      () => (this.userPaused ? this.resume() : this.pause()),
+    );
+    window.addEventListener('keydown', this.onGlobalKey);
+    this.applySettings(this.settings, false);
+    this.newBout('arcade');
+    this.showMenu();
+    // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
+    // para que el juego publicado no los tenga a la mano.
+    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
+  }
+
+  start(): void {
+    this.last = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      if (!this.paused) this.update(dt);
+      this.render(dt);
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  private pause(): void {
+    if (this.screen !== 'playing' || this.bout.phase === 'matchOver' || this.userPaused) return;
+    this.userPaused = true;
+    this.input.clear();
+    this.bout.match.robots.forEach((_, i) => this.sfx.chargeStop(i));
+    this.pauseMenu.show();
+  }
+
+  private resume(): void {
+    if (!this.userPaused) return;
+    this.userPaused = false;
+    this.pauseMenu.hide();
+    this.input.clear();
+    this.canvas.focus();
+  }
+
+  private applySettings(s: Settings, save: boolean): void {
+    this.settings = s;
+    if (save) saveSettings(browserStorage(), s);
+    this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
+    this.sun.castShadow = s.quality !== 'baja';
+    this.arenaView.setReducedMotion(s.reducedMotion);
+    this.sea.setFrozen(s.reducedMotion);
+    this.fpsEl.hidden = !s.showFps;
+    this.sfx.setVolume(s.masterVolume, s.sfxVolume);
+    this.effects.amount = s.reducedMotion ? 0.5 : 1;
+  }
+
+  private setPicks(picks: RobotId[], paints: PaintId[] = this.paints): void {
+    this.picks = picks.slice();
+    this.paints = paints.slice();
+    picks.forEach((id, i) => this.previews[i]?.setRobot(id, this.paints[i]));
+  }
+
+  /** Cambio en la pantalla de elegir robot: la pintura del jugador 1 se guarda para ese robot. */
+  private choose(picks: RobotId[], paints: PaintId[]): void {
+    this.setPicks(picks, paints);
+    if (this.progress.paints[picks[0]] !== paints[0]) {
+      this.progress = setPaint(this.progress, picks[0], paints[0]);
+      saveProgress(browserStorage(), this.progress);
+    }
+    if (this.opponent.kind === 'local') this.p2Paints[picks[1]] = paints[1];
+  }
+
+  private showSelect(mode: ModeId): void {
+    this.pendingMode = mode;
+    this.screen = 'select';
+    this.menu.hide();
+    this.tournament.hide();
+    const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
+    if (rival) this.picks[1] = rival.robot;
+    const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
+    const p2 = rival ? all(rival.paint) : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
+    this.setPicks(this.picks, [this.progress.paints[this.picks[0]], p2[this.picks[1]]]);
+    this.newBout(mode); // ring completo de fondo (el anterior pudo haberse encogido)
+    this.select.show({
+      picks: this.picks,
+      paints: [this.progress.paints, p2],
+      unlocked: unlockedPaints(this.progress),
+      cpuLabel: rival
+        ? `Rival ${this.tourIndex! + 1} · ${rival.name}`
+        : this.opponent.kind === 'cpu'
+          ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
+          : null,
+      rivalFixed: !!rival,
+    });
+    this.input.clear();
+  }
+
+  private showMenu(step: 'start' | 'rival' | 'level' = 'start'): void {
+    this.select.hide();
+    this.tournament.hide();
+    this.screen = 'menu';
+    this.menu.setMode(this.pendingMode);
+    const b = this.progress.beaten;
+    this.menu.setTournamentInfo(
+      isChampion(this.progress) ? '¡Eres campeón! Repite a cualquier rival' : `Sigue: ${RIVALS[b].name} (rival ${b + 1} de ${RIVALS.length})`,
+    );
+    this.menu.show(step);
+    document.getElementById('match-over')!.hidden = true;
+    this.input.clear();
+  }
+
+  /** Lista de rivales del torneo, en el modo elegido (Arcade o Pro). */
+  private showTournament(mode: ModeId): void {
+    const focus = this.tourIndex ?? this.progress.beaten;
+    this.pendingMode = mode;
+    this.select.hide();
+    this.menu.hide();
+    this.screen = 'menu';
+    document.getElementById('match-over')!.hidden = true;
+    if (this.bout.mode.id !== mode || this.bout.phase !== 'fighting' || this.views.length === 0) this.newBout(mode);
+    this.tournament.show(this.progress, mode === 'pro' ? 'Pro' : 'Arcade', focus);
+    this.input.clear();
+  }
+
+  private startTournamentRival(index: number): void {
+    if (index > this.progress.beaten || index >= RIVALS.length) return; // bloqueado
+    this.tourIndex = index;
+    this.opponent = { kind: 'cpu', level: 'normal' }; // el cerebro usa las perillas del rival
+    this.showSelect(this.pendingMode);
+  }
+
+  /** Botón "Revancha" / "Siguiente rival" (o la tecla R) al terminar la partida. */
+  private rematchAction(): void {
+    if (this.tourIndex !== null && this.tourWon && this.tourIndex + 1 < RIVALS.length) {
+      this.startTournamentRival(this.tourIndex + 1);
+      return;
+    }
+    this.startRematch();
+  }
+
+  /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
+  private backFromMatch(): void {
+    if (this.tourIndex !== null) this.showTournament(this.pendingMode);
+    else this.showMenu();
+  }
+
+  /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
+  private onMatchOver(): void {
+    const reward = document.getElementById('match-reward')!;
+    const rematchBtn = document.getElementById('rematch-button')!;
+    const menuBtn = document.getElementById('menu-button')!;
+    reward.hidden = true;
+    this.tourWon = false;
+    menuBtn.textContent = this.tourIndex === null ? 'Menú' : 'Torneo';
+    if (this.tourIndex !== null && this.bout.matchWinner === 0) {
+      this.tourWon = true;
+      const { progress, newPaint } = recordWin(this.progress, this.tourIndex);
+      this.progress = progress;
+      saveProgress(browserStorage(), progress);
+      if (newPaint) {
+        const sw = paintSwatch(this.picks[0], newPaint);
+        const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+        const champ = isChampion(progress) ? ' ¡Eres campeón del torneo!' : '';
+        reward.innerHTML = `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.${champ}`;
+        reward.hidden = false;
+      }
+    }
+    const next = this.tourWon && this.tourIndex !== null && this.tourIndex + 1 < RIVALS.length;
+    rematchBtn.firstChild!.textContent = next ? 'Siguiente rival ' : 'Revancha ';
+  }
+
+  private startBout(mode: ModeId): void {
+    this.newBout(mode);
+    this.screen = 'playing';
+    this.menu.hide();
+    this.select.hide();
+    this.shownMatch = null;
+    this.canvas.focus();
+  }
+
+  private startRematch(): void {
+    this.bout = rematch(this.bout, this.takeSeed());
+    this.makeBrain();
+    this.screen = 'playing';
+    this.menu.hide();
+    this.input.clear();
+    this.accumulator = 0;
+  }
+
+  private newBout(mode: ModeId): void {
+    const stats = Array.from({ length: PLAYERS }, (_, i) => deriveStats(ROBOTS[this.picks[i]].parts));
+    this.bout = createBout(this.arena, MODES[mode], stats, this.takeSeed());
+    this.makeBrain();
+    this.input.clear();
+    this.accumulator = 0;
+  }
+
+  private makeBrain(): void {
+    const op = this.opponent;
+    const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
+    setCpuOpponent(op.kind === 'cpu', rival?.name ?? null);
+    this.shownMatch = null; // etiquetas J2 / CPU
+    const knobs = rival ? rival.knobs : op.kind === 'cpu' ? AI_LEVELS[op.level].knobs : null;
+    this.brain = knobs ? createBrain(1, knobs, Math.floor(Math.random() * 2 ** 31)) : null;
+  }
+
+  /** Intención de cada robot: teclado para las personas, el cerebro para la computadora. */
+  private sampleIntents(): Intent[] {
+    return this.bout.match.robots.map((r) => {
+      const ready = r.mode === 'idle' || r.mode === 'teetering' || r.mode === 'charging';
+      if (this.brain && r.id === this.brain.robot) return think(this.brain, this.bout.match);
+      if (!this.brain) return this.input.sample(r.id, ready);
+      // Un jugador: sirven las dos combinaciones de teclas (WASD + F o flechas + L).
+      const a = this.input.sample(0, ready);
+      const b = this.input.sample(1, ready);
+      return { move: a.move ?? b.move, movePressed: a.movePressed || b.movePressed, charge: a.charge || b.charge };
+    });
+  }
+
+  private takeSeed(): number | undefined {
+    const seed = this.nextSeed === 'fixed' ? undefined : (this.nextSeed ?? Math.floor(Math.random() * 2 ** 31));
+    this.nextSeed = null;
+    return seed;
+  }
+
+  /** Cada asalto nuevo trae robots en otra posición: se recrean sus vistas. */
+  private syncViews(): void {
+    const match = this.bout.match;
+    if (match === this.shownMatch) return;
+    this.shownMatch = match;
+    for (const v of this.views) {
+      this.scene.remove(v.root);
+      disposeObject3D(v.root);
+    }
+    this.views = match.robots.map((r) => {
+      const v = new RobotView(r.id, this.picks[r.id], this.brain?.robot === r.id ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
+      v.snapTo(match, r);
+      this.scene.add(v.root);
+      return v;
+    });
+  }
+
+  private update(dt: number): void {
+    if (this.screen !== 'playing' || this.panelOpen || this.userPaused || this.settingsPanel.isOpen) return;
+    this.elapsed += dt;
+    this.accumulator += dt;
+    while (this.accumulator >= TICK) {
+      this.accumulator -= TICK;
+      for (const e of stepBout(this.bout, this.sampleIntents())) this.onEvent(e);
+    }
+    // Cuenta regresiva de Pro: un pitido por segundo.
+    const count = this.bout.phase === 'countdown' ? Math.ceil(this.bout.phaseTicks / TICK_RATE) : -1;
+    if (count !== this.lastCount && count > 0) this.sfx.countdown();
+    this.lastCount = count;
+  }
+
+  /** Lo que pasó en las reglas se convierte en chispas y sonidos. */
+  private onEvent(e: BoutEvent): void {
+    const robots = this.bout.match.robots;
+    const at = (id: number) => toWorld(this.bout.match.arena, robots[id].x, robots[id].y);
+    switch (e.type) {
+      case 'roll':
+        this.sfx.roll();
+        break;
+      case 'bump':
+        if (e.target === null) this.sfx.bump();
+        break;
+      case 'push': {
+        // Las chispas salen entre los dos robots (el empujado ya va en camino).
+        const a = at(e.attacker);
+        const m = robots[e.target].motion;
+        const b = toWorld(this.bout.match.arena, m.fromX, m.fromY);
+        const strength = Math.min(2, 0.6 + e.cells * 0.4);
+        this.effects.sparks((a.x + b.x) / 2, 0.35, (a.z + b.z) / 2, strength);
+        this.sfx.push(strength);
+        break;
+      }
+      case 'clash': {
+        const a = at(e.robots[0]);
+        const b = at(e.robots[1]);
+        this.effects.sparks((a.x + b.x) / 2, 0.4, (a.z + b.z) / 2, 2);
+        this.sfx.clash();
+        break;
+      }
+      case 'chargeStart': {
+        const r = robots[e.robot];
+        const secs = (r.stats.chargeMaxTicks * this.bout.mode.chargeTimeMult) / TICK_RATE;
+        this.sfx.chargeStart(e.robot, secs);
+        break;
+      }
+      case 'dash':
+        this.sfx.chargeStop(e.robot);
+        this.sfx.dash();
+        break;
+      case 'teeter':
+        this.sfx.teeter();
+        break;
+      case 'saved':
+        this.sfx.saved();
+        break;
+      case 'fall':
+        this.sfx.chargeStop(e.robot);
+        this.sfx.fall();
+        break;
+      case 'collapse':
+        this.sfx.collapse();
+        break;
+      case 'shrinkWarning':
+        this.sfx.alarm();
+        break;
+      case 'go':
+        if (this.bout.mode.countdownTicks > 0) this.sfx.go();
+        break;
+      case 'roundResult':
+        if (e.result.winner >= 0) this.sfx.roundWin();
+        break;
+      case 'matchOver':
+        this.sfx.matchWin();
+        this.onMatchOver();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** `animDt` mueve las animaciones del escenario (casillas que caen); 0 = congeladas. */
+  private render(dt: number, animDt = this.paused ? 0 : dt): void {
+    this.frame++;
+    resizeRenderer(this.renderer, this.camera, this.maxDpr);
+    // La niebla se aleja junto con la cámara (en celular parado la cámara está más lejos).
+    const fog = this.scene.fog as THREE.Fog;
+    const camDist = this.camera.position.length();
+    fog.near = camDist * 1.8;
+    fog.far = camDist * 3.4;
+    this.fpsFrames++;
+    this.fpsTime += dt;
+    if (this.fpsTime >= 0.5) {
+      if (this.settings.showFps) this.fpsEl.textContent = `${Math.round(this.fpsFrames / this.fpsTime)} FPS`;
+      this.fpsFrames = 0;
+      this.fpsTime = 0;
+    }
+    this.syncViews();
+    const match = this.bout.match;
+    const alpha = this.paused ? 0 : this.accumulator / TICK;
+    this.arenaView.update(match.arena, this.bout.warning, this.elapsed, animDt);
+    this.sea.update(animDt);
+    match.robots.forEach((r, i) => this.views[i].update(match, r, alpha, this.elapsed));
+    this.robotEffects(match, animDt);
+    const selecting = this.screen === 'select';
+    for (const v of this.views) v.root.visible = !selecting;
+    for (const p of this.previews) {
+      p.root.visible = selecting;
+      if (selecting) p.update(dt, performance.now() / 1000);
+    }
+    if (this.screen === 'playing') this.hud.update(this.bout);
+    this.updateTouch();
+    document.body.dataset.screen = this.screen;
+    this.renderer.render(this.scene, this.camera);
+    this.publishDiagnostics();
+  }
+
+  /** Controles táctiles: visibles solo peleando (sin pausa) y el botón se llena con la carga. */
+  private updateTouch(): void {
+    const show = this.isTouch && this.screen === 'playing' && !this.userPaused && !this.settingsPanel.isOpen && this.bout.phase !== 'matchOver';
+    if (show === this.touch.root.hidden) this.touch.setVisible(show);
+    if (!show) return;
+    const r = this.bout.match.robots[0];
+    const mode = this.bout.mode;
+    const max = Math.round(r.stats.chargeMaxTicks * mode.chargeTimeMult);
+    const min = Math.round(r.stats.chargeMinTicks * mode.chargeTimeMult);
+    const charging = r.mode === 'charging';
+    this.touch.setCharge(charging ? r.charge / max : 0, charging && r.charge >= min);
+  }
+
+  /** Humo al cargar, chapuzón al tocar el agua y fin del zumbido si se soltó la carga. */
+  private robotEffects(match: MatchState, dt: number): void {
+    match.robots.forEach((r, i) => {
+      const view = this.views[i];
+      if (!view) return;
+      const pos = view.root.position;
+      if (r.mode === 'charging' && dt > 0) {
+        const max = r.stats.chargeMaxTicks * match.mode.chargeTimeMult;
+        const back = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[r.facing];
+        this.effects.smoke(pos.x + back[0] * 0.35, 0.45, pos.z + back[1] * 0.35, 0.25 + 0.6 * (r.charge / max));
+      } else if (this.sfx.isCharging(i)) {
+        this.sfx.chargeStop(i);
+      }
+      const inWater = (r.mode === 'falling' || r.mode === 'out') && pos.y < WATER_Y + 0.3;
+      if (inWater && !this.splashed[i]) {
+        this.effects.splash(pos.x, WATER_Y + 0.2, pos.z);
+        this.sfx.splash();
+      }
+      this.splashed[i] = inWater || (this.splashed[i] && r.mode === 'out');
+    });
+    this.effects.update(dt);
+  }
+
+  private publishDiagnostics(): void {
+    const info = this.renderer.info;
+    const b = this.bout;
+    window.__THREE_GAME_DIAGNOSTICS__ = {
+      frame: this.frame,
+      tick: b.match.tick,
+      screen: this.screen,
+      paused: this.userPaused,
+      mode: b.mode.id,
+      phase: b.match.phase,
+      winner: b.match.winner,
+      bout: {
+        phase: b.phase,
+        round: b.round,
+        repeats: b.repeats,
+        wins: b.wins.slice(),
+        secondsLeft: Math.ceil(timeLeftTicks(b) / TICK_RATE),
+        warning: b.warning.length,
+        tiles: b.match.arena.tiles.flat().filter(Boolean).length,
+        matchWinner: b.matchWinner,
+      },
+      robots: b.match.robots.map((r) => ({ x: r.x, y: r.y, mode: r.mode, facing: r.facing, charge: r.charge })),
+      renderer: {
+        calls: info.render.calls,
+        triangles: info.render.triangles,
+        geometries: info.memory.geometries,
+        textures: info.memory.textures,
+      },
+      canvas: {
+        clientWidth: this.canvas.clientWidth,
+        clientHeight: this.canvas.clientHeight,
+        width: this.canvas.width,
+        height: this.canvas.height,
+        dpr: this.renderer.getPixelRatio(),
+      },
+    };
+  }
+
+  private installDebugHooks(): void {
+    window.__THREE_GAME_TEST_HOOKS__ = {
+      seed: (value: number) => {
+        this.nextSeed = value; // se usa en la próxima partida
+      },
+      setState: (name: string) => {
+        // 'menu' | 'fight' | 'fight-pro' | 'fixed-start' | 'fixed-start-pro'
+        if (name === 'menu') {
+          this.showMenu();
+          return { state: name };
+        }
+        if (name === 'tournament' || name === 'tournament-pro') {
+          this.showTournament(name === 'tournament' ? 'arcade' : 'pro');
+          return { state: name };
+        }
+        if (name === 'select' || name === 'select-pro') {
+          this.showSelect(name === 'select' ? 'arcade' : 'pro');
+          return { state: name };
+        }
+        const m = /^(fight|fixed-start)(-pro)?$/.exec(name);
+        if (!m) throw new Error(`Estado desconocido: ${name}`);
+        if (m[1] === 'fixed-start') this.nextSeed = 'fixed';
+        this.startBout(m[2] ? 'pro' : 'arcade');
+        return { state: name };
+      },
+      setOpponent: (level: string | null) => {
+        // Para pruebas: null = 2 jugadores; 'facil' | 'normal' | 'dificil' = contra la computadora.
+        this.opponent = level === 'facil' || level === 'normal' || level === 'dificil' ? { kind: 'cpu', level } : { kind: 'local' };
+        this.tourIndex = null;
+        return { opponent: this.opponent };
+      },
+      setProgress: (beaten: number) => {
+        // Para pruebas: cuántos rivales del torneo van vencidos (se guarda en el navegador).
+        this.progress = loadProgressFrom({ ...this.progress, beaten });
+        saveProgress(browserStorage(), this.progress);
+        return { beaten: this.progress.beaten };
+      },
+      startRival: (index: number) => {
+        // Para pruebas: abre la pantalla de elegir robot contra el rival `index` del torneo.
+        this.startTournamentRival(index);
+        return { tourIndex: this.tourIndex };
+      },
+      setRobots: (ids: string[]) => {
+        // Para pruebas: fija los robots y empieza la partida de nuevo con el mismo modo.
+        this.picks = ids.map((id) => (id in ROBOTS ? (id as RobotId) : 'speedy'));
+        this.shownMatch = null;
+        return { robots: this.picks.slice() };
+      },
+      setPausedForScreenshot: (paused: boolean) => {
+        this.paused = paused;
+      },
+      advanceFrames: (frames: number) => {
+        // Avanza el juego a 60 cuadros/s sin depender del reloj de la pestaña (pruebas en segundo plano).
+        for (let i = 0; i < frames; i++) {
+          this.update(1 / 60);
+          this.render(1 / 60, 1 / 60);
+        }
+      },
+      setReducedMotion: () => {},
+      hideDebugUi: () => {},
+    };
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    this.input.dispose();
+    this.touch.dispose();
+    this.controls.dispose();
+    this.menu.dispose();
+    this.tournament.dispose();
+    this.select.dispose();
+    this.sfx.dispose();
+    window.removeEventListener('keydown', this.onGlobalKey);
+    disposeObject3D(this.scene);
+    this.renderer.dispose();
+    window.__THREE_GAME_DIAGNOSTICS__ = undefined;
+    window.__THREE_GAME_TEST_HOOKS__ = undefined;
+  }
+}

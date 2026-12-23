@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Instalado en la pantalla de inicio, se abre como app: sin barra de direcciones ni pestañas. -->
+    <meta name="apple-mobile-web-app-title" content="RingBlock" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#efe4cc" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <title>RingBlock</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game-canvas" aria-label="Ring de RingBlock"></canvas>
+      <header id="round-info" aria-live="polite">
+        <span id="round-label">Asalto 1</span>
+        <strong id="clock">0:45</strong>
+        <span id="mode-label">Arcade</span>
+      </header>
+      <div id="alert" hidden></div>
+      <div id="callout" hidden><strong id="callout-title"></strong><span id="callout-sub"></span></div>
+
+      <p id="fps" hidden aria-hidden="true"></p>
+
+      <button id="pause-button" type="button" aria-label="Pausa" title="Pausa (Esc)">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="7" width="8" height="26" rx="2" /><rect x="23" y="7" width="8" height="26" rx="2" /></svg>
+      </button>
+
+      <button id="controls-button" type="button" aria-label="Ver controles" aria-expanded="false" aria-controls="controls-panel">
+        <svg viewBox="0 0 64 40" aria-hidden="true">
+          <path d="M16 4h32c8 0 14 6 15 14l1 10c1 7-4 12-10 8l-8-6H18l-8 6c-6 4-11-1-10-8l1-10C2 10 8 4 16 4z" />
+          <rect x="13" y="16" width="12" height="4" rx="1" class="cut" />
+          <rect x="17" y="12" width="4" height="12" rx="1" class="cut" />
+          <circle cx="44" cy="14" r="3" class="cut" />
+          <circle cx="51" cy="20" r="3" class="cut" />
+        </svg>
+      </button>
+
+      <div id="controls-panel" role="dialog" aria-modal="true" aria-labelledby="controls-title" hidden>
+        <div class="panel">
+          <h2 id="controls-title">Controles</h2>
+          <div class="cols">
+            <section class="p0">
+              <h3>Jugador 1</h3>
+              <p><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Moverse</p>
+              <p><span class="keys"><kbd>F</kbd></span> Mantén para cargar, suelta para embestir</p>
+            </section>
+            <section class="p1">
+              <h3>Jugador 2</h3>
+              <p><span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span> Moverse</p>
+              <p><span class="keys"><kbd>L</kbd></span> Mantén para cargar, suelta para embestir</p>
+            </section>
+          </div>
+          <p class="general"><kbd>Esc</kbd> o <kbd>P</kbd> Pausa · <kbd>R</kbd> Revancha (al terminar la partida)</p>
+          <button id="controls-close" type="button">Cerrar</button>
+        </div>
+      </div>
+
+      <section class="player p0" aria-label="Jugador 1">
+        <div class="row"><b>Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados"><i></i><i></i></span></div>
+        <div class="charge"><div id="charge-0"></div></div>
+      </section>
+      <section class="player p1" aria-label="Jugador 2">
+        <div class="row"><span class="pips" id="pips-1" aria-label="Asaltos ganados"><i></i><i></i></span><b id="hud-name-1">Jugador 2</b></div>
+        <div class="charge"><div id="charge-1"></div></div>
+      </section>
+
+      <div id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="panel small">
+          <h1 id="pause-title">Pausa</h1>
+          <div class="stack">
+            <button id="resume-button" type="button" class="primary">Continuar <kbd>Esc</kbd></button>
+            <button id="restart-button" type="button">Reiniciar partida</button>
+            <button id="pause-settings-button" type="button">Configuración</button>
+            <button id="quit-button" type="button">Salir al menú</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="settings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+        <div class="panel settings">
+          <h2 id="settings-title">Configuración</h2>
+          <fieldset>
+            <legend>Sonido</legend>
+            <label class="slider">Volumen general <input id="set-master" type="range" min="0" max="100" step="5" /><output for="set-master"></output></label>
+            <label class="slider">Efectos <input id="set-sfx" type="range" min="0" max="100" step="5" /><output for="set-sfx"></output></label>
+            <label class="slider">Música <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
+            <p class="note">Los efectos de sonido llegan en la etapa 3 y la música más adelante. Lo que elijas ya queda guardado.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Imagen</legend>
+            <label class="select">Calidad gráfica
+              <select id="set-quality">
+                <option value="alta">Alta</option>
+                <option value="media">Media</option>
+                <option value="baja">Baja (más fluido)</option>
+              </select>
+            </label>
+            <label class="check"><input id="set-motion" type="checkbox" /> Reducir movimiento <small>(mar quieto, menos parpadeo)</small></label>
+            <label class="check"><input id="set-fps" type="checkbox" /> Mostrar cuadros por segundo</label>
+            <button id="set-fullscreen" type="button">Pantalla completa</button>
+          </fieldset>
+          <div class="actions">
+            <button id="settings-reset" type="button">Valores por defecto</button>
+            <button id="settings-close" type="button" class="primary">Listo</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="select" hidden>
+        <header class="select-head">
+          <h2>Elige tu robot</h2>
+          <button id="select-back" type="button">◀ Menú <kbd>Esc</kbd></button>
+        </header>
+        <div class="picks">
+          <section id="pick-0" class="pick p0" aria-label="Robot del Jugador 1">
+            <h3>Jugador 1</h3>
+            <div class="chooser">
+              <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+              <strong class="name" aria-live="polite"></strong>
+              <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+            </div>
+            <p class="tagline"></p>
+            <div class="bars"></div>
+            <div class="paints" role="group" aria-label="Pintura del Jugador 1"></div>
+            <button type="button" class="ready" aria-pressed="false">Listo <kbd>F</kbd></button>
+            <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> pintura</p>
+          </section>
+          <section id="pick-1" class="pick p1" aria-label="Robot del Jugador 2">
+            <h3 class="who">Jugador 2</h3>
+            <div class="chooser">
+              <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+              <strong class="name" aria-live="polite"></strong>
+              <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+            </div>
+            <p class="tagline"></p>
+            <div class="bars"></div>
+            <div class="paints" role="group" aria-label="Pintura del Jugador 2"></div>
+            <button type="button" class="ready" aria-pressed="false">Listo <kbd>L</kbd></button>
+            <p class="keys-hint"><kbd>←</kbd> <kbd>→</kbd> <span class="hint-text">robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura</span></p>
+          </section>
+        </div>
+        <p class="select-hint"><span id="select-hint-text">Cuando los dos estén listos empieza la pelea</span> · <kbd>Enter</kbd> empieza ya</p>
+      </div>
+
+      <div id="match-over" class="overlay" role="dialog" aria-modal="true" aria-labelledby="match-title" hidden>
+        <div class="panel result">
+          <h1 id="match-title"></h1>
+          <p id="match-score" class="score"></p>
+          <p id="match-reward" class="reward" hidden></p>
+          <div class="actions">
+            <button id="rematch-button" type="button" class="primary">Revancha <kbd>R</kbd></button>
+            <button id="menu-button" type="button">Menú</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tournament" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+        <div class="panel tour">
+          <div class="step-head">
+            <button type="button" id="tour-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
+            <h2 id="tour-title">Torneo</h2>
+            <span id="tour-progress" class="tour-progress"></span>
+          </div>
+          <ol id="tour-list" class="tour-list"></ol>
+          <p class="hint">Vence a cada rival para enfrentar al siguiente y quedarte con su pintura.</p>
+        </div>
+      </div>
+
+      <div id="menu" class="overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <div class="panel menu" data-step="start">
+          <div class="menu-step" id="menu-start">
+            <h1 id="menu-title">RingBlock</h1>
+            <p class="tagline">Mini-sumo de bloques · contra la computadora o un amigo</p>
+            <div class="choice-list" role="group" aria-label="Modo">
+              <button type="button" class="choice" data-mode="arcade">
+                <b>Arcade</b>
+                <span>Perdona errores: tambaleo en la orilla y, al final, el ring se encoge.</span>
+              </button>
+              <button type="button" class="choice" data-mode="pro">
+                <b>Pro</b>
+                <span>Como una pelea real: cuenta de 5 s, sin tambaleo y el ring no se encoge.</span>
+              </button>
+            </div>
+            <button id="menu-settings-button" type="button" class="big secondary">Configuración</button>
+            <p class="hint">Mejor de 3 asaltos. Saca al rival del ring para ganar.</p>
+            <p id="install-tip" hidden>Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.</p>
+          </div>
+          <div class="menu-step" id="menu-rival" hidden>
+            <div class="step-head">
+              <button type="button" id="menu-back" class="back" aria-label="Volver a elegir modo">◀ <kbd>Esc</kbd></button>
+              <h2 id="menu-rival-title">Arcade</h2>
+            </div>
+            <div class="choice-list" role="group" aria-label="Cómo jugar">
+              <button type="button" class="choice tour" data-tournament="1"><b>Torneo</b><span id="menu-tour-sub">5 rivales en escalera</span></button>
+              <button type="button" class="choice" data-solo="1"><b>1 jugador</b><span>Partida rápida contra la computadora</span></button>
+              <button type="button" class="choice" data-local="1"><b>2 jugadores</b><span>En el mismo teclado: WASD + F contra flechas + L</span></button>
+            </div>
+          </div>
+          <div class="menu-step" id="menu-level" hidden>
+            <div class="step-head">
+              <button type="button" id="menu-level-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
+              <h2 id="menu-level-title">1 jugador</h2>
+            </div>
+            <p class="step-label">¿Qué tan bien juega la computadora?</p>
+            <div class="choice-row" role="group" aria-label="Dificultad">
+              <button type="button" class="choice" data-level="facil"><b>Fácil</b><span>Reacciona lento y se equivoca</span></button>
+              <button type="button" class="choice" data-level="normal"><b>Normal</b><span>Un buen reto</span></button>
+              <button type="button" class="choice" data-level="dificil"><b>Difícil</b><span>Casi no falla</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="rotate" role="alert">
+        <div class="phone" aria-hidden="true"><i></i></div>
+        <strong>Gira tu celular</strong>
+        <span>RingBlock se juega con el celular acostado.</span>
+      </div>
+      <div id="touch-controls" hidden>
+        <div class="dpad" role="group" aria-label="Mover" data-dir="">
+          <i class="arrow up"></i><i class="arrow left"></i><i class="arrow right"></i><i class="arrow down"></i>
+        </div>
+        <button class="dash" type="button" aria-label="Embestida: mantén para cargar, suelta para embestir">
+          <span class="fill"></span><b>Embestir</b>
+        </button>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
