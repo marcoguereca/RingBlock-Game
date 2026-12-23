@@ -3,7 +3,14 @@ import { RIVALS } from '../data/tournament';
 
 // Panel de admin (solo para probar): desbloquear todo el torneo, reiniciarlo, elegir el lugar de
 // 1 y 2 jugadores e ir directo a pelear contra un rival. Aparece al programar (npm run dev) o con
-// ?admin=1 en la dirección. No contiene reglas: solo llama a las acciones que le da el juego.
+// ?admin=1 en la dirección; en la página publicada (github.io) no aparece. No contiene reglas: solo llama a las acciones que le da el juego.
+
+/** Si el panel se muestra: al programar, o con ?admin=1 fuera de la página publicada. */
+export function adminAllowed(dev: boolean, hostname: string, search: string): boolean {
+  if (dev) return true;
+  if (hostname.endsWith('.github.io')) return false;
+  return new URLSearchParams(search).get('admin') === '1';
+}
 
 export interface AdminActions {
   /** Cuántos rivales van vencidos (0 a 5). */

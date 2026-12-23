@@ -41,7 +41,7 @@ import type { RobotPaints } from '../ui/selectScreen';
 import { setCpuOpponent } from '../ui/hud';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
-import { AdminPanel } from '../ui/adminPanel';
+import { adminAllowed, AdminPanel } from '../ui/adminPanel';
 import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
@@ -308,8 +308,8 @@ export class Game {
     // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
     // para que el juego publicado no los tenga a la mano.
     if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
-    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1.
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('admin') === '1') this.installAdmin();
+    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1; nunca en lo publicado.
+    if (adminAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installAdmin();
   }
 
   start(): void {

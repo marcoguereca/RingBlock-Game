@@ -95,6 +95,7 @@ entre los que ya abriste en el torneo (al principio, solo el mar).
 
 ## Panel de admin (para probar)
 
-Al programar (`npm run dev`) o agregando `?admin=1` a la dirección aparece un botón **Admin** abajo a
+Al programar (`npm run dev`) o agregando `?admin=1` a la dirección en tu computadora o con
+`npm run celular` (en la página publicada no sale) aparece un botón **Admin** abajo a
 la izquierda del taller. Sirve para desbloquear todo el torneo (y todas las pinturas), reiniciar el
 progreso, elegir el lugar de 1 y 2 jugadores y pelear de inmediato contra cualquier rival.

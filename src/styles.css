@@ -507,7 +507,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   .tour-card .tour-info { order: -1; flex-basis: 100%; }
 }
 
-/* Panel de admin (solo al programar o con ?admin=1): desbloquear todo y elegir lugar. */
+/* Panel de admin (solo al programar o con ?admin=1, nunca en lo publicado). */
 #admin-button {
   position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
   padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #ffd23f; color: var(--ink);
