@@ -8,7 +8,7 @@ trabajo) y **etiquetas** (marcas fijas en un momento del código).
 | Rama | Qué es |
 |---|---|
 | `main` | Lo que está publicado. Cada cambio aquí se prueba y, si pasa, se publica solo. |
-| `version-1.2` | El trabajo de la versión 1.2. No se publica hasta unirla a `main`. |
+| `version-x.y` | El trabajo de la versión siguiente. No se publica hasta unirla a `main`. |
 
 Así lo publicado sigue en línea, estable, mientras se construye la siguiente versión.
 
@@ -25,6 +25,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 
 - `v1.0.0`: la primera versión pública (2026-12-23).
 - `v1.1.0`: taller-isla, México, garaje con cuchillas, música y robots por piezas (2026-12-23).
+- `v1.2.0`: bienvenida animada, bambú con impacto y rivales con cuchillas o mejorados (2026-12-23).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [Sin publicar] — versión 1.2 (en la rama `version-1.2`)
+## [1.2.0] — 2026-12-23
 
 - **Pantalla de bienvenida:** la cámara baja del cielo al mar, los tres robots caen al ring y pelean
   con explosiones hasta que presionas **Jugar**. No es una pelea de verdad: es una animación.
