@@ -58,7 +58,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 198 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
+| `npm test` | 220 pruebas de reglas, peligros, computadora, torneo, guardado y caminos del taller (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

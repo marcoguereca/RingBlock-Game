@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { ROBOT_ORDER, ROBOTS } from './data/robots';
 import { buildRobotModel, MODEL_VARIANTS, type SideBlades } from './render/models';
-import { buildRivalModel, RIVAL_MODEL_IDS, type BuiltRival, type RivalModelId } from './render/models/japon';
+import { buildRivalModel, JAPAN_MODEL_IDS, MEXICO_MODEL_IDS, type BuiltRival, type RivalModelId } from './render/models/nuevos';
 
 // Galería para comparar las versiones de los modelos (A, B, C) de los tres robots.
-// Con ?nuevos muestra los cinco robots nuevos de Japón y permite separar sus piezas.
+// Con ?nuevos muestra los robots nuevos (Japón o México) y permite separar sus piezas.
 // Cada robot está sobre una casilla de 1 × 1, igual que en el ring, para ver su tamaño real.
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -35,26 +35,27 @@ const anchors: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
 const tileMat = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.75 });
 const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.75 });
 /** Casilla de 1 × 1 y una orilla blanca alrededor, como el ring, con su robot encima. */
-function place(model: BuiltRival, x: number, z: number): void {
+function place(model: BuiltRival, x: number, z: number, parent: THREE.Object3D = scene): void {
   const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.5, 0.98), tileMat);
   tile.position.set(x, -0.25, z);
   tile.receiveShadow = true;
-  scene.add(tile);
+  parent.add(tile);
   const rim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.48, 1.5), edgeMat);
   rim.position.set(x, -0.26, z);
   rim.receiveShadow = true;
-  scene.add(rim);
+  parent.add(rim);
   model.root.position.set(x, 0, z);
-  scene.add(model.root);
+  parent.add(model.root);
   items.push({ model, base: new THREE.Vector3(x, 0, z) });
 }
 
-function label(className: string, html: string, pos: THREE.Vector3): void {
+function label(className: string, html: string, pos: THREE.Vector3): HTMLElement {
   const el = document.createElement('div');
   el.className = `label ${className}`;
   el.innerHTML = html;
   labels.append(el);
   anchors.push({ el, pos });
+  return el;
 }
 
 /** Carcasa, motores, llantas y cuchilla (y laterales) de cada robot nuevo. */
@@ -62,18 +63,45 @@ const NUEVOS: Record<RivalModelId, [string, string]> = {
   koi: ['Koi', 'Escamas · Aleta · Remolino · Boca'],
   tanuki: ['Tanuki', 'Barril · Tambor · Orugas · Panza'],
   kitsune: ['Kitsune', 'Zorro · Fuego fatuo · Huellas · Colmillo'],
-  saru: ['Saru', 'Mono · Trepador · Garras · Puños'],
+  saru: ['Saru', 'Careta · Engranes · Garras · Palmas'],
   ryu: ['Ryu', 'Dragón · Trueno · Nube · Mandíbula · Alas'],
+  axolotl: ['Axolotl', 'Laguna · Branquia · Chinampa · Sonrisa'],
+  colibri: ['Colibrí', 'Tornasol · Zumbido · Flor · Pico · Plumas'],
+  coyote: ['Coyote', 'Sarape · Escape · Carreta · Machete'],
+  quetzal: ['Quetzal', 'Penacho · Viento · Jade · Obsidiana · Plumaje'],
+  jaguar: ['Jaguar', 'General · Locomotora · Cañón · Garras'],
 };
 
 if (nuevos) {
   const spots = [[-2.05, -1.35], [0, -1.35], [2.05, -1.35], [-1.05, 1.2], [1.05, 1.2]];
-  RIVAL_MODEL_IDS.forEach((id, i) => {
-    const [x, z] = spots[i];
-    place(buildRivalModel(id), x, z);
-    label('col', `${NUEVOS[id][0]}<br><small>${NUEVOS[id][1]}</small>`, new THREE.Vector3(x, -0.3, z + 0.9));
+  const countries = [
+    { name: 'Japón', ids: JAPAN_MODEL_IDS, group: new THREE.Group(), labels: [] as HTMLElement[] },
+    { name: 'México', ids: MEXICO_MODEL_IDS, group: new THREE.Group(), labels: [] as HTMLElement[] },
+  ];
+  for (const country of countries) {
+    scene.add(country.group);
+    country.ids.forEach((id, i) => {
+      const [x, z] = spots[i];
+      place(buildRivalModel(id), x, z, country.group);
+      country.labels.push(label('col', `${NUEVOS[id][0]}<br><small>${NUEVOS[id][1]}</small>`, new THREE.Vector3(x, -0.3, z + 0.9)));
+    });
+  }
+  const countryBtn = document.getElementById('country')!;
+  countryBtn.hidden = false;
+  let shown = new URLSearchParams(window.location.search).get('nuevos') === 'mexico' ? 1 : 0;
+  const show = () => {
+    countries.forEach((c, i) => {
+      c.group.visible = i === shown;
+      for (const el of c.labels) el.hidden = i !== shown;
+    });
+    document.querySelector('header h1')!.textContent = `Robots nuevos de ${countries[shown].name}`;
+    countryBtn.textContent = `Ver ${countries[1 - shown].name}`;
+  };
+  countryBtn.addEventListener('click', () => {
+    shown = 1 - shown;
+    show();
   });
-  document.querySelector('header h1')!.textContent = 'Robots nuevos de Japón';
+  show();
   document.title = 'RingBlock · Robots nuevos';
 } else {
   ROBOT_ORDER.forEach((id, row) => {

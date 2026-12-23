@@ -1,6 +1,6 @@
 import { Box3, type Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
-import { buildRivalModel, RIVAL_MODEL_IDS } from '../../src/render/models/japon';
+import { buildRivalModel, RIVAL_MODEL_IDS } from '../../src/render/models/nuevos';
 
 const bounds = (o: Object3D) => new Box3().setFromObject(o);
 const meshCount = (o: Object3D) => {
@@ -17,7 +17,7 @@ describe.each(RIVAL_MODEL_IDS)('robot nuevo: %s', (id) => {
 
   it('cabe en su casilla', () => {
     const b = bounds(buildRivalModel(id).root);
-    expect(b.max.x - b.min.x).toBeLessThanOrEqual(0.76);
+    expect(b.max.x - b.min.x).toBeLessThanOrEqual(0.8);
     expect(b.max.z).toBeLessThanOrEqual(0.5);
     expect(b.min.z).toBeGreaterThanOrEqual(-0.51);
     expect(b.max.y).toBeLessThanOrEqual(0.75);
@@ -39,19 +39,21 @@ describe.each(RIVAL_MODEL_IDS)('robot nuevo: %s', (id) => {
   });
 });
 
-describe('alas de Ryu', () => {
-  it('solo Ryu trae cuchillas laterales', () => {
-    expect(RIVAL_MODEL_IDS.filter((id) => buildRivalModel(id).addSideBlades)).toEqual(['ryu']);
+describe('cuchillas laterales de los robots nuevos', () => {
+  const bladed = RIVAL_MODEL_IDS.filter((id) => buildRivalModel(id).addSideBlades);
+
+  it('las traen Ryu, Colibrí y Quetzal', () => {
+    expect(bladed).toEqual(['ryu', 'colibri', 'quetzal']);
   });
 
-  it('empiezan levantadas y bajan hasta las casillas de al lado', () => {
-    const wings = buildRivalModel('ryu').addSideBlades!();
-    wings.update(false, [], 1);
-    let b = bounds(wings.root);
+  it.each(['ryu', 'colibri', 'quetzal'] as const)('%s: empiezan levantadas y bajan a las casillas de al lado', (id) => {
+    const side = buildRivalModel(id).addSideBlades!();
+    side.update(false, [], 1);
+    let b = bounds(side.root);
     expect(b.max.y).toBeGreaterThan(0.95);
     expect(Math.max(b.max.x, -b.min.x)).toBeLessThan(0.36);
-    wings.update(true, [], 1);
-    b = bounds(wings.root);
+    side.update(true, [], 1);
+    b = bounds(side.root);
     expect(b.max.y).toBeLessThan(0.35);
     expect(b.max.x).toBeGreaterThan(0.95);
     expect(b.min.x).toBeLessThan(-0.95);

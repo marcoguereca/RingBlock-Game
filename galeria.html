@@ -14,6 +14,8 @@
       header h1, header button { white-space: nowrap; }
       header button { padding: 6px 12px; border: 2px solid #1d2330; border-radius: 8px; background: #fff; font: 700 14px "Segoe UI", sans-serif; cursor: pointer; }
       header button[aria-pressed="true"] { background: #1d2330; color: #fff; }
+      header button[hidden], .label[hidden] { display: none; }
+      #country { background: #ffd23f; }
       .label { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; white-space: nowrap;
         padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,0.85); }
       .label.col { font-size: 18px; }
@@ -26,6 +28,7 @@
     <canvas id="c"></canvas>
     <header>
       <h1>Modelos: A · B (en el juego) · C</h1>
+      <button id="country" type="button" hidden>Ver México</button>
       <button id="spin" type="button" aria-pressed="true">Girando</button>
       <button id="game" type="button" aria-pressed="false">Vista del juego</button>
       <button id="blades" type="button">Cuchillas: verticales</button>

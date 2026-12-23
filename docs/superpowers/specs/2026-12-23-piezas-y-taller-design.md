@@ -1,7 +1,7 @@
 # RingBlock 1.3 — robots nuevos, piezas y taller
 
-**Estado:** propuesta pendiente del visto bueno de Marco. Construidos solo los **modelos** de los cinco
-robots, para verlos en `galeria.html?nuevos`; las reglas, los premios y el taller no.
+**Estado:** propuesta pendiente del visto bueno de Marco. Construidos solo los **modelos** de diez
+robots (Japón y México), para verlos en `galeria.html?nuevos`; las reglas, los premios y el taller no.
 
 ## Para qué
 
@@ -14,15 +14,20 @@ deja de ser solo "llegar al final": volver a pelear tiene premio.
 
 Cada uno tiene su aspecto y sus piezas. Toda pieza tiene algo bueno y algo malo.
 
-**El diseño sale del nombre (idea de Marco):** con solo verlo se debe reconocer al animal.
+**Aspecto (pedido de Marco):** inspirado, no idéntico al animal, y sencillo. Todos comparten la
+forma de un mini-sumo: cuerpo bajo y cuadrado, pala ancha al frente, dos ruedas y sensores.
+En Japón son samuráis; en México, gente de la Revolución (sin personajes reales).
 
-- **Koi (carpa):** escamas en escalones y aletas.
-- **Tanuki (mapache japonés):** antifaz y la hoja en la cabeza.
-- **Kitsune (zorro):** orejas puntiagudas y colas.
-- **Saru (mono):** cara roja y brazos.
-- **Ryu (dragón):** símbolo de dragón en la tapa, escamas verde y oro, cuernos y **cuchillas laterales
-  con forma de alas de dragón**. Como las demás, se ven levantadas en reposo y bajan al cargar; pegan
-  en las mismas casillas, así que la forma no cambia las reglas.
+| Japón | Se reconoce por | México | Se reconoce por |
+|---|---|---|---|
+| Koi | manchas naranjas, aleta y cola, sin ojos | Axolotl | rosa, branquias y paliacate |
+| Tanuki | casco con hoja, antifaz, orugas y tambor | Colibrí | tornasol, pico largo, alas de plumas |
+| Kitsune | dos puntas, estandarte y fuego azul | Coyote | franjas de sarape, sombrero, ruedas de carreta |
+| Saru | careta roja y media luna dorada | Quetzal | penacho, carrillera, filo de obsidiana y alas |
+| Ryu | cuernos, dragón en la tapa y alas | Jaguar | sombrero grande, carrilleras cruzadas y locomotora |
+
+Ryu, Colibrí y Quetzal traen cuchillas laterales (como en el torneo de hoy). Las piezas y los números
+de abajo son de Japón; los de México se definen cuando se aprueben sus modelos.
 
 | Robot | Carcasa | Motores | Llantas | Cuchilla central |
 |---|---|---|---|---|
@@ -70,7 +75,7 @@ Las piezas de Brick, Speedy y Titan quedan como están hoy, con agarre medio.
   vencer a Ryu la primera vez.
 - **Avance guardado de antes:** cada rival ya vencido cuenta como una victoria, así que se entrega su
   primera pieza.
-- **México no cambia** en esta versión.
+- **México:** ya tiene modelos; sus piezas y premios se definen después.
 
 ## El taller (la estación Garaje)
 
