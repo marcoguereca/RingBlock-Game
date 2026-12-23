@@ -16,7 +16,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 
 1. Se trabaja en una rama `version-x.y`. Cada subida corre las pruebas, pero **no** publica.
 2. Cuando la versión está lista, se abre un **pull request** (solicitud para unir) de
-   `version-1.1` a `main`. GitHub muestra todos los cambios y corre las pruebas otra vez.
+   `version-x.y` a `main`. GitHub muestra todos los cambios y corre las pruebas otra vez.
 3. Al unirla, se publica sola en <https://marcoguereca.github.io/RingBlock-Game/>.
 4. Se marca con una etiqueta (`v1.1.0`) y se crea su página en **Releases** con lo que trae
    (copiado de [CHANGELOG.md](../CHANGELOG.md)).
