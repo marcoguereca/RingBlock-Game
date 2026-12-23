@@ -4,6 +4,19 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.2.0] — 2026-12-23
+
+- **Pantalla de bienvenida:** la cámara baja del cielo al mar, los tres robots caen al ring y pelean
+  con explosiones hasta que presionas **Jugar**. No es una pelea de verdad: es una animación.
+  Arranca sola al cargar. Si el navegador no deja sonar todavía, con el primer toque vuelve a empezar
+  desde el cielo para que la animación y la música vayan juntas.
+- **Rivales difíciles más variados:** desde Ryu se alternan. Ryu, Colibrí y Quetzal traen las
+  cuchillas laterales; Axolotl, Coyote y Jaguar no, pero traen un **robot mejorado** (pesa y empuja un
+  poco más y carga antes). La computadora en Difícil usa cuchillas.
+- **Bambú con impacto:** el tallo te lanza a una esquina y queda estorbando 5 s, como las cajas del mercado.
+- **Arreglo:** al ganar en el torneo, "Siguiente rival" (o la tecla R) ya no se queda con el cartel de
+  victoria encima.
+
 ## [1.1.0] — 2026-12-23
 
 - **Taller-isla** (etapa 8): el menú de inicio ahora es una islita de bloques con tu robot y 5

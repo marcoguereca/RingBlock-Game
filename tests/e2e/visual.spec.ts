@@ -16,12 +16,18 @@ async function canvasIsDrawn(page: Page): Promise<boolean> {
 
 const diag = (page: Page) => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!);
 
+/** Abre el juego y pasa la pantalla de bienvenida. */
+async function open(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.locator('#intro-play').click();
+}
+
 test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto('/');
+  await open(page);
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   expect(await canvasIsDrawn(page)).toBe(true);
 
@@ -177,7 +183,7 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
       localStorage.setItem('ringblock.progress', '{guardado roto');
     }
   });
-  await page.goto('/');
+  await open(page);
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
@@ -222,7 +228,7 @@ test('ambientes: Tanuki pelea en el bambú con tallos y en Clásico el volcán n
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await open(page);
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);
@@ -264,7 +270,7 @@ test('ambientes: viento en la azotea y hielo en el monte nevado (2 jugadores qui
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && !m.text().includes('vibrate') && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await open(page);
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   for (const [env, kind] of [
     ['azotea', 'wind'],

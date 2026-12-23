@@ -7,8 +7,8 @@ import { BoxBatch } from './boxBatch';
 // Dibujo de los peligros que no son casillas:
 // - "Cosas que caen": sombra con borde amarillo en las casillas avisadas y, parado en la punta de la
 //   fila, un tallo de bambú (o una torre de cajas de fruta) que se tambalea y se vence sobre ellas.
-//   El tallo queda tirado un momento; las cajas se quedan apiladas como bloques que estorban y
-//   parpadean antes de desaparecer.
+//   Lo que cae se queda como bloques que estorban (tallos cruzados o cajas apiladas) y parpadea antes
+//   de desaparecer.
 // - "Empujón" (viento): flechas que corren por el ring hacia donde va a soplar y la orilla de ese lado
 //   marcada con el borde amarillo (de ahí te saca la ráfaga). En el desierto las flechas son de arena y
 //   un remolino se forma del lado contrario y cruza el ring con la ráfaga.
@@ -17,7 +17,7 @@ import { BoxBatch } from './boxBatch';
 
 const MAX_CELLS = 16;
 const MAX_ARROWS = 100;
-/** Pasos que el tallo se queda tirado después del golpe antes de hundirse. */
+/** Sin bloques que dejar, lo que cayó se queda tirado un momento y se hunde. */
 const LIE_TICKS = 36;
 const SINK_TICKS = 24;
 /** Pasos que tarda el remolino en cruzar el ring después de la ráfaga. */
@@ -41,8 +41,8 @@ export class HazardView {
   /** Flechas del viento, una por casilla (un solo dibujo). */
   private readonly arrows: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
-  /** Montones de cajas que estorban, uno por casilla. */
-  private readonly blocks: THREE.Object3D[] = [];
+  /** Lo que estorba después del golpe, un montón por casilla: cajas o tallos según el lugar. */
+  private readonly blocks: Record<'cajas' | 'bambu', THREE.Object3D[]> = { cajas: [], bambu: [] };
 
   constructor() {
     this.group.name = 'peligro';
@@ -63,6 +63,7 @@ export class HazardView {
     this.buildWhirl();
     this.group.add(this.whirl);
     this.buildBlocks();
+    this.buildCanePiles();
     this.pivot.add(this.hinge);
     this.group.add(this.pivot);
     this.pivot.visible = false;
@@ -141,14 +142,40 @@ export class HazardView {
       for (let k = 0; k < 5; k++) b.add(0.2, 0.17, 0.2, -0.22 + (k % 3) * 0.22, 0.85, k < 3 ? -0.12 : 0.12, fruit[i % fruit.length]);
       const pile = b.build();
       pile.visible = false;
-      this.blocks.push(pile);
+      this.blocks.cajas.push(pile);
+      this.group.add(pile);
+    }
+  }
+
+  /** Bambú que quedó tirado: tallos cruzados en capas, con hojas. Se ve como un estorbo sólido. */
+  private buildCanePiles(): void {
+    for (let i = 0; i < MAX_BLOCKS; i++) {
+      const b = new BoxBatch();
+      const at = b.at(0, 0, 0, i % 2 ? 0.2 : -0.14);
+      for (let layer = 0; layer < 3; layer++) {
+        const alongX = layer % 2 === 0;
+        for (const off of [-0.24, 0.24]) {
+          const y = 0.15 + layer * 0.27;
+          const color = layer === 1 ? 0xcdaa45 : 0xe0c45a;
+          at(alongX ? 0.94 : 0.26, 0.26, alongX ? 0.26 : 0.94, alongX ? 0 : off, y, alongX ? off : 0, color);
+          // Nudos del bambú.
+          for (const k of [-0.22, 0.22]) at(alongX ? 0.06 : 0.3, 0.3, alongX ? 0.3 : 0.06, alongX ? k : off, y, alongX ? off : k, 0x7a5a22);
+        }
+      }
+      at(0.5, 0.07, 0.2, 0.18, 0.86, 0.14, 0x9fbf4f);
+      at(0.2, 0.07, 0.44, -0.2, 0.87, -0.08, 0x87a83f);
+      const pile = b.build();
+      pile.visible = false;
+      this.blocks.bambu.push(pile);
       this.group.add(pile);
     }
   }
 
   private updateBlocks(h: HazardState, arena: Arena, now: number): void {
     const life = h.def?.kind === 'falling' ? (h.def.blockTicks ?? 0) : 0;
-    this.blocks.forEach((pile, i) => {
+    const look = h.def?.kind === 'falling' && h.def.look === 'cajas' ? 'cajas' : 'bambu';
+    for (const pile of this.blocks[look === 'cajas' ? 'bambu' : 'cajas']) pile.visible = false;
+    this.blocks[look].forEach((pile, i) => {
       const c = h.blocks[i];
       const left = c ? c.until - now : 0;
       pile.visible = !!c && (left > BLINK_TICKS || Math.floor(now / 4) % 2 === 0);
@@ -227,7 +254,7 @@ export class HazardView {
     }
     const last = h.lastStrike;
     const since = last ? now - last.at : Infinity;
-    // Las cajas que estorban ya son lo que quedó: la torre tirada no se dibuja.
+    // Los bloques que estorban ya son lo que quedó: la torre o el tallo tirado no se dibuja.
     if (last && !def.blockTicks && since < LIE_TICKS + SINK_TICKS) {
       const sink = Math.max(0, since - LIE_TICKS) / SINK_TICKS;
       const bounce = since < 8 ? Math.sin((since / 8) * Math.PI) * 0.06 : 0;

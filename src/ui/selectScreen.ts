@@ -27,6 +27,8 @@ export interface SelectOptions {
   rivalFixed?: boolean;
   /** ¿Ese jugador pelea con cuchillas laterales en ese robot? (se instalan en el garaje) */
   blades(player: number, robot: RobotId): boolean;
+  /** ¿Es un rival con el robot mejorado? */
+  boosted?: number;
 }
 
 export class SelectScreen {
@@ -42,6 +44,8 @@ export class SelectScreen {
   ];
   private unlocked: PaintId[] = ['original'];
   private hasBlades: SelectOptions['blades'] = () => false;
+  /** Qué jugador trae el robot mejorado (un rival del torneo), si alguno. */
+  private boosted: number | undefined;
   private readonly onKey = (e: KeyboardEvent) => {
     if (!this.visible || e.repeat) return;
     if (!this.root.getElementById('settings')!.hidden) return;
@@ -105,6 +109,7 @@ export class SelectScreen {
     this.paints = [{ ...opts.paints[0] }, { ...opts.paints[1] }];
     this.unlocked = opts.unlocked.slice();
     this.hasBlades = opts.blades;
+    this.boosted = opts.boosted;
     this.cpu = opts.cpuLabel !== null;
     this.rival = this.cpu && !!opts.rivalFixed;
     this.ready = [false, this.cpu];
@@ -176,8 +181,11 @@ export class SelectScreen {
       card.querySelector('.name')!.textContent = def.name;
       card.querySelector('.tagline')!.textContent = def.tagline;
       const blades = this.hasBlades(p, def.id);
-      card.querySelector<HTMLElement>('.blade-note')!.hidden = !blades;
-      const bars = barValues(def.id, blades);
+      const boost = this.boosted === p;
+      const note = card.querySelector<HTMLElement>('.blade-note')!;
+      note.hidden = !blades && !boost;
+      note.textContent = boost ? '★ Robot mejorado' : '⚔ Con cuchillas laterales';
+      const bars = barValues(def.id, blades, boost);
       card.querySelectorAll<HTMLElement>('.bar b').forEach((el, i) => {
         el.style.transform = `scaleX(${bars[i].toFixed(3)})`;
       });

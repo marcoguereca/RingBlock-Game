@@ -16,8 +16,8 @@ export interface FallingHazard {
   /** Cuánto se queda aturdido el robot al que le cae. */
   stunTicks: number;
   /**
-   * Si viene: al que le cae sale volando a una esquina y lo que cayó se queda como bloques sólidos
-   * este tiempo.
+   * Si viene (bambú y mercado): al que le cae sale volando a una esquina y lo que cayó se queda como
+   * bloques sólidos este tiempo.
    */
   blockTicks?: number;
   /** Solo dibujo: tallo de bambú o torre de cajas de fruta. */
@@ -100,8 +100,8 @@ export const ENVIRONMENTS = {
     name: 'Bosque de bambú',
     country: 'japon',
     scenery: 'bambu',
-    hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 45, length: 3, stunTicks: 30 },
-    tip: '¡Caen tallos! Quítate de la sombra',
+    hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 45, length: 3, stunTicks: 30, blockTicks: 5 * 30 },
+    tip: '¡Caen tallos! Si te pegan, sales volando a una esquina',
   },
   volcan: {
     id: 'volcan',

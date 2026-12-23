@@ -6,6 +6,8 @@ import type { AiKnobs } from '../ai/brain';
 export type AiLevelId = 'facil' | 'normal' | 'dificil';
 
 export interface AiLevel {
+  /** Pelea con las cuchillas laterales. */
+  blades?: boolean;
   id: AiLevelId;
   name: string;
   knobs: AiKnobs;
@@ -25,6 +27,7 @@ export const AI_LEVELS: Record<AiLevelId, AiLevel> = {
   dificil: {
     id: 'dificil',
     name: 'Difícil',
+    blades: true,
     knobs: { reactionTicks: 4, aggression: 0.75, mistakeRate: 0.01, edgeCaution: 1, dodge: 0.85, chargeFill: 0.75 },
   },
 };

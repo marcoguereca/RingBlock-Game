@@ -14,6 +14,26 @@ export class Sfx {
   constructor() {
     window.addEventListener('keydown', this.unlock);
     window.addEventListener('pointerdown', this.unlock);
+    // En celulares, lo que cuenta como permiso para sonar es el toque completo (clic).
+    window.addEventListener('click', this.unlock);
+  }
+
+  /** Llama a `fn` una vez cuando ya se pueda oír: enseguida, o con el primer toque o tecla. */
+  whenAudible(fn: () => void): void {
+    const c = this.ensure();
+    if (!c) return;
+    if (c.state === 'running') return fn();
+    const check = () => {
+      if (c.state !== 'running') return;
+      c.removeEventListener('statechange', check);
+      fn();
+    };
+    c.addEventListener('statechange', check);
+  }
+
+  /** ¿Ya se puede oír algo? (el navegador lo permite). No crea nada. */
+  get audible(): boolean {
+    return this.ctx?.state === 'running';
   }
 
   /** master y efectos de 0 a 100. */
@@ -204,6 +224,7 @@ export class Sfx {
   dispose(): void {
     window.removeEventListener('keydown', this.unlock);
     window.removeEventListener('pointerdown', this.unlock);
+    window.removeEventListener('click', this.unlock);
     void this.ctx?.close();
   }
 

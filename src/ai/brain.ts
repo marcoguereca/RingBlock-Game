@@ -1,4 +1,5 @@
 import { isTile } from '../rules/arena';
+import { bladeCells } from '../rules/match';
 import { createSeededRandom } from '../rules/random';
 import { isEdge } from '../rules/spawn';
 import { DIR_VECTORS, NO_INTENT, type Arena, type Cell, type Dir, type Intent, type MatchState, type RobotState } from '../rules/types';
@@ -178,7 +179,8 @@ function keepCharging(brain: AiBrain, state: MatchState, arena: Arena, me: Robot
   if (aim && ready && dashIsSafe(arena, me, aim, brain.knobs.edgeCaution >= 0.8 ? null : foe, range)) {
     return { move: null, movePressed: false, charge: false };
   }
-  if (aim) return { move: aim, movePressed: false, charge: true };
+  // Voltear hacia el rival, salvo que ahí una cuchilla quedaría en el vacío.
+  if (aim && bladesInside(arena, me, me, aim)) return { move: aim, movePressed: false, charge: true };
 
   // El rival se salió de la línea: seguir cargando un rato y, si no vuelve, soltar hacia donde sea seguro.
   if (brain.chargeWaiting > brain.knobs.reactionTicks * 3 && me.charge >= Math.round(me.stats.chargeMinTicks * state.mode.chargeTimeMult)) {
@@ -260,13 +262,19 @@ function safeStep(arena: Arena, me: RobotState, d: Dir, foe: RobotState, edgeOk:
  */
 function dashIsSafe(arena: Arena, me: RobotState, d: Dir, foe: RobotState | null, range: number, margin = 0): boolean {
   const v = DIR_VECTORS[d];
+  if (!bladesInside(arena, me, me, d)) return false; // al cargar ya se pierde
   for (let i = 1; i <= range + margin; i++) {
     const x = me.x + v.dx * i;
     const y = me.y + v.dy * i;
     if (foe && x === foe.x && y === foe.y) return true;
-    if (!isTile(arena, x, y)) return false;
+    if (!isTile(arena, x, y) || !bladesInside(arena, me, { x, y }, d)) return false;
   }
   return true;
+}
+
+/** Con las cuchillas abajo, mirando hacia `d` desde `at`, ¿las dos quedan sobre el ring? */
+function bladesInside(arena: Arena, me: RobotState, at: { x: number; y: number }, d: Dir): boolean {
+  return !me.stats.blades || bladeCells(at.x, at.y, d).every((c) => isTile(arena, c.x, c.y));
 }
 
 /** ¿Hay orilla (fuera del ring) a menos de `cells` casillas detrás de mí, en esa dirección? */

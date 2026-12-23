@@ -1,5 +1,5 @@
 import { ROBOT_ORDER, ROBOTS, withBlades, type RobotId } from '../data/robots';
-import { deriveStats } from '../rules/stats';
+import { boostStats, deriveStats } from '../rules/stats';
 
 // Barras de características de la pantalla de elegir robot y del garaje: cada una comparada con el
 // mejor de los tres robots sin cuchillas.
@@ -18,7 +18,8 @@ const BEST = BARS.map(([, f]) => Math.max(...ROBOT_ORDER.map((id) => f(deriveSta
 export const BAR_LABELS = BARS.map(([label]) => label);
 
 /** Valores de 0 a 1, en el orden de BAR_LABELS. */
-export function barValues(id: RobotId, blades = false): number[] {
-  const s = deriveStats(withBlades(ROBOTS[id].parts, blades));
-  return BARS.map(([, f], i) => f(s) / BEST[i]);
+export function barValues(id: RobotId, blades = false, boost = false): number[] {
+  const base = deriveStats(withBlades(ROBOTS[id].parts, blades));
+  const s = boost ? boostStats(base) : base;
+  return BARS.map(([, f], i) => Math.min(1, f(s) / BEST[i]));
 }

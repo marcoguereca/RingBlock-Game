@@ -531,3 +531,29 @@ body:not([data-screen="island"]):not([data-screen="tour"]):not([data-screen="men
 #admin-panel button:hover { background: #f1e7d0; }
 #admin-panel button.on:hover { background: var(--p1); }
 #admin-panel small { display: block; margin-top: 10px; opacity: 0.7; }
+
+/* Pantalla de bienvenida: título arriba y botones abajo, sobre la animación. */
+#intro { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)); pointer-events: none; }
+#intro[hidden] { display: none; }
+#intro-title { color: #fff; opacity: 0; transform: scale(1.8); transition: opacity 0.25s ease-out, transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+#intro-title.on { opacity: 1; transform: scale(1); }
+#intro-title p { margin: 0; font-size: clamp(18px, 3vw, 28px); font-weight: 900; text-shadow: 0 3px 0 var(--ink); }
+#intro-title h1 { margin: 0; font-size: clamp(52px, 11vw, 110px); font-weight: 900; line-height: 1; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 7px 0 var(--ink); }
+#intro-title span { display: inline-block; margin-top: 12px; padding: 5px 12px; border-radius: 10px; background: rgba(29, 35, 48, 0.75); font-size: clamp(13px, 2vw, 17px); font-weight: 700; }
+#intro-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; pointer-events: auto; animation: intro-in 0.5s 0.6s both; }
+#intro-actions button { font: inherit; font-weight: 900; border: 2px solid var(--ink); border-radius: 12px; color: var(--ink); background: #fff; box-shadow: 0 4px 0 var(--ink); padding: 10px 16px; cursor: pointer; }
+#intro-actions button[hidden] { display: none; }
+#intro-actions #intro-play { background: #ffd23f; font-size: 24px; padding: 14px 40px; }
+#intro-actions button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#intro-actions button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+#intro-actions kbd { font: 700 13px ui-monospace, monospace; padding: 2px 6px; border-radius: 5px; background: rgba(29, 35, 48, 0.12); }
+body.touch #intro-actions kbd { display: none; }
+body[data-screen="intro"] #controls-button { display: none; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #intro { padding-top: 8px; padding-bottom: 12px; }
+  #intro-title p { font-size: 15px; }
+  #intro-title h1 { font-size: 54px; }
+  #intro-title span { margin-top: 6px; font-size: 12px; }
+  #intro-actions #intro-play { font-size: 19px; padding: 9px 30px; }
+}

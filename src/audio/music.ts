@@ -194,6 +194,11 @@ export class Music {
   }
 
   /** `tempo` mayor que 1 apura la pieza (cuando el ring empieza a encogerse). */
+  /** Arranca sin esperar un toque (solo suena si el navegador ya lo permite). */
+  start(): void {
+    this.unlock();
+  }
+
   play(track: TrackId, tempo = 1): void {
     this.track = track;
     this.tempo = tempo;

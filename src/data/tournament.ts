@@ -10,6 +10,10 @@ import type { RobotId } from './robots';
 // Nombres y números provisionales.
 
 export interface Rival {
+  /** Pelea con las cuchillas laterales. */
+  blades?: boolean;
+  /** Sin cuchillas, pero con un robot mejorado (más rápido, pesado y fuerte). */
+  boost?: boolean;
   id: string;
   name: string;
   robot: RobotId;
@@ -92,6 +96,7 @@ export const RIVALS: readonly Rival[] = [
   },
   {
     id: 'ryu',
+    blades: true,
     name: 'Ryu',
     robot: 'brick',
     paint: 'oro',
@@ -103,6 +108,7 @@ export const RIVALS: readonly Rival[] = [
   // --- México (etapa 11): juegan mejor que los de Japón. ---
   {
     id: 'axolotl',
+    boost: true,
     name: 'Axolotl',
     robot: 'titan',
     paint: 'rosa',
@@ -113,6 +119,7 @@ export const RIVALS: readonly Rival[] = [
   },
   {
     id: 'colibri',
+    blades: true,
     name: 'Colibrí',
     robot: 'speedy',
     paint: 'turquesa',
@@ -123,6 +130,7 @@ export const RIVALS: readonly Rival[] = [
   },
   {
     id: 'coyote',
+    boost: true,
     name: 'Coyote',
     robot: 'speedy',
     paint: 'arena',
@@ -133,6 +141,7 @@ export const RIVALS: readonly Rival[] = [
   },
   {
     id: 'quetzal',
+    blades: true,
     name: 'Quetzal',
     robot: 'titan',
     paint: 'quetzal',
@@ -143,6 +152,7 @@ export const RIVALS: readonly Rival[] = [
   },
   {
     id: 'jaguar',
+    boost: true,
     name: 'Jaguar',
     robot: 'brick',
     paint: 'jaguar',
