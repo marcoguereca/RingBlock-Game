@@ -49,3 +49,9 @@ https://mini-rumble.gema-studio.workers.dev: ni el apodo ni el nombre del Worker
 
 Los números de versión siguen la idea de [versionado semántico](https://semver.org/lang/es/):
 `1.1.0` agrega cosas sin romper, `1.0.1` solo corrige errores.
+
+## Página de pruebas
+
+Desde la 1.6, GitHub Pages (<https://marcoguereca.github.io/RingBlock-Game/>) publica cada subida a una
+rama `version-*`, para probar antes de aprobar. La versión para jugadores es la de Cloudflare y sale de
+`main`.
