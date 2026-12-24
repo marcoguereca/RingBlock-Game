@@ -56,3 +56,7 @@ Recordatorios al celular (piden servidor), récords en línea, compras.
 - Racha: seguida, rota, con protector y con el reloj atrasado.
 - Una pieza ganada no se repite ni se pierde; un guardado viejo sigue funcionando.
 - Celular acostado y computadora, español e inglés.
+
+## Cambio aprobado (2026-12-24): el puesto del referee
+
+El usuario pidió que la racha tenga su propio edificio y una pantalla mucho más simple, al estilo Duolingo, con temática de referee. Aprobado sobre la maqueta: el reto del día sale de la tienda y pasa a un puesto de referee en el estadio, con la llama encima; adentro, una frase, el ring con tu robot y el rival, la racha y un solo botón; al ganar, festejo con un dato de minisumo. Sustituye al puesto de snacks como fondo del reto diario.

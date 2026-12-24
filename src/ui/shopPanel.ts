@@ -30,13 +30,11 @@ export interface ShopScreenView {
   full: boolean;
   robot: string;
   wear: { label: string; disabled: boolean } | null;
-  mood: 'on' | 'off' | 'sad';
 }
 
 export interface ShopActions {
   back(): void;
   play(row: number): void;
-  daily(): void;
   full(on: boolean): void;
   wear(): void;
   pick(step: number): void;
@@ -62,7 +60,6 @@ export class ShopPanel {
   ) {
     this.panel = this.el('shop');
     this.el('shop-back').addEventListener('click', () => actions.back());
-    this.el('shop-tab-day').addEventListener('click', () => actions.daily());
     this.el('shop-mine').addEventListener('click', () => actions.full(false));
     this.el('shop-full').addEventListener('click', () => actions.full(true));
     this.el('shop-wear').addEventListener('click', () => actions.wear());
@@ -99,7 +96,6 @@ export class ShopPanel {
     wear.hidden = !view.wear;
     wear.textContent = view.wear?.label ?? '';
     wear.disabled = !!view.wear?.disabled;
-    this.el('shop-tab-day').dataset.mood = view.mood;
     this.el('shop-rows').replaceChildren(...view.rows.map((row, i) => this.row(row, i)));
     const opening = this.panel.hidden;
     this.panel.hidden = false;

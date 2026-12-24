@@ -5,6 +5,7 @@ import { BoxBatch } from './boxBatch';
 import { disposeObject3D } from './dispose';
 import { buildLook, type BuiltRobot } from './models';
 import { buildStadium, type Stadium } from './stadium';
+import { blockFlame, refereeBooth } from './refereeView';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 import { PLAYER_COLORS } from './robotView';
@@ -14,7 +15,7 @@ import { stationName } from '../i18n/names';
 // Menú de inicio (1.3): un estadio de bloques con estaciones unidas por un camino.
 // Tu robot rueda de una estación a otra. Solo dibuja: qué hace cada estación lo decide el juego.
 
-export type StationId = 'torneo' | 'solo' | 'retos' | 'dos' | 'royale' | 'garaje' | 'config';
+export type StationId = 'torneo' | 'solo' | 'retos' | 'dos' | 'royale' | 'garaje' | 'config' | 'referee';
 
 export interface StationInfo {
   id: StationId;
@@ -30,13 +31,15 @@ export interface StationInfo {
 export const STATIONS: readonly StationInfo[] = [
   { id: 'torneo', at: [-1, -4], prop: [0.4, -4.6] },
   { id: 'solo', at: [5, -1], prop: [6.2, -2.1] },
-  // La tienda del torneo: los retos de la semana y el del día.
+  // La tienda del torneo: los retos de la semana.
   { id: 'retos', at: [6, 2], prop: [7.3, 1.4], tag: [7.1, 0.5, 2.5] },
   { id: 'dos', at: [4, 4], prop: [5.6, 3.8] },
   // Su objeto es el ring del centro del estadio, con cuatro postes de los colores de cada robot.
   { id: 'royale', at: [0, 4], prop: [0, 0.7], tag: [0, 0.4, 5.3] },
   { id: 'garaje', at: [-4, 2], prop: [-5.6, 2.8] },
   { id: 'config', at: [-5, -1], prop: [-6.5, -1] },
+  // El puesto del referee: el reto del día y la racha.
+  { id: 'referee', at: [-2, -2], prop: [-3.5, -3.9], tag: [-3, 0.45, -2] },
 ];
 
 const C = {
@@ -165,7 +168,7 @@ function gamepad(body: number, grip: number): THREE.Group {
   return g;
 }
 
-/** Puesto de la tienda: barra, toldo a rayas, cajas de regalo, focos y una llama grande arriba. */
+/** Puesto de la tienda: barra, toldo a rayas, cajas de regalo y focos. */
 function shopBooth(g: THREE.Group): void {
   // Juntos en pocos dibujos: el menú ya tiene muchas piezas.
   const b = new BoxBatch();
@@ -178,15 +181,6 @@ function shopBooth(g: THREE.Group): void {
     b.add(0.06, 0.28, 0.28, -0.4 + i * 0.4, 0.71, 0.05, C.pad);
   });
   g.add(b.build());
-  // La llama va aparte, para que brinque sola.
-  const fire = new BoxBatch();
-  fire.add(0.34, 0.22, 0.2, 0, 0.11, 0, 0xe8432a).add(0.46, 0.24, 0.2, 0, 0.32, 0, 0xe8432a);
-  fire.add(0.3, 0.2, 0.2, 0.04, 0.54, 0, 0xe8432a).add(0.14, 0.18, 0.18, -0.02, 0.72, 0, 0xe8432a);
-  fire.add(0.26, 0.24, 0.08, 0, 0.24, 0.12, 0xff8a1e).add(0.16, 0.16, 0.06, 0, 0.18, 0.17, C.yellow);
-  const flame = fire.build(false);
-  flame.name = 'flame';
-  flame.position.set(0, 1.85, 0);
-  g.add(flame);
   // Focos: dos grupos que se prenden por turnos.
   for (const half of [0, 1]) {
     const lights = new BoxBatch();
@@ -204,6 +198,13 @@ function stationProp(id: StationId): THREE.Group {
     case 'retos':
       shopBooth(g);
       break;
+    case 'referee': {
+      const flame = blockFlame();
+      flame.name = 'flame';
+      flame.position.y = 2.45;
+      g.add(refereeBooth(), flame);
+      break;
+    }
     case 'torneo': {
       // Podio de 3 escalones (oro, plata y bronce) con una copa en el primer lugar.
       box(g, 0.42, 0.5, 0.45, 0xf3ecdc, 0, 0.25, 0);
@@ -311,10 +312,11 @@ export class IslandView {
   private readonly stadium: Stadium;
   /** «Reducir movimiento»: público y robots del centro quietos. */
   calm = false;
-  /** Falta algún reto: la tienda llama la atención. */
-  private pending = true;
-  private readonly ready: THREE.Sprite;
+  /** Falta el reto del día o alguno de la semana: ese puesto llama la atención. */
+  private pending = { daily: true, weekly: true };
+  private readonly ready: Record<'daily' | 'weekly', THREE.Sprite>;
   private readonly beacon = new THREE.PointLight(0xffb84a, 0, 5, 1.6);
+  private readonly glowFire = new THREE.PointLight(0xffb12e, 0, 6, 1.5);
   private model: BuiltRobot | null = null;
   private modelKey = '';
   private current = 0;
@@ -346,7 +348,7 @@ export class IslandView {
       const prop = stationProp(info.id);
       prop.position.set(info.prop[0], 0, info.prop[1]);
       // Grandes, para que se reconozcan desde la cámara y en un celular.
-      prop.userData.baseScale = info.id === 'royale' ? 1 : info.id === 'garaje' || info.id === 'retos' ? 1.3 : 1.6;
+      prop.userData.baseScale = info.id === 'royale' || info.id === 'referee' ? 1 : info.id === 'garaje' || info.id === 'retos' ? 1.3 : 1.6;
       prop.scale.setScalar(prop.userData.baseScale);
       prop.traverse((o) => (o.userData.station = this.stations.length));
       // Letrero con el nombre: claro normalmente y amarillo en la estación elegida.
@@ -360,10 +362,17 @@ export class IslandView {
       this.stations.push({ info, pad, glow, prop, tag, tagOn, disabled: false });
     }
     const shop = STATIONS.find((s) => s.id === 'retos')!;
-    this.ready = makeTag(t('common.done'), 0x3fbf77, '#06251a', 0.36);
-    this.ready.position.set(shop.prop[0], 2.75, shop.prop[1]);
+    const booth = STATIONS.find((s) => s.id === 'referee')!;
+    const done = (at: [number, number], y: number) => {
+      const sprite = makeTag(t('common.done'), 0x3fbf77, '#06251a', 0.36);
+      sprite.position.set(at[0], y, at[1]);
+      this.group.add(sprite);
+      return sprite;
+    };
+    this.ready = { daily: done([booth.prop[0] + 1.7, booth.prop[1] + 0.3], 2.2), weekly: done(shop.prop, 2.4) };
     this.beacon.position.set(shop.prop[0] - 0.4, 1.6, shop.prop[1] + 0.9);
-    this.group.add(this.ready, this.beacon);
+    this.glowFire.position.set(booth.prop[0], 2.2, booth.prop[1] + 1.4);
+    this.group.add(this.beacon, this.glowFire);
     this.holder.position.y = 0.12;
     this.group.add(this.holder);
     this.snapTo(0);
@@ -416,7 +425,7 @@ export class IslandView {
     this.paintSelection();
   }
 
-  setPending(pending: boolean): void {
+  setPending(pending: { daily: boolean; weekly: boolean }): void {
     this.pending = pending;
   }
 
@@ -500,20 +509,30 @@ export class IslandView {
       const gear = s.prop.getObjectByName('gear');
       if (gear) gear.rotation.z += dt * (on ? 1.6 : 0.4);
       if (s.info.id === 'retos') this.updateShop(s.prop);
+      if (s.info.id === 'referee') this.updateReferee(s.prop);
     }
   }
 
-  /** Con retos pendientes la llama brinca y los focos parpadean; al cumplirlos, queda tranquila. */
+  /** Con piezas de la semana por ganar, los focos parpadean; al ganarlas todas, queda tranquila. */
   private updateShop(prop: THREE.Group): void {
-    const call = this.pending && !this.calm;
-    const flame = prop.getObjectByName('flame')!;
-    const size = this.pending ? 1 + (call ? Math.sin(this.time * 7) * 0.12 : 0) : 0.55;
-    flame.scale.set(size, this.pending ? size * (call ? 1 + Math.sin(this.time * 11) * 0.08 : 1) : size, size);
-    flame.position.y = 1.85 + (call ? Math.abs(Math.sin(this.time * 4)) * 0.14 : 0);
+    const pending = this.pending.weekly;
+    const call = pending && !this.calm;
     const turn = Math.floor(this.time * 3) % 2;
-    for (const half of [0, 1]) prop.getObjectByName(`bulbs${half}`)!.visible = this.pending && (!call || turn === half);
-    this.beacon.intensity = this.pending ? 5 + (call ? Math.sin(this.time * 7) * 2.5 : 0) : 0;
-    this.ready.visible = !this.pending;
+    for (const half of [0, 1]) prop.getObjectByName(`bulbs${half}`)!.visible = pending && (!call || turn === half);
+    this.beacon.intensity = pending ? 5 + (call ? Math.sin(this.time * 7) * 2.5 : 0) : 0;
+    this.ready.weekly.visible = !pending;
+  }
+
+  /** Mientras falte el reto del día la llama brinca y alumbra; al cumplirlo, se queda quieta. */
+  private updateReferee(prop: THREE.Group): void {
+    const call = this.pending.daily && !this.calm;
+    const hop = call ? Math.abs(Math.sin(this.time * 4)) : 0;
+    const flame = prop.getObjectByName('flame')!;
+    flame.position.y = 2.45 + hop * 0.35;
+    flame.scale.setScalar(1 + hop * 0.12);
+    flame.rotation.y = call ? Math.sin(this.time * 2) * 0.45 : 0;
+    this.glowFire.intensity = this.pending.daily ? 10 + hop * 8 : 2;
+    this.ready.daily.visible = !this.pending.daily;
   }
 
   private paintSelection(): void {

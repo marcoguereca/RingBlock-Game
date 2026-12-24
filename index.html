@@ -230,7 +230,7 @@
             <button type="button" role="radio" data-rules="pro" data-i18n="rules.classic">Clásico</button>
           </div>
           <p id="rules-desc" class="rules-desc"></p>
-          <button type="button" id="challenge-open"><span data-i18n="challenge.title">Reto de hoy</span><i class="flame" aria-hidden="true"></i><b id="challenge-open-streak"></b></button>
+          <button type="button" id="challenge-open"><i class="flame" aria-hidden="true"></i><b id="challenge-open-streak"></b></button>
         </header>
         <div class="station-card" aria-live="polite">
           <div class="station-text">
@@ -302,40 +302,31 @@
         <div class="shop-col">
           <div class="shop-tabs">
             <button type="button" id="shop-back" class="ico-left" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
-            <button type="button" class="on" aria-current="page" data-i18n="shop.tabSkin">Skin de la semana</button>
-            <button type="button" id="shop-tab-day"><i class="flame" aria-hidden="true"></i><span data-i18n="challenge.title">Reto de hoy</span></button>
+            <h2 data-i18n="shop.tabSkin">Skin de la semana</h2>
           </div>
           <ol id="shop-rows"></ol>
         </div>
       </div>
-      <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
-  <div id="streak" class="streak" data-mood="off">
+      <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-label="Reto del día" data-i18n-attr="aria-label:challenge.title" data-mood="off" hidden>
+        <button type="button" id="challenge-back" class="ico-left ref-round" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
+        <p id="challenge-say" class="ref-say"></p>
+        <button type="button" id="challenge-robot" class="ref-me" data-i18n="challenge.tapRobot">Toca tu robot para cambiarlo</button>
+        <div class="ref-card">
           <i class="flame" aria-hidden="true"></i>
-          <p><b id="streak-count"></b><span id="streak-state"></span></p>
+          <b id="streak-count" class="ref-count"></b>
+          <span id="streak-label" class="ref-label"></span>
           <ol id="streak-week" class="streak-week"></ol>
-        </div>
-        <div class="panel menu challenge">
-          <div class="step-head">
-            <button type="button" id="challenge-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
-            <h2 id="challenge-title" data-i18n="challenge.title">Reto de hoy</h2>
-            <button type="button" id="challenge-tab-skin" data-i18n="shop.tabSkin">Skin de la semana</button>
-          </div>
-          <p class="challenge-rule"><b id="challenge-rule"></b> <span id="challenge-desc"></span></p>
-          <p id="challenge-foe" class="step-label"></p>
-          <p id="challenge-outcome" class="challenge-outcome" hidden></p>
-          <p id="challenge-milestone" class="reward" hidden></p>
-          <p id="challenge-mark" class="challenge-mark"></p>
-          <p id="challenge-fact" class="challenge-fact" hidden></p>
-          <div class="challenge-robot">
-            <button class="ico-left" type="button" id="challenge-prev" aria-label="Robot anterior" data-i18n-attr="aria-label:challenge.prevRobot"></button>
-            <b id="challenge-robot"></b>
-            <button class="ico-right" type="button" id="challenge-next" aria-label="Robot siguiente" data-i18n-attr="aria-label:challenge.nextRobot"></button>
-          </div>
-          <div class="actions">
-            <button type="button" id="challenge-play" class="primary"></button>
-            <button type="button" id="challenge-share" data-i18n="challenge.share">Compartir</button>
-          </div>
+          <span id="streak-shields" class="ref-shields" role="img" hidden></span>
+          <button type="button" id="challenge-play" class="ref-big"></button>
+          <button type="button" id="challenge-more" class="ref-link" hidden></button>
           <p id="challenge-note" class="challenge-note" hidden></p>
+        </div>
+        <div id="challenge-party" class="ref-party" hidden>
+          <i class="flame" aria-hidden="true"></i>
+          <h2 id="party-title"></h2>
+          <p id="challenge-milestone" class="reward" hidden></p>
+          <p id="challenge-fact"></p>
+          <button type="button" id="challenge-continue" class="ref-big blue" data-i18n="challenge.continue">Continuar</button>
         </div>
       </div>
       <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>
