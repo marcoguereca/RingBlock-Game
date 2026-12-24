@@ -1,4 +1,5 @@
-import { PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { isSkinPaint, PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { isSkin } from '../data/skins';
 import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, type PartSource, type RivalId, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
 import { RIVALS } from '../data/tournament';
@@ -28,7 +29,7 @@ export interface WorkshopHandlers {
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-const sourceName = (s: PartSource) => (isOriginal(s) ? ROBOTS[s].name : RIVALS.find((r) => r.id === s)!.name);
+const sourceName = (s: PartSource) => (isOriginal(s) ? ROBOTS[s].name : isSkin(s) ? t(`skin.${s}`) : RIVALS.find((r) => r.id === s)!.name);
 
 export class WorkshopScreen {
   private readonly panel: HTMLElement;
@@ -203,6 +204,8 @@ export class WorkshopScreen {
       this.noteLocked = true;
       this.note = isOriginal(source)
         ? t('workshop.lockedSides')
+        : isSkin(source)
+        ? t('workshop.lockedSkin', { part: t('part.label', { slot: slotName(this.slot), name: partName(source, this.slot)! }) })
         : t('workshop.lockedPart', { part: t('part.label', { slot: slotName(this.slot), name: partName(source, this.slot)! }), rival: sourceName(source) });
       this.render();
       return;
@@ -277,6 +280,7 @@ export class WorkshopScreen {
       const open = unlocked.includes(id);
       const sw = paintSwatch(isOriginal(robot as RobotId) ? (robot as RobotId) : 'brick', id);
       b.disabled = !open;
+      b.hidden = !open && isSkinPaint(id);
       b.title = open ? paintName(id) : t('paint.locked');
       b.setAttribute('aria-label', b.title);
       b.setAttribute('aria-pressed', String(id === chosen));

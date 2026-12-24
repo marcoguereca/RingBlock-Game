@@ -1,4 +1,4 @@
-import { PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { isSkinPaint, PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { isOriginal, stockBuild, withSides, type Build } from '../data/parts';
 import type { FighterId } from '../save/progress';
@@ -254,6 +254,7 @@ export class SelectScreen {
         const open = this.unlocked.includes(id);
         const sw = paintSwatch(robot, id);
         b.disabled = !open;
+        b.hidden = !open && isSkinPaint(id);
         b.title = open ? paintName(id) : t('paint.locked');
         b.setAttribute('aria-label', b.title);
         b.setAttribute('aria-pressed', String(id === chosen));

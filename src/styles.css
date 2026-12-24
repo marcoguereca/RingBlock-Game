@@ -776,3 +776,5 @@ body.prize-open #match-over { visibility: hidden; }
   .streak { max-width: calc(100% - 28px); right: 14px; }
   #challenge .panel.menu { max-height: 56dvh; }
 }
+
+.paints button[hidden] { display: none !important; }

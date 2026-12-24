@@ -36,7 +36,7 @@ describe('catálogo de piezas', () => {
   it('las laterales las traen los rivales que pelean con ellas', () => {
     expect(RIVALS.map((r) => r.id)).toEqual(RIVAL_IDS);
     for (const r of RIVALS) expect(!!CATALOG[r.id].side, r.id).toBe(!!r.blades);
-    expect(SIDE_SOURCES).toEqual(['brick', 'speedy', 'titan', 'ryu', 'colibri', 'quetzal']);
+    expect(SIDE_SOURCES).toEqual(['brick', 'speedy', 'titan', 'ryu', 'colibri', 'quetzal', 'polar', 'pirata', 'astro']);
   });
 
   it('se pueden mezclar piezas de robots distintos', () => {

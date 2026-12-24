@@ -14,6 +14,8 @@ export interface Daily {
   last: string;
   /** Los últimos días cumplidos, para dibujar la semana. */
   days: string[];
+  /** Protectores de racha guardados: cada uno perdona un día sin jugar. */
+  shields: number;
 }
 
 export const DAILY_KEY = 'ringblock.retos';
@@ -21,10 +23,13 @@ const VERSION = 1;
 /** Rachas que se festejan más. */
 const MILESTONES = [7, 30, 100];
 const KEPT_DAYS = 14;
+export const MAX_SHIELDS = 2;
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
-export const newDaily = (): Daily => ({ day: '', best: null, stock: false, streak: 0, last: '', days: [] });
+export const newDaily = (): Daily => ({ day: '', best: null, stock: false, streak: 0, last: '', days: [], shields: 0 });
+
+export const grantShield = (d: Daily): Daily => ({ ...d, shields: Math.min(MAX_SHIELDS, d.shields + 1) });
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -38,9 +43,14 @@ function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-/** La racha que sigue viva hoy (0 si ya se saltó un día). */
+/** Días sin jugar entre el último cumplido y `today` (sin contar hoy). */
+function missed(d: Daily, today: string): number {
+  return Math.max(0, Math.round((Date.parse(today) - Date.parse(d.last)) / 86_400_000) - 1);
+}
+
+/** La racha que sigue viva hoy (0 si se saltaron más días que protectores). */
 export function streakAt(d: Daily, today: string): number {
-  return d.last >= addDays(today, -1) ? d.streak : 0;
+  return d.last && missed(d, today) <= d.shields ? d.streak : 0;
 }
 
 /** Cómo está el fuego: encendido (hoy ya), apagado (todavía no) o triste (se perdió la racha). */
@@ -49,7 +59,7 @@ export type Mood = 'on' | 'off' | 'sad';
 export function moodAt(d: Daily, today: string): Mood {
   if (!d.last) return 'off';
   if (d.last >= today) return 'on';
-  return d.last === addDays(today, -1) ? 'off' : 'sad';
+  return missed(d, today) <= d.shields ? 'off' : 'sad';
 }
 
 /** La semana de hoy, de lunes a domingo. */
@@ -72,7 +82,9 @@ export function recordChallenge(d: Daily, day: string, ticks: number, stock = fa
   const improved = before === null || ticks < before;
   // Ya contado, o el reloj del aparato se atrasó: la racha no se mueve.
   const fresh = day > d.last;
-  const streak = fresh ? streakAt(d, day) + 1 : d.streak;
+  const alive = streakAt(d, day);
+  const streak = fresh ? alive + 1 : d.streak;
+  const used = fresh && alive ? missed(d, day) : 0;
   return {
     daily: {
       day,
@@ -81,6 +93,7 @@ export function recordChallenge(d: Daily, day: string, ticks: number, stock = fa
       streak,
       last: fresh ? day : d.last,
       days: fresh ? [...d.days, day].slice(-KEPT_DAYS) : d.days,
+      shields: d.shields - used,
     },
     improved,
     fresh,
@@ -99,6 +112,7 @@ export function loadDaily(storage: StorageLike | null): Daily {
     if (isDay(d.day) && count(d.best)) Object.assign(out, { day: d.day, best: d.best, stock: d.stock === true });
     if (isDay(d.last) && count(d.streak)) Object.assign(out, { last: d.last, streak: d.streak });
     if (Array.isArray(d.days)) out.days = d.days.filter(isDay).slice(-KEPT_DAYS);
+    out.shields = Math.min(MAX_SHIELDS, count(d.shields) ?? 0);
   } catch {
     // Sin guardado o dañado.
   }
