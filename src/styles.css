@@ -591,8 +591,11 @@ body:not([data-screen="island"]):not([data-screen="tour"]):not([data-screen="men
 #intro-title { color: #fff; opacity: 0; transform: scale(1.8); transition: opacity 0.25s ease-out, transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
 #intro-title.on { opacity: 1; transform: scale(1); }
 #intro-title p { margin: 0; font-size: clamp(18px, 3vw, 28px); font-weight: 900; text-shadow: 0 3px 0 var(--ink); }
-#intro-title h1 { margin: 0; font-size: clamp(52px, 11vw, 110px); font-weight: 900; line-height: 1; -webkit-text-stroke: 2px var(--ink); text-shadow: 0 7px 0 var(--ink); }
-#intro-title span { display: inline-block; margin-top: 12px; padding: 5px 12px; border-radius: 10px; background: rgba(29, 35, 48, 0.75); font-size: clamp(13px, 2vw, 17px); font-weight: 700; }
+/* El nombre es una imagen (igual en todos los aparatos) y debajo va la cinta roja de la tarjeta. */
+#intro-title h1 { margin: 4px 0 0; line-height: 0; }
+#intro-title img { width: min(600px, 80vw, 125vh); height: auto; }
+#intro-title .ribbon { display: inline-block; margin-top: 8px; transform: rotate(-2.6deg); filter: drop-shadow(0 5px 0 #8c1f14) drop-shadow(0 3px 0 var(--ink)); }
+#intro-title .ribbon span { display: block; padding: 6px 34px; background: linear-gradient(#f0452b, #d22a1c); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); font-size: clamp(16px, 3vw, 28px); font-style: italic; font-weight: 900; text-transform: uppercase; text-shadow: 0 2px 0 #7a140c; }
 #intro-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; pointer-events: auto; animation: intro-in 0.5s 0.6s both; }
 #intro-actions button { font: inherit; font-weight: 900; border: 2px solid var(--ink); border-radius: 12px; color: var(--ink); background: #fff; box-shadow: 0 4px 0 var(--ink); padding: 10px 16px; cursor: pointer; }
 #intro-actions button[hidden] { display: none; }
@@ -605,8 +608,9 @@ body[data-screen="intro"] #controls-button { display: none; }
 @media (max-height: 480px) and (orientation: landscape) {
   #intro { padding-top: 8px; padding-bottom: 12px; }
   #intro-title p { font-size: 15px; }
-  #intro-title h1 { font-size: 54px; }
-  #intro-title span { margin-top: 6px; font-size: 12px; }
+  #intro-title img { width: min(380px, 62vw, 120vh); }
+  #intro-title .ribbon { margin-top: 4px; }
+  #intro-title .ribbon span { padding: 3px 28px; font-size: 15px; }
   #intro-actions #intro-play { font-size: 19px; padding: 9px 30px; }
 }
 /* Elegir robot: botón de cuchillas; los robots de rivales no se pintan. */

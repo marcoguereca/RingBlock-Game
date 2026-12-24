@@ -35,6 +35,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.7.0`: reto semanal con seis skins, tienda del torneo, estadio más grande e iconos de bloques (2026-12-24).
 - `v1.8.0`: puesto del referee para el reto del día, tienda más grande en computadora y taller más compacto en celular (2026-12-24).
 - `v1.9.0`: puesto del referee sin techo, llama según la racha y festejo al cumplirla (2026-12-24).
+- `v1.10.0`: tarjeta al compartir el enlace, nombre nuevo en la bienvenida y arreglos del estadio (2026-12-24).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

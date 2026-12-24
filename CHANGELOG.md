@@ -4,6 +4,14 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.10.0] — 2026-12-24
+
+- **Tarjeta del enlace:** al pegar la dirección del juego en un chat sale una imagen con los robots en el dojo, el
+  nombre y «Saca al rival del ring».
+- **Nombre nuevo en la pantalla de bienvenida:** letras de torneo y una cinta roja con «Saca al rival del ring».
+- **Estadio:** el robot ya no se sale del camino al ir en sentido contrario a las manecillas del reloj.
+- **Estadio:** los controles de «1 jugador» y «2 jugadores» ya no parpadean en las agarraderas.
+
 ## [1.9.0] — 2026-12-24
 
 - **Puesto del referee más chico y sin techo:** se ven la mesa, el referee y atrás un tablero de puntos, con la llama encima.
