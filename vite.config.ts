@@ -14,7 +14,8 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    sourcemap: true,
+    // Sin mapas del código: se publicarían con los comentarios (y el nombre del autor).
+    sourcemap: false,
     chunkSizeWarningLimit: 900,
   },
 });

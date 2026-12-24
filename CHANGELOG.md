@@ -6,6 +6,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 ## [1.5.0] — sin publicar
 
+- **Página publicada:** «Cómo funciona» ya no enlaza al código, y no se publican los mapas del código.
 - **Detalles:** textos en inglés más claros, el taller ya no corta botones al guardar un robot, el
   encabezado del torneo cabe en un renglón y el idioma se puede cambiar aunque el navegador no deje guardar.
 - **Celular:** en inglés los títulos ya no quedan tapados, y la confirmación de borrar un robot ya no se
