@@ -934,6 +934,9 @@ export class Game {
   }
 
   private newBout(mode: ModeId): void {
+    // Una pelea normal: sin reglas de reto.
+    this.run = null;
+    this.hud.setNote(null);
     const boost = this.tourIndex !== null && !!RIVALS[this.tourIndex].boost;
     const stats = this.seats().map((i) => {
       const s = deriveStats(buildParts(this.buildFor(i)));
@@ -1082,8 +1085,8 @@ export class Game {
     this.picks[0] = this.challengeRobot;
     this.setEnvironment(c.env);
     this.setPicks(this.seats().map((i) => this.idAt(i)), this.seats().map((i) => this.paintFor(i, this.idAt(i))));
-    // El aviso de arriba dice la regla (o el peligro del lugar).
-    this.hud.setTip(c.kind === 'hazard' ? (envTip(c.env) ?? null) : c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`));
+    this.hud.setTip(c.kind === 'hazard' ? (envTip(c.env) ?? null) : null);
+    this.hud.setNote(c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`));
     const player = deriveStats(buildParts(this.buildFor(0)));
     this.bout = challengeBout(c, this.royale ? this.bigArena : this.arena, player);
     this.makeBrain();
@@ -1103,10 +1106,11 @@ export class Game {
     const run = this.run!;
     const dashes = events.filter((e) => e.type === 'dash' && e.robot === 0).length;
     run.dashes += dashes;
-    if (dashes && run.c.kind === 'three') this.hud.setTip(t('challenge.dashes', { n: Math.max(0, DASHES - run.dashes) }));
+    if (dashes && run.c.kind === 'three') this.hud.setNote(t('challenge.dashes', { n: Math.max(0, DASHES - run.dashes) }));
     if (run.verdict === null) {
       run.verdict = judge(run.c, events);
       if (run.verdict) run.ticks = this.bout.clock;
+      if (run.verdict === 'charge') this.hud.setNote(t('challenge.lost.charge'));
       return false;
     }
     // Un momento para ver la caída antes de volver al panel.
@@ -1141,6 +1145,7 @@ export class Game {
   private leaveChallenge(): void {
     if (this.run) this.royale = null;
     this.run = null;
+    this.hud?.setNote(null);
     this.challengeResult = null;
     this.challengePanel?.hide();
   }

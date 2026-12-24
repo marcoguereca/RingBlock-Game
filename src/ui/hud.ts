@@ -27,6 +27,7 @@ export class Hud {
   private readonly roundLabel: HTMLElement;
   private readonly modeLabel: HTMLElement;
   private readonly alert: HTMLElement;
+  private readonly note: HTMLElement;
   private readonly callout: HTMLElement;
   private readonly calloutTitle: HTMLElement;
   private readonly calloutSub: HTMLElement;
@@ -49,6 +50,7 @@ export class Hud {
     this.roundLabel = el('round-label');
     this.modeLabel = el('mode-label');
     this.alert = el('alert');
+    this.note = el('rule-note');
     this.callout = el('callout');
     this.calloutTitle = el('callout-title');
     this.calloutSub = el('callout-sub');
@@ -68,6 +70,12 @@ export class Hud {
       if (seats[i]) this.names[i].textContent = seats[i].label;
     });
     this.last = '';
+  }
+
+  /** La regla del reto del día, fija durante la pelea. null = sin aviso. */
+  setNote(note: string | null): void {
+    this.note.textContent = note ?? '';
+    this.note.hidden = !note;
   }
 
   setTip(tip: string | null): void {
