@@ -47,7 +47,7 @@ import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
 import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
-import { adminAllowed, AdminPanel } from '../ui/adminPanel';
+import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
@@ -368,10 +368,10 @@ export class Game {
     this.applySettings(this.settings, false);
     this.newBout('arcade');
     this.showIntro();
-    // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
-    // para que el juego publicado no los tenga a la mano.
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
-    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1; nunca en lo publicado.
+    // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1
+    // en una dirección local, para que el juego publicado no los tenga.
+    if (hooksAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installDebugHooks();
+    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1 en local; nunca en lo publicado.
     if (adminAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installAdmin();
   }
 

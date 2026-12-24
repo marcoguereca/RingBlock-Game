@@ -3,13 +3,26 @@ import { RIVALS } from '../data/tournament';
 
 // Panel de admin (solo para probar): desbloquear todo el torneo, reiniciarlo, elegir el lugar de
 // 1 y 2 jugadores e ir directo a pelear contra un rival. Aparece al programar (npm run dev) o con
-// ?admin=1 en la dirección; en la página publicada (github.io) no aparece. No contiene reglas: solo llama a las acciones que le da el juego.
+// ?admin=1 en una dirección local (la computadora o la red de casa); en lo publicado no aparece.
+// No contiene reglas: solo llama a las acciones que le da el juego.
 
-/** Si el panel se muestra: al programar, o con ?admin=1 fuera de la página publicada. */
+/** Si la dirección es de esta computadora o de la red de casa. Cualquier otra se trata como publicada. */
+export function isLocalHost(hostname: string): boolean {
+  if (hostname === 'localhost' || hostname === '[::1]') return true;
+  const ip = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(hostname);
+  if (!ip) return false;
+  const [a, b] = [Number(ip[1]), Number(ip[2])];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+/** Si el panel se muestra: al programar, o con ?admin=1 en una dirección local. */
 export function adminAllowed(dev: boolean, hostname: string, search: string): boolean {
-  if (dev) return true;
-  if (hostname.endsWith('.github.io')) return false;
-  return new URLSearchParams(search).get('admin') === '1';
+  return dev || (isLocalHost(hostname) && new URLSearchParams(search).get('admin') === '1');
+}
+
+/** Si se instalan los atajos de prueba: al programar, o con ?pruebas=1 en una dirección local. */
+export function hooksAllowed(dev: boolean, hostname: string, search: string): boolean {
+  return dev || (isLocalHost(hostname) && new URLSearchParams(search).get('pruebas') === '1');
 }
 
 export interface AdminActions {
