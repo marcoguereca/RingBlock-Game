@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Quality, type Settings } from '../save/settings';
+import { DEFAULT_SETTINGS, type LanguageSetting, type Quality, type Settings } from '../save/settings';
 
 // Panel de configuración: lo abre el menú o la pausa. Avisa cada cambio para aplicarlo y guardarlo.
 
@@ -11,10 +11,13 @@ export class SettingsPanel {
     quality: HTMLSelectElement;
     motion: HTMLInputElement;
     fps: HTMLInputElement;
+    language: HTMLSelectElement;
     fullscreen: HTMLButtonElement;
   };
   private returnFocus: HTMLElement | null = null;
   private onClose: (() => void) | null = null;
+  /** Cambiar de idioma recarga la página: en plena pelea no se ofrece. */
+  private languageLocked = false;
 
   constructor(
     root: Document,
@@ -32,6 +35,7 @@ export class SettingsPanel {
       quality: $('set-quality'),
       motion: $('set-motion'),
       fps: $('set-fps'),
+      language: $('set-language'),
       fullscreen: $('set-fullscreen'),
     };
     const read = () => {
@@ -42,12 +46,13 @@ export class SettingsPanel {
         quality: this.el.quality.value as Quality,
         reducedMotion: this.el.motion.checked,
         showFps: this.el.fps.checked,
+        language: this.el.language.value as LanguageSetting,
       };
       this.paint();
       this.onChange(this.settings);
     };
     for (const input of [this.el.master, this.el.sfx, this.el.music]) input.addEventListener('input', read);
-    for (const input of [this.el.quality, this.el.motion, this.el.fps]) input.addEventListener('change', read);
+    for (const input of [this.el.quality, this.el.motion, this.el.fps, this.el.language]) input.addEventListener('change', read);
     this.el.fullscreen.addEventListener('click', () => this.toggleFullscreen());
     document.addEventListener('fullscreenchange', () => this.paintFullscreen());
     $('settings-sound').addEventListener('click', () => {
@@ -58,7 +63,8 @@ export class SettingsPanel {
       });
     });
     $('settings-reset').addEventListener('click', () => {
-      this.settings = { ...DEFAULT_SETTINGS };
+      const language = this.languageLocked ? this.settings.language : DEFAULT_SETTINGS.language;
+      this.settings = { ...DEFAULT_SETTINGS, language };
       this.paint();
       this.onChange(this.settings);
     });
@@ -73,7 +79,9 @@ export class SettingsPanel {
     return !this.panel.hidden;
   }
 
-  open(onClose?: () => void): void {
+  open(onClose?: () => void, languageLocked = false): void {
+    this.languageLocked = languageLocked;
+    this.el.language.parentElement!.hidden = languageLocked;
     this.returnFocus = document.activeElement as HTMLElement | null;
     this.onClose = onClose ?? null;
     this.paint();
@@ -99,6 +107,7 @@ export class SettingsPanel {
     this.el.quality.value = s.quality;
     this.el.motion.checked = s.reducedMotion;
     this.el.fps.checked = s.showFps;
+    this.el.language.value = s.language;
     for (const input of [this.el.master, this.el.sfx, this.el.music]) {
       const out = this.panel.querySelector<HTMLOutputElement>(`output[for="${input.id}"]`);
       if (out) out.textContent = input.value;

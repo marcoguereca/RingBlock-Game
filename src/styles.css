@@ -242,6 +242,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .slider input { width: 100%; accent-color: var(--ink); }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
 .select { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.select[hidden] { display: none; }
 .select select { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; font: 700 14px "Segoe UI", sans-serif; background: #fff; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); }

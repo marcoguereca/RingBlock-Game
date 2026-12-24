@@ -614,3 +614,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **2026-12-23, fase 1:** Marco elige preparar antes que los retos. Diseño de la versión 1.5 (nombre nuevo, español e inglés, cerrar atajos de prueba y mudanza a Cloudflare Workers) en `docs/superpowers/specs/2026-12-23-fase-1-listo-para-mostrar-design.md`, aprobado por Marco. Plan de trabajo en `docs/superpowers/plans/2026-12-23-fase-1-listo-para-mostrar.md`.
 - **1.5, nombre elegido (2026-12-24):** Marco elige **Mini Rumble**. Sin juego ni marca con ese nombre exacto en Steam, App Store, búsquedas web y TMview (no es asesoría legal).
 - **1.5, atajos de prueba (2026-12-24):** `?pruebas=1` y `?admin=1` solo en direcciones locales. Antes el panel de admin solo se bloqueaba en `github.io`.
+- **1.5, idiomas (2026-12-24):** textos en `src/i18n/texts.ts`; el idioma se fija al cargar y cambiarlo recarga. Ajuste «Idioma / Language», oculto desde la pausa.

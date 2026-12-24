@@ -52,6 +52,7 @@ import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
 import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
+import { getLang, resolveLang } from '../i18n';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
@@ -337,7 +338,11 @@ export class Game {
     this.settingsPanel = new SettingsPanel(
       document,
       this.settings,
-      (s) => this.applySettings(s, true),
+      (s) => {
+        this.applySettings(s, true);
+        // Los textos se ponen al cargar: para cambiar de idioma se recarga la página.
+        if (resolveLang(s.language, navigator.language) !== getLang()) window.location.reload();
+      },
       () => this.testSound(),
     );
     this.pauseMenu = new PauseMenu(
@@ -350,7 +355,7 @@ export class Game {
         },
         settings: () => {
           this.pauseMenu.setVisible(false);
-          this.settingsPanel.open(() => this.pauseMenu.show());
+          this.settingsPanel.open(() => this.pauseMenu.show(), true);
         },
         quit: () => {
           this.resume();

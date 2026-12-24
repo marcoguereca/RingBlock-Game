@@ -2,6 +2,7 @@
 // Si el guardado falta o está dañado, se usan los valores por defecto sin romper el juego.
 
 export type Quality = 'alta' | 'media' | 'baja';
+export type LanguageSetting = 'auto' | 'es' | 'en';
 
 export interface Settings {
   /** 0–100 */
@@ -11,6 +12,8 @@ export interface Settings {
   quality: Quality;
   reducedMotion: boolean;
   showFps: boolean;
+  /** 'auto' = según el idioma del aparato. */
+  language: LanguageSetting;
 }
 
 export const SETTINGS_KEY = 'ringblock.settings';
@@ -23,11 +26,13 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   quality: 'alta',
   reducedMotion: false,
   showFps: false,
+  language: 'auto',
 };
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 const QUALITIES: readonly Quality[] = ['alta', 'media', 'baja'];
+const LANGUAGES: readonly LanguageSetting[] = ['auto', 'es', 'en'];
 
 function volume(v: unknown, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : fallback;
@@ -44,6 +49,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     quality: QUALITIES.includes(r.quality as Quality) ? (r.quality as Quality) : d.quality,
     reducedMotion: typeof r.reducedMotion === 'boolean' ? r.reducedMotion : d.reducedMotion,
     showFps: typeof r.showFps === 'boolean' ? r.showFps : d.showFps,
+    language: LANGUAGES.includes(r.language as LanguageSetting) ? (r.language as LanguageSetting) : d.language,
   };
 }
 
