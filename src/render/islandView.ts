@@ -39,7 +39,7 @@ export const STATIONS: readonly StationInfo[] = [
   { id: 'garaje', at: [-4, 2], prop: [-5.6, 2.8] },
   { id: 'config', at: [-5, -1], prop: [-6.5, -1] },
   // El puesto del referee: el reto del día y la racha.
-  { id: 'referee', at: [-2, -2], prop: [-3.5, -3.9], tag: [-3, 0.45, -2] },
+  { id: 'referee', at: [-2, -2], prop: [-3.5, -3.9], tag: [-3.2, 0.45, -2.5] },
 ];
 
 const C = {
@@ -199,10 +199,13 @@ function stationProp(id: StationId): THREE.Group {
       shopBooth(g);
       break;
     case 'referee': {
-      const flame = blockFlame();
-      flame.name = 'flame';
-      flame.position.y = 2.45;
-      g.add(refereeBooth(), flame);
+      g.add(refereeBooth());
+      for (const [name, mood] of [['fire-on', 'happy'], ['fire-off', 'sad']] as const) {
+        const flame = blockFlame(mood);
+        flame.name = name;
+        flame.position.y = 2.45;
+        g.add(flame);
+      }
       break;
     }
     case 'torneo': {
@@ -314,7 +317,7 @@ export class IslandView {
   calm = false;
   /** Falta el reto del día o alguno de la semana: ese puesto llama la atención. */
   private pending = { daily: true, weekly: true };
-  private readonly ready: Record<'daily' | 'weekly', THREE.Sprite>;
+  private readonly ready: THREE.Sprite;
   private readonly beacon = new THREE.PointLight(0xffb84a, 0, 5, 1.6);
   private readonly glowFire = new THREE.PointLight(0xffb12e, 0, 6, 1.5);
   private model: BuiltRobot | null = null;
@@ -348,7 +351,7 @@ export class IslandView {
       const prop = stationProp(info.id);
       prop.position.set(info.prop[0], 0, info.prop[1]);
       // Grandes, para que se reconozcan desde la cámara y en un celular.
-      prop.userData.baseScale = info.id === 'royale' || info.id === 'referee' ? 1 : info.id === 'garaje' || info.id === 'retos' ? 1.3 : 1.6;
+      prop.userData.baseScale = info.id === 'referee' ? 0.72 : info.id === 'royale' ? 1 : info.id === 'garaje' || info.id === 'retos' ? 1.3 : 1.6;
       prop.scale.setScalar(prop.userData.baseScale);
       prop.traverse((o) => (o.userData.station = this.stations.length));
       // Letrero con el nombre: claro normalmente y amarillo en la estación elegida.
@@ -363,15 +366,11 @@ export class IslandView {
     }
     const shop = STATIONS.find((s) => s.id === 'retos')!;
     const booth = STATIONS.find((s) => s.id === 'referee')!;
-    const done = (at: [number, number], y: number) => {
-      const sprite = makeTag(t('common.done'), 0x3fbf77, '#06251a', 0.36);
-      sprite.position.set(at[0], y, at[1]);
-      this.group.add(sprite);
-      return sprite;
-    };
-    this.ready = { daily: done([booth.prop[0] + 1.7, booth.prop[1] + 0.3], 2.2), weekly: done(shop.prop, 2.4) };
+    this.ready = makeTag(t('common.done'), 0x3fbf77, '#06251a', 0.36);
+    this.ready.position.set(shop.prop[0], 2.4, shop.prop[1]);
+    this.group.add(this.ready);
     this.beacon.position.set(shop.prop[0] - 0.4, 1.6, shop.prop[1] + 0.9);
-    this.glowFire.position.set(booth.prop[0], 2.2, booth.prop[1] + 1.4);
+    this.glowFire.position.set(booth.prop[0], 1.7, booth.prop[1] + 1.1);
     this.group.add(this.beacon, this.glowFire);
     this.holder.position.y = 0.12;
     this.group.add(this.holder);
@@ -520,19 +519,25 @@ export class IslandView {
     const turn = Math.floor(this.time * 3) % 2;
     for (const half of [0, 1]) prop.getObjectByName(`bulbs${half}`)!.visible = pending && (!call || turn === half);
     this.beacon.intensity = pending ? 5 + (call ? Math.sin(this.time * 7) * 2.5 : 0) : 0;
-    this.ready.weekly.visible = !pending;
+    this.ready.visible = !pending;
   }
 
-  /** Mientras falte el reto del día la llama brinca y alumbra; al cumplirlo, se queda quieta. */
+  /** Racha cumplida: la llama está encendida y brinca feliz. Si falta, azul, triste y casi apagada. */
   private updateReferee(prop: THREE.Group): void {
-    const call = this.pending.daily && !this.calm;
-    const hop = call ? Math.abs(Math.sin(this.time * 4)) : 0;
-    const flame = prop.getObjectByName('flame')!;
-    flame.position.y = 2.45 + hop * 0.35;
-    flame.scale.setScalar(1 + hop * 0.12);
-    flame.rotation.y = call ? Math.sin(this.time * 2) * 0.45 : 0;
-    this.glowFire.intensity = this.pending.daily ? 10 + hop * 8 : 2;
-    this.ready.daily.visible = !this.pending.daily;
+    const done = !this.pending.daily;
+    const happy = prop.getObjectByName('fire-on')!;
+    const sad = prop.getObjectByName('fire-off')!;
+    happy.visible = done;
+    sad.visible = !done;
+    const hop = this.calm ? 0 : Math.abs(Math.sin(this.time * 4));
+    happy.position.y = 2.45 + hop * 0.3;
+    happy.scale.set(1 + hop * 0.1, 1 + hop * 0.18, 1 + hop * 0.1);
+    happy.rotation.y = this.calm ? 0 : Math.sin(this.time * 2) * 0.6;
+    const sigh = this.calm ? 0 : Math.sin(this.time * 1.4);
+    sad.rotation.z = sigh * 0.07;
+    sad.scale.set(0.9, 0.86 - sigh * 0.04, 0.9);
+    this.glowFire.color.setHex(done ? 0xffb12e : 0x5a86ff);
+    this.glowFire.intensity = done ? 10 + hop * 8 : 3;
   }
 
   private paintSelection(): void {

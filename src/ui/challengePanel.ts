@@ -20,7 +20,7 @@ export interface ChallengeView {
   /** Enlace para volver a jugar cuando ya se cumplió. */
   more: string | null;
   /** Festejo de la primera victoria del día. */
-  party: { title: string; milestone: string | null; fact: string } | null;
+  party: { days: string; milestone: string | null; fact: string } | null;
 }
 
 export interface ChallengeActions {
@@ -67,6 +67,11 @@ export class ChallengePanel {
     return !this.panel.hidden;
   }
 
+  /** Se está viendo el festejo: la escena 3D cambia con él. */
+  get celebrating(): boolean {
+    return this.visible && this.stage === 'celebrate';
+  }
+
   show(view: ChallengeView): void {
     const opening = this.panel.hidden || this.stage !== view.stage;
     this.stage = view.stage;
@@ -80,11 +85,12 @@ export class ChallengePanel {
     this.text('challenge-note', '');
     const party = this.el('challenge-party');
     party.hidden = !view.party;
-    this.text('party-title', view.party?.title ?? null);
+    this.text('party-days', view.party?.days ?? null);
     this.text('challenge-milestone', view.party?.milestone ?? null);
     this.text('challenge-fact', view.party?.fact ?? null);
     // Durante el festejo, lo de atrás no recibe el foco del teclado.
     for (const behind of this.panel.querySelectorAll<HTMLElement>(':scope > :not(#challenge-party)')) behind.inert = !!view.party;
+    this.panel.dataset.stage = view.stage;
     this.panel.hidden = false;
     // El foco va al botón grande al abrir o al cambiar de momento; al cambiar de robot se queda donde está.
     if (opening) this.el(view.party ? 'challenge-continue' : 'challenge-play').focus();

@@ -87,6 +87,9 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 | Cuentas y récords | Cloudflare D1; el inicio de sesión se diseña en su fase | 0 dentro de los límites diarios |
 | Peleas en vivo | Salas en Cloudflare Durable Objects que decidan las jugadas, con las reglas de `src/rules` | 0 dentro de los límites diarios |
 
+- **Aviso de instalación en iPhone:** se quitó del menú (2026-12-24). Cuando el juego esté en línea, se puede mostrar en una
+  pantalla de carga: «Compartir → Agregar a inicio» para jugar sin la barra de Safari.
+
 ## Retos y modos nuevos (ideas)
 
 - **Reto del día:** «gana sin embestir», «saca a tres en 30 segundos», «usa solo estas piezas». Igual
