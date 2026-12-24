@@ -8,25 +8,24 @@ export type PaintId = 'original' | 'cobalto' | 'jade' | 'ceniza' | 'grana' | 'or
 
 export interface Paint {
   id: PaintId;
-  name: string;
   /** Color principal (cuerpo) y de detalle (franjas, orillas). null = los del robot. */
   main: number | null;
   accent: number | null;
 }
 
 export const PAINTS: Record<PaintId, Paint> = {
-  original: { id: 'original', name: 'Original', main: null, accent: null },
-  cobalto: { id: 'cobalto', name: 'Cobalto', main: 0x1e4fa3, accent: 0xf2f2ee },
-  jade: { id: 'jade', name: 'Jade', main: 0x1f7a5a, accent: 0xf2c14e },
-  ceniza: { id: 'ceniza', name: 'Ceniza', main: 0x6b7079, accent: 0x2ad1c9 },
-  grana: { id: 'grana', name: 'Grana', main: 0x8e1b2e, accent: 0xe8c07a },
-  oro: { id: 'oro', name: 'Oro', main: 0xd8a93a, accent: 0x1a1a1a },
+  original: { id: 'original', main: null, accent: null },
+  cobalto: { id: 'cobalto', main: 0x1e4fa3, accent: 0xf2f2ee },
+  jade: { id: 'jade', main: 0x1f7a5a, accent: 0xf2c14e },
+  ceniza: { id: 'ceniza', main: 0x6b7079, accent: 0x2ad1c9 },
+  grana: { id: 'grana', main: 0x8e1b2e, accent: 0xe8c07a },
+  oro: { id: 'oro', main: 0xd8a93a, accent: 0x1a1a1a },
   // México (etapa 11).
-  rosa: { id: 'rosa', name: 'Rosa mexicano', main: 0xe4007c, accent: 0xffd23f },
-  turquesa: { id: 'turquesa', name: 'Turquesa', main: 0x13a8a0, accent: 0xf6f1e4 },
-  arena: { id: 'arena', name: 'Arena y café', main: 0xd8b77c, accent: 0x6b4423 },
-  quetzal: { id: 'quetzal', name: 'Verde quetzal', main: 0x0f8f5f, accent: 0xd3262e },
-  jaguar: { id: 'jaguar', name: 'Negro y oro', main: 0x17171c, accent: 0xf2b21c },
+  rosa: { id: 'rosa', main: 0xe4007c, accent: 0xffd23f },
+  turquesa: { id: 'turquesa', main: 0x13a8a0, accent: 0xf6f1e4 },
+  arena: { id: 'arena', main: 0xd8b77c, accent: 0x6b4423 },
+  quetzal: { id: 'quetzal', main: 0x0f8f5f, accent: 0xd3262e },
+  jaguar: { id: 'jaguar', main: 0x17171c, accent: 0xf2b21c },
 };
 
 export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 'grana', 'oro', 'rosa', 'turquesa', 'arena', 'quetzal', 'jaguar'];

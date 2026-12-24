@@ -16,7 +16,7 @@ describe('taller-isla', () => {
       const one = new Set(DIRS.map(([dx, dz]) => stationInDirection(from, dx, dz)));
       const two = new Set([...one].flatMap((m) => DIRS.map(([dx, dz]) => stationInDirection(m, dx, dz))));
       const reach = new Set([from, ...one, ...two]);
-      expect(reach.size, `desde ${STATIONS[from].name}`).toBe(STATIONS.length);
+      expect(reach.size, `desde ${STATIONS[from].id}`).toBe(STATIONS.length);
     }
   });
 

@@ -67,7 +67,7 @@ export class Sfx {
 
   /** Para el botón «Probar sonido»: qué dice el navegador. */
   get status(): string {
-    return this.ctx?.state ?? 'sin crear';
+    return this.ctx?.state ?? 'none';
   }
 
   /** Llama a `fn` una vez cuando ya se pueda oír: enseguida, o con el primer toque o tecla. */

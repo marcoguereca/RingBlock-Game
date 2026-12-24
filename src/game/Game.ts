@@ -32,8 +32,8 @@ import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
-import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { buildParts, DROPS, isOriginal, PART_NAMES, PART_SOURCES, SLOT_NAMES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
+import { paintSwatch, type PaintId } from '../data/paints';
+import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
 import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
@@ -47,11 +47,13 @@ import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
 import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
-import { adminAllowed, AdminPanel } from '../ui/adminPanel';
+import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
-import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
+import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
+import { getLang, resolveLang, t } from '../i18n';
+import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
@@ -117,7 +119,7 @@ export class Game {
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
-  private settings: Settings = loadSettings(browserStorage());
+  private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
   private fpsFrames = 0;
@@ -337,7 +339,13 @@ export class Game {
     this.settingsPanel = new SettingsPanel(
       document,
       this.settings,
-      (s) => this.applySettings(s, true),
+      (s) => {
+        const saved = this.applySettings(s, true);
+        // Los textos se ponen al cargar: para cambiar de idioma se recarga la página.
+        if (resolveLang(s.language, navigator.language) !== getLang()) {
+          window.location.replace(languageReloadUrl(window.location.href, s.language, saved));
+        }
+      },
       () => this.testSound(),
     );
     this.pauseMenu = new PauseMenu(
@@ -350,7 +358,7 @@ export class Game {
         },
         settings: () => {
           this.pauseMenu.setVisible(false);
-          this.settingsPanel.open(() => this.pauseMenu.show());
+          this.settingsPanel.open(() => this.pauseMenu.show(), true);
         },
         quit: () => {
           this.resume();
@@ -368,10 +376,10 @@ export class Game {
     this.applySettings(this.settings, false);
     this.newBout('arcade');
     this.showIntro();
-    // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1,
-    // para que el juego publicado no los tenga a la mano.
-    if (import.meta.env.DEV || new URLSearchParams(window.location.search).get('pruebas') === '1') this.installDebugHooks();
-    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1; nunca en lo publicado.
+    // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1
+    // en una dirección local, para que el juego publicado no los tenga.
+    if (hooksAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installDebugHooks();
+    // Panel de admin (desbloquear todo, elegir lugar): al programar o con ?admin=1 en local; nunca en lo publicado.
     if (adminAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installAdmin();
   }
 
@@ -403,9 +411,10 @@ export class Game {
     this.canvas.focus();
   }
 
-  private applySettings(s: Settings, save: boolean): void {
+  /** Devuelve false si había que guardar y el navegador no dejó. */
+  private applySettings(s: Settings, save: boolean): boolean {
     this.settings = s;
-    if (save) saveSettings(browserStorage(), s);
+    const saved = !save || saveSettings(browserStorage(), s);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -416,6 +425,7 @@ export class Game {
     this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
     this.island.calm = s.reducedMotion;
+    return saved;
   }
 
   /** Cuántos robots hay en el ring. */
@@ -546,16 +556,16 @@ export class Game {
       unlocked: unlockedPaints(this.progress),
       solo: royale?.people === 1,
       hint: royale
-        ? `Contra ${this.rivals.map((id) => fighterName(this.progress, id)).join(', ')} · ${royale.people === 1 ? 'F empieza' : 'listos los dos, empieza'}`
+        ? t(royale.people === 1 ? 'select.royale.one' : 'select.royale.two', { names: this.rivals.map((id) => fighterName(this.progress, id)).join(', ') })
         : undefined,
       cpuLabel: royale
         ? null
         : rival
-        ? `${phaseOf(this.tourIndex!).name} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
+        ? `${phaseName(phaseOf(this.tourIndex!).id)} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${envName(rival.environment)}`
         : this.opponent.kind === 'cpu'
-          ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
+          ? t('select.cpuLevel', { level: levelName(this.opponent.level) })
           : null,
-      rival: rival ? { name: rival.name, tagline: rival.blurb, boost: !!rival.boost } : undefined,
+      rival: rival ? { name: rival.name, tagline: rivalBlurb(rival.id), boost: !!rival.boost } : undefined,
       info: (player, id) => ({
         name: fighterName(this.progress, id),
         tagline: fighterTagline(this.progress, id),
@@ -600,7 +610,7 @@ export class Game {
     const env = ENVIRONMENTS[id];
     this.scenery.set(env.scenery);
     this.effects.splashColors = this.scenery.splashColors;
-    this.hud.setTip(env.tip);
+    this.hud.setTip(envTip(id) ?? null);
   }
 
   /** Taller-isla: tu robot entre las 5 estaciones (versión 1.1, etapa 8). */
@@ -675,16 +685,16 @@ export class Game {
     const next = phaseOf(b);
     const desc: Record<StationId, string> = {
       torneo: isChampion(this.progress)
-        ? '¡Eres campeón! Repite a cualquier rival'
-        : `Sigue: ${RIVALS[b].name} · ${next.name}, rival ${b - next.from + 1} de ${next.planned}`,
-      solo: 'Partida rápida contra la computadora',
-      royale: 'Todos contra todos: 3 o 4 robots',
-      dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
-      garaje: 'Arma tus robots con las piezas que ganes',
-      config: 'Volumen, calidad y más',
+        ? t('card.champion')
+        : t('card.next', { rival: RIVALS[b].name, country: phaseName(next.id), n: b - next.from + 1, total: next.planned }),
+      solo: t('card.solo'),
+      royale: t('card.royale'),
+      dos: t(this.isTouch ? 'card.twoTouch' : 'card.two'),
+      garaje: t('card.workshop'),
+      config: t('card.settings'),
     };
     const can = !(st.id === 'dos' && this.isTouch);
-    this.islandUi.setStation(st.name, desc[st.id], can);
+    this.islandUi.setStation(stationName(st.id), desc[st.id], can);
   }
 
   /** Entrar a la estación donde está el robot. */
@@ -703,7 +713,7 @@ export class Game {
         break;
       case 'dos':
         if (this.isTouch) {
-          this.islandUi.note('2 jugadores se juega en computadora, con teclado.');
+          this.islandUi.note(t('card.twoNote'));
           return;
         }
         this.opponent = { kind: 'local' };
@@ -770,7 +780,7 @@ export class Game {
     this.sea.decor.visible = false;
     this.sea.setPalette({ ...WATER.mar, pale: WATER.mar.light, foam: WATER.mar.pale, waves: 0.35 });
     document.getElementById('match-over')!.hidden = true;
-    this.tournament.show(this.progress, mode === 'pro' ? 'Clásico' : 'Arcade', focus);
+    this.tournament.show(this.progress, mode === 'pro' ? t('rules.classic') : 'Arcade', focus);
     this.input.clear();
   }
 
@@ -816,7 +826,7 @@ export class Game {
     const menuBtn = document.getElementById('menu-button')!;
     reward.hidden = true;
     this.tourWon = false;
-    menuBtn.textContent = this.tourIndex === null ? 'Menú' : 'Torneo';
+    menuBtn.textContent = t(this.tourIndex === null ? 'result.menu' : 'station.torneo');
     if (this.tourIndex !== null && this.bout.matchWinner === 0) {
       const rival = RIVALS[this.tourIndex];
       const { progress, newPaint, part } = recordWin(this.progress, this.tourIndex);
@@ -826,15 +836,16 @@ export class Game {
       this.tourWon = newPaint !== null;
       const lines: string[] = [];
       if (part) {
-        lines.push(`Ganaste: ${SLOT_NAMES[part]} «${PART_NAMES[rival.id][part]}».`);
-        if (part === 'laterales' && rival.id === 'ryu') lines.push('Brick, Speedy y Titan ya pueden usar sus cuchillas laterales.');
+        const piece = t('part.label', { slot: slotName(part), name: partName(rival.id, part)! });
+        lines.push(t('prize.won', { part: piece }));
+        if (part === 'laterales' && rival.id === 'ryu') lines.push(t('prize.sides'));
         const complete = isUsable(progress, rival.id);
-        if (complete) lines.push(`¡Ya tienes a ${rival.name} completo!`);
+        if (complete) lines.push(t('prize.complete', { rival: rival.name }));
         const total = DROPS[rival.id].length;
         this.prize.show({
           image: this.thumbs(rival.id, part, 360),
-          title: `${SLOT_NAMES[part]} «${PART_NAMES[rival.id][part]}»`,
-          sub: complete ? `¡Ya tienes a ${rival.name} completo! Ya lo puedes usar.` : `${progress.wins[rival.id]} de ${total} piezas de ${rival.name}`,
+          title: piece,
+          sub: complete ? t('prize.completeUse', { rival: rival.name }) : t('prize.count', { n: progress.wins[rival.id], total, rival: rival.name }),
           still: this.settings.reducedMotion,
         });
         this.sfx.saved();
@@ -842,19 +853,19 @@ export class Game {
       if (newPaint) {
         const sw = paintSwatch(isOriginal(this.picks[0] as RobotId) ? (this.picks[0] as RobotId) : 'brick', newPaint);
         const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-        lines.push(`<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.`);
+        lines.push(`<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> ${t('prize.paint', { paint: paintName(newPaint) })}`);
         // ¿Era el último de su país? Se anuncia el país que se abre.
         const phase = phaseOf(this.tourIndex);
         const opened = PHASES.find((p) => p.from === this.tourIndex! + 1);
-        if (isChampion(progress)) lines.push('¡Eres campeón del torneo!');
-        else if (opened) lines.push(`¡Campeón de ${phase.name}! Se abrió ${opened.name}.`);
+        if (isChampion(progress)) lines.push(t('prize.champion'));
+        else if (opened) lines.push(t('prize.phase', { phase: phaseName(phase.id), next: phaseName(opened.id) }));
       }
-      reward.innerHTML = lines.join(' ') || `Ya tienes todas las piezas de ${rival.name}.`;
+      reward.innerHTML = lines.join(' ') || t('prize.all', { rival: rival.name });
       reward.hidden = false;
     }
     const next = this.tourWon && this.tourIndex !== null && this.tourIndex + 1 < RIVALS.length;
     const trip = next && phaseOf(this.tourIndex! + 1) !== phaseOf(this.tourIndex!);
-    rematchBtn.firstChild!.textContent = trip ? `Ir a ${phaseOf(this.tourIndex! + 1).name} ` : next ? 'Siguiente rival ' : 'Revancha ';
+    rematchBtn.firstChild!.textContent = `${trip ? t('result.goTo', { phase: phaseName(phaseOf(this.tourIndex! + 1).id) }) : t(next ? 'result.nextRival' : 'result.rematchWord')} `;
   }
 
   private startBout(mode: ModeId): void {
@@ -902,12 +913,12 @@ export class Game {
 
   /** Cómo se llama cada lugar en el marcador y en los avisos. */
   private seatName(i: number): Seat {
-    if (!this.isCpu(i)) return { label: `Jugador ${i + 1}`, spoken: `el Jugador ${i + 1}` };
+    const seat = (label: string, spoken = label): Seat => ({ label, spoken, wins: winTitle(spoken, false) });
+    if (!this.isCpu(i)) return seat(t('seat.player', { n: i + 1 }), t('seat.playerSpoken', { n: i + 1 }));
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
-    if (rival) return { label: rival.name, spoken: rival.name };
-    if (!this.royale) return { label: 'Computadora', spoken: 'la computadora' };
-    const name = fighterName(this.progress, this.idAt(i));
-    return { label: name, spoken: name };
+    if (rival) return seat(rival.name);
+    if (!this.royale) return { label: t('seat.cpu'), spoken: t('seat.cpuSpoken'), wins: winTitle('', true) };
+    return seat(fighterName(this.progress, this.idAt(i)));
   }
 
   /** Intención de cada robot: teclado para las personas, el cerebro para la computadora. */
@@ -941,7 +952,7 @@ export class Game {
       disposeObject3D(v.root);
     }
     this.views = match.robots.map((r) => {
-      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : `J${r.id + 1}`, this.paints[r.id]);
+      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : t('tag.player', { n: r.id + 1 }), this.paints[r.id]);
       v.snapTo(match, r);
       this.scene.add(v.root);
       return v;
@@ -1301,10 +1312,10 @@ export class Game {
     this.sfx.unlockNow(); // dentro del toque: aquí el navegador sí da permiso
     return new Promise((done) =>
       window.setTimeout(() => {
-        if (this.sfx.status !== 'running') return done(`El navegador tiene el sonido bloqueado (${this.sfx.status}). Toca otra vez.`);
-        if (this.settings.masterVolume === 0 || this.settings.sfxVolume === 0) return done('El volumen del juego está en 0.');
+        if (this.sfx.status !== 'running') return done(t('sound.blocked', { status: this.sfx.status }));
+        if (this.settings.masterVolume === 0 || this.settings.sfxVolume === 0) return done(t('sound.zero'));
         this.sfx.matchWin();
-        done('El juego está sonando. Si no lo oyes, sube el volumen del teléfono.');
+        done(t('sound.ok'));
       }, 300),
     );
   }

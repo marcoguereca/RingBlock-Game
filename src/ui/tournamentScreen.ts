@@ -1,8 +1,9 @@
-import { PAINTS, paintSwatch } from '../data/paints';
-import { DROPS, PART_NAMES, SLOT_NAMES } from '../data/parts';
-import { ENVIRONMENTS } from '../data/environments';
+import { paintSwatch } from '../data/paints';
+import { DROPS } from '../data/parts';
 import { PHASES, phaseOf, phaseRivals, RIVALS, type Phase } from '../data/tournament';
 import { isChampion, isPhaseOpen, phaseBeaten, type Progress } from '../save/progress';
+import { envName, paintName, partName, phaseName, rivalBlurb, slotName } from '../i18n/names';
+import { t } from '../i18n';
 
 // Tarjeta del torneo (etapa 8; fases desde la 11): acompaña al mapa del país. Arriba, pestañas de
 // los países (México se abre al vencer al último de Japón). Abajo, el rival elegido, su premio y el
@@ -74,7 +75,7 @@ export class TournamentScreen {
   /** `focusIndex` = rival a enfocar (índice en RIVALS); su país es el que se muestra. */
   show(progress: Progress, modeName: string, focusIndex = progress.beaten): void {
     this.progress = progress;
-    this.root.getElementById('tour-title')!.textContent = `Torneo · ${modeName}`;
+    this.root.getElementById('tour-title')!.textContent = t('tour.title', { rules: modeName });
     this.overlay.hidden = false;
     const focus = Math.min(focusIndex, progress.beaten, RIVALS.length - 1);
     this.setPhase(phaseOf(focus), focus);
@@ -100,19 +101,19 @@ export class TournamentScreen {
     for (const ph of PHASES) {
       const b = this.tabs.get(ph.id)!;
       const open = isPhaseOpen(p, ph);
-      b.textContent = open ? ph.name : `🔒 ${ph.name}`;
+      b.textContent = open ? phaseName(ph.id) : `🔒 ${phaseName(ph.id)}`;
       b.disabled = !open;
-      b.title = open ? '' : `Se abre al vencer a ${RIVALS[ph.from - 1]?.name ?? 'todos'}`;
+      b.title = open ? '' : t('tour.locked', { rival: RIVALS[ph.from - 1].name });
       b.setAttribute('aria-selected', String(ph === phase));
       b.classList.toggle('on', ph === phase);
     }
     const done = phaseBeaten(p, phase);
     const list = phaseRivals(phase);
     this.root.getElementById('tour-progress')!.textContent = isChampion(p)
-      ? '¡Campeón!'
+      ? t('tour.champion')
       : done >= phase.planned
-        ? `${phase.name}: ¡campeón!`
-        : `${done} de ${phase.planned} vencidos`;
+        ? t('tour.phaseChampion', { phase: phaseName(phase.id) })
+        : t('tour.beaten', { done, total: phase.planned });
     this.onPhase(phase);
     this.select(Math.max(list[0], Math.min(focus, list[list.length - 1])));
   }
@@ -127,29 +128,30 @@ export class TournamentScreen {
     const r = RIVALS[i];
     const state = i < p.beaten ? 'beaten' : i === p.beaten ? 'current' : 'locked';
     const known = state !== 'locked';
-    const place = ENVIRONMENTS[r.environment].name;
+    const place = envName(r.environment);
     const $ = (id: string) => this.root.getElementById(id)!;
     const n = i - this.phase.from + 1;
-    $('tour-num').textContent = `${this.phase.name} · Rival ${n} de ${this.phase.planned}${state === 'beaten' ? ' · ✓ Vencido' : state === 'current' ? ' · Te toca' : ''}`;
+    $('tour-num').textContent = t('tour.num', { phase: phaseName(this.phase.id), n, total: this.phase.planned }) +
+      (state === 'beaten' ? t('tour.numBeaten') : state === 'current' ? t('tour.numCurrent') : '');
     $('tour-name').textContent = known ? r.name : '???';
     $('tour-desc').textContent = known
-      ? `${place} · ${r.blurb}`
-      : `Escondido en la niebla · ${place} · Vence al rival anterior.`;
+      ? `${place} · ${rivalBlurb(r.id)}`
+      : t('tour.hidden', { place });
     const sw = paintSwatch('speedy', r.paint);
     const drops = DROPS[r.id];
     const slot = drops[p.wins[r.id]];
-    const piece = slot ? `${SLOT_NAMES[slot]} «${PART_NAMES[r.id][slot]}»` : null;
-    const count = `(${p.wins[r.id]} de ${drops.length} piezas)`;
+    const piece = slot ? t('part.label', { slot: slotName(slot), name: partName(r.id, slot)! }) : null;
+    const count = t('tour.pieces', { n: p.wins[r.id], total: drops.length });
     const prize =
       state === 'beaten'
         ? piece
-          ? `Revancha, más difícil: gana ${piece} ${count}`
-          : `✓ Ya tienes sus ${drops.length} piezas`
-        : `Premio: ${piece} y pintura ${PAINTS[r.paint].name}`;
+          ? t('tour.again', { piece, count })
+          : t('tour.haveAll', { n: drops.length })
+        : t('tour.prize', { piece: piece!, paint: paintName(r.paint) });
     $('tour-prize').innerHTML = known ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${prize}` : '';
     const fight = $('tour-fight') as HTMLButtonElement;
     fight.disabled = !known;
-    fight.firstChild!.textContent = state === 'beaten' ? 'Repetir ' : '¡Pelear! ';
+    fight.firstChild!.textContent = `${t(state === 'beaten' ? 'tour.repeat' : 'tour.fightWord')} `;
     ($('tour-prev') as HTMLButtonElement).disabled = i === list[0];
     ($('tour-next') as HTMLButtonElement).disabled = i === list[list.length - 1];
     this.overlay.dataset.state = state;

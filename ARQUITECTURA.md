@@ -1,4 +1,4 @@
-# RingBlock — Arquitectura
+# Mini Rumble — Arquitectura
 
 Juego de robots de sumo para navegador. Estilo de bloques (voxel), cámara inclinada y robots que
 ruedan de casilla en casilla. Nombres originales; los robots se inspiran en los mini-sumos reales de Marco.
@@ -45,7 +45,7 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | A3 | Colores | Cada robot conserva los **colores de su diseño**. Cada jugador se marca con un **aro de luz** bajo el robot y una etiqueta "J1"/"J2": **azul (J1)** y **amarillo (J2)** *(provisional)*. | Respeta los diseños y funciona aunque los dos elijan el mismo robot. El naranja ya lo usan los robots. |
 | A4 | Salida | Cada robot aparece en una **casilla al azar de su mitad del ring**, y los dos **se miran** al empezar. | Cada asalto empieza distinto, sin perder la idea de lados opuestos. |
 | A5 | Cuchillas laterales | Versión de cada robot **con cuchillas** que bajan solas al cargar la embestida y pegan en 3 casillas de ancho. **Si una cuchilla sale del ring, pierdes.** Llegan en la **1.1, con el garaje**. | Habilidad avanzada con riesgo propio. La 1.0 se queda con el mini-sumo base. |
-| 24–25 | Nombres | Juego: **RingBlock**. Robots: **Brick** (pesado), **Speedy** (rápido) y **Titan** (pala de empuje). | Cortos y funcionan en inglés y en español. Cada nombre dice su ventaja. |
+| 24–25 | Nombres | Juego: **Mini Rumble** (se llamó RingBlock hasta la 1.4.1). Robots: **Brick** (pesado), **Speedy** (rápido) y **Titan** (pala de empuje). | Cortos y funcionan en inglés y en español. Cada nombre dice su ventaja. |
 
 ---
 
@@ -272,7 +272,7 @@ GitHub Actions corre las capas 1 y 2 antes de publicar.
 ## 7. Dudas abiertas
 
 1. **Repositorio público o privado:** no se decidió. GitHub Pages gratis necesita repositorio público *(provisional: público)*.
-2. **Nombres:** revisar que "RingBlock" y "Speedy" no choquen con marcas o juegos existentes antes de publicar.
+2. **Nombres:** "Mini Rumble" ya se revisó (1.5). Falta revisar que "Speedy" no choque con marcas o juegos existentes antes de publicar.
 3. **Empates en Clásico:** si el asalto se repite varias veces por tiempo, ¿cuándo se declara empate?
 4. **Números de juego:** tamaño del ring, tiempos, empujes y cargas. Se ajustan jugando.
 5. ~~**Nombres de modos y rivales**~~ **Resuelta:** modos "Arcade" y "Clásico"; rivales de Japón con nombres de animales japoneses (Koi, Tanuki, Kitsune, Saru y Ryu). "Supervivencia" queda guardado para un posible modo extra (aguantar contra muchos rivales seguidos).
@@ -609,3 +609,17 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **Versión 1.4 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.4` a `main` con un commit de unión y se marcó `v1.4.0`. Antes se revisó la compilación final: Battle Royale de 4 completo y de 3, torneo, 2 jugadores y consola sin errores. Sin probar: un teléfono real, el sonido a oído y `npm run test:e2e`.
 - **1.4.1 (rama `version-1.4.1`, 2026-12-23):** Marco reporta que no se oye en el celular. El audio es igual al de la 1.3.1; causa probable (sin confirmar en un iPhone): el `AudioContext` se crea al cargar, sin un toque, por la bienvenida, y iOS no siempre lo revive. Ahora, si no está sonando y nació sin toque o quedó `interrupted`, el toque crea uno nuevo, reproduce un silencio y la música se rearma. Se agregó «Probar sonido» en Configuración para ver el estado en el aparato. 274 pruebas.
 - **Versión 1.4.1 publicada** (2026-12-23, con permiso de Marco). Se unió `version-1.4.1` a `main` y se marcó `v1.4.1`. Antes se revisó la compilación final: Probar sonido dice que suena, una pelea y consola sin errores. Sin probar: el sonido en un iPhone real y `npm run test:e2e`.
+- **2026-12-23:** Marco confirma que la 1.4.1 ya se oye en su celular. Falta probar ahí Battle Royale y el calor. Sigue la entrevista del plan en línea (`docs/plan-en-linea.md`), sin respuestas todavía.
+- **2026-12-23, entrevista del plan en línea:** contestada. Primero que juegue mucha gente y aprenda algo de minisumo; retos del día antes que lo demás; celular primero; español e inglés desde ahora; nombre nuevo; sin gastar; cuentas opcionales más adelante; una versión pequeña al mes. El orden de fases propuesto está en `docs/plan-en-linea.md`, por aprobar.
+- **2026-12-23, fase 1:** Marco elige preparar antes que los retos. Diseño de la versión 1.5 (nombre nuevo, español e inglés, cerrar atajos de prueba y mudanza a Cloudflare Workers) en `docs/superpowers/specs/2026-12-23-fase-1-listo-para-mostrar-design.md`, aprobado por Marco. Plan de trabajo en `docs/superpowers/plans/2026-12-23-fase-1-listo-para-mostrar.md`.
+- **1.5, nombre elegido (2026-12-24):** Marco elige **Mini Rumble**. Sin juego ni marca con ese nombre exacto en Steam, App Store, búsquedas web y TMview (no es asesoría legal).
+- **1.5, atajos de prueba (2026-12-24):** `?pruebas=1` y `?admin=1` solo en direcciones locales. Antes el panel de admin solo se bloqueaba en `github.io`.
+- **1.5, idiomas (2026-12-24):** textos en `src/i18n/texts.ts`; el idioma se fija al cargar y cambiarlo recarga. Ajuste «Idioma / Language», oculto desde la pausa.
+- **1.5, textos de la página (2026-12-24):** `index.html` con `data-i18n`; una prueba avisa si queda un texto sin clave. Marco pide que su nombre no salga en la dirección nueva.
+- **1.5, nombres traducidos (2026-12-24):** lugares, avisos, países, piezas, pinturas, estaciones y rivales salen de `src/i18n/names.ts`; los datos ya no llevan texto (salvo nombres propios).
+- **1.5, mensajes (2026-12-24):** marcador, avisos, premios y taller salen de `texts.ts`; `tests/rules/i18nScan.test.ts` avisa si queda español en el código. La etiqueta J1 es P1 en inglés. La descripción del rival en celular pasa de 1 a 2 renglones porque se cortaba. Revisado a 667×320 en los dos idiomas.
+- **1.5, nombre nuevo (2026-12-24):** el juego pasa a llamarse **Mini Rumble** en pantalla, manifiesto y documentos. No cambian el repositorio ni las claves de guardado.
+- **1.5, revisión final (2026-12-24):** otro agente revisó la rama. Se corrigen los títulos del taller y de elegir robot tapados en inglés a 667×320, y el botón «¿Seguro? Borrar» fuera de la pantalla (ahora «¿Seguro?»). Detalles menores quedan pendientes. Antes de la mudanza hay que decidir sobre los enlaces a GitHub de `como-funciona.html` y el `sourcemap`, que muestran el usuario o el nombre.
+- **1.5, detalles de la revisión (2026-12-24):** textos en inglés; `winTitle` no toca las mayúsculas del nombre; el borrado usa una marca y no el texto; sin almacenamiento, el idioma viaja en `?idioma=`; el formulario de guardar oculta los botones de abajo; título del torneo más chico. Nuevas pruebas `tests/e2e/idiomas.spec.ts` (8), que en el entorno de Claude solo arrancan con el navegador sin ventana (headless shell).
+- **1.5, publicado sin nombre (2026-12-24):** Marco quiere que lo que recibe quien juega no lleve su nombre (el repositorio sí puede). Se quitan los enlaces a GitHub de `como-funciona.html` y `sourcemap` pasa a `false`. `tests/rules/publicado.test.ts` lo vigila. La página actual en github.io sigue con el nombre en la dirección hasta la mudanza.
+- **1.5, preparar Cloudflare (2026-12-24):** `wrangler.jsonc` (Worker `mini-rumble`, solo archivos) y `.node-version` 24; versión 1.5.0. Según su documentación: las visitas a archivos estáticos son gratis y sin límite; ni los términos generales ni los de desarrolladores prohíben el uso comercial del plan gratis, pero `workers.dev` se describe como pensado para proyectos personales, así que si el juego gana dinero conviene un dominio propio. No se admiten pagos con tarjeta en sitios gratis.

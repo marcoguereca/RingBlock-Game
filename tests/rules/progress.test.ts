@@ -27,8 +27,8 @@ describe('torneo', () => {
   it('dentro de cada país los rivales se ponen más difíciles: reaccionan cada vez más rápido', () => {
     for (const phase of PHASES) {
       const reaction = phaseRivals(phase).map((i) => RIVALS[i].knobs.reactionTicks);
-      expect([...reaction].sort((a, b) => b - a), phase.name).toEqual(reaction);
-      expect(reaction[reaction.length - 1], phase.name).toBeLessThan(reaction[0]);
+      expect([...reaction].sort((a, b) => b - a), phase.id).toEqual(reaction);
+      expect(reaction[reaction.length - 1], phase.id).toBeLessThan(reaction[0]);
     }
   });
 

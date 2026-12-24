@@ -1,0 +1,7 @@
+// Cómo publica Cloudflare el juego: sube la carpeta dist/ (la que deja `npm run build`).
+// El nombre aparece en la dirección y debe ser igual al del Worker en Cloudflare.
+{
+  "name": "mini-rumble",
+  "compatibility_date": "2026-12-23",
+  "assets": { "directory": "./dist" }
+}

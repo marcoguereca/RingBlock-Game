@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5188',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // El juego sigue el idioma del aparato: el robot probador ve español.
+    locale: 'es-MX',
   },
   webServer: {
     command: 'npm run dev',

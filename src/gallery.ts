@@ -102,7 +102,7 @@ if (nuevos) {
     show();
   });
   show();
-  document.title = 'RingBlock · Robots nuevos';
+  document.title = 'Mini Rumble · Robots nuevos';
 } else {
   ROBOT_ORDER.forEach((id, row) => {
     MODEL_VARIANTS.forEach((v, col) => place(buildRobotModel(id, v), (col - 1) * COL, (row - 1) * ROW));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildParts, CATALOG, DROPS, PART_NAMES, PART_SOURCES, RIVAL_IDS, SIDE_SOURCES, SLOTS, stockBuild } from '../../src/data/parts';
+import { buildParts, CATALOG, DROPS, PART_SOURCES, RIVAL_IDS, SIDE_SOURCES, SLOTS, stockBuild } from '../../src/data/parts';
 import { describePart } from '../../src/ui/partText';
+import { partName } from '../../src/i18n/names';
 import { ROBOTS, ROBOT_ORDER, withBlades } from '../../src/data/robots';
 import { RING_CLASICO } from '../../src/data/arenas';
 import { MODES } from '../../src/data/modes';
@@ -27,7 +28,7 @@ describe('catálogo de piezas', () => {
       const slots = ['carcasa', 'motores', 'llantas', 'cuchilla', ...(CATALOG[id].side ? ['laterales'] : [])];
       expect([...DROPS[id]].sort(), id).toEqual(slots.sort());
       orders.add(DROPS[id].join());
-      for (const slot of DROPS[id]) expect(PART_NAMES[id][slot], `${id} ${slot}`).toBeTruthy();
+      for (const slot of DROPS[id]) expect(partName(id, slot), `${id} ${slot}`).toBeTruthy();
     }
     expect(orders.size).toBe(RIVAL_IDS.length);
   });
@@ -109,7 +110,7 @@ describe('revanchas', () => {
 describe('las piezas en palabras', () => {
   it('cada pieza del catálogo se puede describir', () => {
     for (const id of PART_SOURCES)
-      for (const slot of SLOTS) if (PART_NAMES[id][slot]) expect(describePart(id, slot), `${id} ${slot}`).toMatch(/^[A-ZÁÉÍÓÚ].{3,}/);
+      for (const slot of SLOTS) if (partName(id, slot)) expect(describePart(id, slot), `${id} ${slot}`).toMatch(/^[A-ZÁÉÍÓÚ].{3,}/);
   });
 
   it('dice lo que las barras no muestran', () => {

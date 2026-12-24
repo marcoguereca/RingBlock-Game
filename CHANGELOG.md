@@ -1,8 +1,16 @@
-# Cambios de RingBlock
+# Cambios de Mini Rumble
 
 Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su página en
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## [1.5.0] — 2026-12-24
+
+- **Nombre nuevo:** RingBlock ahora se llama **Mini Rumble**. El avance guardado se conserva.
+- **Español e inglés:** el juego toma el idioma del aparato y se puede cambiar en Configuración.
+- **Celular:** ya no se cortan las descripciones de los rivales, los títulos en inglés, el encabezado del
+  torneo, los botones del taller ni la confirmación de borrar un robot.
+- **Página publicada:** «Cómo funciona» ya no enlaza al código y no se publican los mapas del código.
 
 ## [1.4.1] — 2026-12-23
 

@@ -1,5 +1,7 @@
 import { AI_LEVELS, type AiLevelId } from '../data/ai';
 import type { ModeConfig } from '../rules/types';
+import { t } from '../i18n';
+import { stationName } from '../i18n/names';
 
 // Panel de dificultad de "1 jugador" (desde la versión 1.1 se abre en la estación del taller-isla).
 // También maneja los botones de la pantalla de fin de partida.
@@ -54,7 +56,7 @@ export class Menu {
   show(mode: ModeId): void {
     this.mode = mode;
     this.menu.hidden = false;
-    this.root.getElementById('menu-level-title')!.textContent = `1 jugador · ${mode === 'pro' ? 'Clásico' : 'Arcade'}`;
+    this.root.getElementById('menu-level-title')!.textContent = `${stationName('solo')} · ${mode === 'pro' ? t('rules.classic') : 'Arcade'}`;
     const focus = this.menu.querySelector<HTMLButtonElement>(`[data-level="${this.lastLevel}"]`);
     this.menu.querySelectorAll('.choice.last').forEach((el) => el.classList.remove('last'));
     focus?.classList.add('last');

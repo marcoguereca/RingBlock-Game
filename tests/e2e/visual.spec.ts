@@ -214,6 +214,7 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
   // Con dos rivales vencidos, el progreso sobrevive a recargar.
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setProgress(2));
   await page.reload();
+  await page.locator('#intro-play').click(); // al recargar sale otra vez la bienvenida
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.locator('#island-ui [data-rules="pro"]').click();
   await expect(page.locator('#station-desc')).toContainText('Kitsune');

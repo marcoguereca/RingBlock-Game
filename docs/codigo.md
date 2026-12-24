@@ -71,4 +71,4 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 
 Al programar, `npm run dev` abre el juego en <http://127.0.0.1:5188> con atajos de prueba en
-`window.__THREE_GAME_TEST_HOOKS__`. La versión publicada no los trae (salvo con `?pruebas=1`).
+`window.__THREE_GAME_TEST_HOOKS__`. La versión publicada no los trae: `?pruebas=1` y `?admin=1` solo funcionan en esta computadora o en la red de casa.

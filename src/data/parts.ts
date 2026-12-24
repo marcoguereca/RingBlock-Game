@@ -15,14 +15,6 @@ export const PART_SOURCES: PartSource[] = [...ROBOT_ORDER, ...RIVAL_IDS];
 export const SLOTS = ['carcasa', 'motores', 'llantas', 'cuchilla', 'laterales'] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export const SLOT_NAMES: Record<Slot, string> = {
-  carcasa: 'Carcasa',
-  motores: 'Motores',
-  llantas: 'Llantas',
-  cuchilla: 'Cuchilla central',
-  laterales: 'Cuchillas laterales',
-};
-
 export interface Build {
   carcasa: PartSource;
   motores: PartSource;
@@ -82,38 +74,6 @@ export const CATALOG: Record<PartSource, Kit> = {
 };
 
 export const SIDE_SOURCES: PartSource[] = PART_SOURCES.filter((id) => CATALOG[id].side !== undefined);
-
-const same = (name: string, side = true): Partial<Record<Slot, string>> => ({
-  carcasa: name,
-  motores: name,
-  llantas: name,
-  cuchilla: name,
-  ...(side ? { laterales: name } : {}),
-});
-
-const named = (carcasa: string, motores: string, llantas: string, cuchilla: string, laterales?: string): Partial<Record<Slot, string>> => ({
-  carcasa,
-  motores,
-  llantas,
-  cuchilla,
-  ...(laterales ? { laterales } : {}),
-});
-
-export const PART_NAMES: Record<PartSource, Partial<Record<Slot, string>>> = {
-  brick: same('Brick'),
-  speedy: same('Speedy'),
-  titan: same('Titan'),
-  koi: named('Escamas', 'Aleta', 'Remolino', 'Boca'),
-  tanuki: named('Barril', 'Tambor', 'Orugas', 'Panza'),
-  kitsune: named('Zorro', 'Fuego fatuo', 'Huellas', 'Colmillo'),
-  saru: named('Casco', 'Engranes', 'Estrella', 'Coraza'),
-  ryu: named('Dragón', 'Trueno', 'Nube', 'Mandíbula', 'Alas'),
-  axolotl: named('Laguna', 'Branquia', 'Chinampa', 'Sonrisa'),
-  colibri: named('Tornasol', 'Zumbido', 'Flor', 'Pico', 'Plumas'),
-  coyote: named('Aullido', 'Sigilo', 'Escudo', 'Greca'),
-  quetzal: named('Penacho', 'Viento', 'Jade', 'Obsidiana', 'Plumaje'),
-  jaguar: named('Guerrero', 'Selva', 'Sol', 'Zarpas'),
-};
 
 /** En qué orden suelta sus piezas cada rival, victoria tras victoria. */
 export const DROPS: Record<RivalId, Slot[]> = {

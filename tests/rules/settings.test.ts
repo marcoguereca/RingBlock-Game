@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, saveSettings } from '../../src/save/settings';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, languageReloadUrl, loadSettings, saveSettings, startSettings } from '../../src/save/settings';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -39,5 +39,35 @@ describe('opciones guardadas', () => {
     expect(r.sfxVolume).toBe(0);
     expect(r.quality).toBe(DEFAULT_SETTINGS.quality);
     expect(r.showFps).toBe(DEFAULT_SETTINGS.showFps);
+  });
+});
+
+describe('idioma cuando el navegador no deja guardar', () => {
+  const blocked = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('QuotaExceededError');
+    },
+  };
+
+  it('guardar avisa si no se pudo', () => {
+    expect(saveSettings(memoryStorage(), DEFAULT_SETTINGS)).toBe(true);
+    expect(saveSettings(blocked, DEFAULT_SETTINGS)).toBe(false);
+    expect(saveSettings(null, DEFAULT_SETTINGS)).toBe(false);
+  });
+
+  it('el idioma viaja en la dirección y manda al cargar', () => {
+    const url = languageReloadUrl('https://juego.example/?tactil=1', 'en', false);
+    expect(url).toBe('https://juego.example/?tactil=1&idioma=en');
+    expect(startSettings(blocked, new URL(url).search).language).toBe('en');
+  });
+
+  it('si sí se guardó, la dirección queda limpia y manda lo guardado', () => {
+    expect(languageReloadUrl('https://juego.example/?idioma=en', 'es', true)).toBe('https://juego.example/');
+  });
+
+  it('un valor raro en la dirección se ignora', () => {
+    expect(startSettings(memoryStorage(), '?idioma=fr')).toEqual(DEFAULT_SETTINGS);
+    expect(startSettings(memoryStorage(), '')).toEqual(DEFAULT_SETTINGS);
   });
 });

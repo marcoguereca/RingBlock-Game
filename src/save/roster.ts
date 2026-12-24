@@ -3,6 +3,8 @@ import { ROBOT_ORDER, ROBOTS } from '../data/robots';
 import { RIVALS } from '../data/tournament';
 import type { PaintId } from '../data/paints';
 import { comboOf, isUsable, type FighterId, type Progress } from './progress';
+import { rivalBlurb, robotTagline } from '../i18n/names';
+import { t } from '../i18n';
 
 export { isUsable };
 export type { FighterId };
@@ -51,11 +53,11 @@ export function fighterName(p: Progress, id: FighterId): string {
 }
 
 export function fighterTagline(p: Progress, id: FighterId): string {
-  if (comboOf(p, id)) return 'Tu combinación';
+  if (comboOf(p, id)) return t('fighter.yours');
   const source = id as keyof typeof CATALOG;
   const build = fighterBuild(p, id);
-  if ([build.carcasa, build.motores, build.llantas, build.cuchilla].some((s) => s !== source)) return 'Armado en el taller';
-  return isOriginal(source) ? ROBOTS[source].tagline : rivalOf(id).blurb;
+  if ([build.carcasa, build.motores, build.llantas, build.cuchilla].some((s) => s !== source)) return t('fighter.built');
+  return isOriginal(source) ? robotTagline(source) : rivalBlurb(rivalOf(id).id);
 }
 
 /** La pintura solo se guarda en Brick, Speedy, Titan y las combinaciones. */

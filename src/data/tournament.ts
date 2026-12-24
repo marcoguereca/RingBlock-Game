@@ -18,7 +18,6 @@ export interface Rival {
   name: string;
   /** Pintura con la que pelea y que ganas al vencerlo. */
   paint: PaintId;
-  blurb: string;
   knobs: AiKnobs;
   /** Dónde se pelea contra este rival (y qué ambiente desbloquea para 1 y 2 jugadores). */
   environment: EnvironmentId;
@@ -44,15 +43,14 @@ export function rivalKnobs(rival: Rival, wins: number): AiKnobs {
 /** Fase del torneo: un país con 5 lugares. `planned` = rivales que tendrá al terminar la 1.1. */
 export interface Phase {
   id: Country;
-  name: string;
   /** Índice en RIVALS de su primer rival. */
   from: number;
   planned: number;
 }
 
 export const PHASES: readonly Phase[] = [
-  { id: 'japon', name: 'Japón', from: 0, planned: 5 },
-  { id: 'mexico', name: 'México', from: 5, planned: 5 },
+  { id: 'japon', from: 0, planned: 5 },
+  { id: 'mexico', from: 5, planned: 5 },
 ];
 
 /** Fase de un rival (por su índice en RIVALS). */
@@ -73,7 +71,6 @@ export const RIVALS: readonly Rival[] = [
     id: 'koi',
     name: 'Koi',
     paint: 'cobalto',
-    blurb: 'Novato nervioso: reacciona lento y se equivoca seguido.',
     knobs: { reactionTicks: 15, aggression: 0.3, mistakeRate: 0.12, edgeCaution: 0.5, dodge: 0.15, chargeFill: 0.25 },
     environment: 'mar',
     country: 'japon',
@@ -82,7 +79,6 @@ export const RIVALS: readonly Rival[] = [
     id: 'tanuki',
     name: 'Tanuki',
     paint: 'jade',
-    blurb: 'Tímido: se queda en el centro y casi no ataca.',
     knobs: { reactionTicks: 13, aggression: 0.25, mistakeRate: 0.09, edgeCaution: 0.85, dodge: 0.2, chargeFill: 0.4 },
     environment: 'bambu',
     country: 'japon',
@@ -91,7 +87,6 @@ export const RIVALS: readonly Rival[] = [
     id: 'kitsune',
     name: 'Kitsune',
     paint: 'ceniza',
-    blurb: 'Kamikaze: embiste todo el tiempo, aunque arriesgue.',
     knobs: { reactionTicks: 8, aggression: 0.9, mistakeRate: 0.05, edgeCaution: 0.6, dodge: 0.3, chargeFill: 0.3 },
     environment: 'azotea',
     country: 'japon',
@@ -100,7 +95,6 @@ export const RIVALS: readonly Rival[] = [
     id: 'saru',
     name: 'Saru',
     paint: 'grana',
-    blurb: 'Paciente: carga embestidas largas que te mandan lejos.',
     knobs: { reactionTicks: 8, aggression: 0.6, mistakeRate: 0.05, edgeCaution: 0.9, dodge: 0.4, chargeFill: 0.85 },
     environment: 'nevado',
     country: 'japon',
@@ -110,7 +104,6 @@ export const RIVALS: readonly Rival[] = [
     blades: true,
     name: 'Ryu',
     paint: 'oro',
-    blurb: 'El campeón: casi no falla y no se deja sacar.',
     knobs: { reactionTicks: 6, aggression: 0.7, mistakeRate: 0.03, edgeCaution: 0.95, dodge: 0.6, chargeFill: 0.7 },
     environment: 'volcan',
     country: 'japon',
@@ -121,7 +114,6 @@ export const RIVALS: readonly Rival[] = [
     boost: true,
     name: 'Axolotl',
     paint: 'rosa',
-    blurb: 'Tranquilo y fuerte: espera su momento y te carga desde lejos.',
     knobs: { reactionTicks: 7, aggression: 0.55, mistakeRate: 0.04, edgeCaution: 0.9, dodge: 0.45, chargeFill: 0.85 },
     environment: 'trajinera',
     country: 'mexico',
@@ -131,7 +123,6 @@ export const RIVALS: readonly Rival[] = [
     blades: true,
     name: 'Colibrí',
     paint: 'turquesa',
-    blurb: 'Rapidísimo: se quita a tiempo y pica por los lados.',
     knobs: { reactionTicks: 5, aggression: 0.75, mistakeRate: 0.02, edgeCaution: 0.85, dodge: 0.8, chargeFill: 0.35 },
     environment: 'mercado',
     country: 'mexico',
@@ -141,7 +132,6 @@ export const RIVALS: readonly Rival[] = [
     boost: true,
     name: 'Coyote',
     paint: 'arena',
-    blurb: 'Astuto: espera a que cargues y te pega por donde no apuntas.',
     knobs: { reactionTicks: 5, aggression: 0.45, mistakeRate: 0.04, edgeCaution: 0.95, dodge: 0.5, chargeFill: 0.55, counter: 0.25 },
     environment: 'desierto',
     country: 'mexico',
@@ -151,7 +141,6 @@ export const RIVALS: readonly Rival[] = [
     blades: true,
     name: 'Quetzal',
     paint: 'quetzal',
-    blurb: 'Elegante: cuida la orilla como nadie y casi no cae en trampas.',
     knobs: { reactionTicks: 4, aggression: 0.65, mistakeRate: 0.03, edgeCaution: 0.95, dodge: 0.65, chargeFill: 0.7 },
     environment: 'lluvia',
     country: 'mexico',
@@ -161,7 +150,6 @@ export const RIVALS: readonly Rival[] = [
     boost: true,
     name: 'Jaguar',
     paint: 'jaguar',
-    blurb: 'El jefe de México: pesado, veloz para decidir y sabe contraatacar.',
     knobs: { reactionTicks: 3, aggression: 0.75, mistakeRate: 0.005, edgeCaution: 1, dodge: 0.9, chargeFill: 0.65, counter: 0.6 },
     environment: 'piramide',
     country: 'mexico',
