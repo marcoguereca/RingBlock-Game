@@ -1,7 +1,7 @@
 # Mini Rumble en línea: plan
 
-Actualizado el 2026-12-23 con las respuestas de la entrevista. **El orden de las fases y el diseño de la
-primera todavía no están aprobados y no hay nada construido.** Precios y condiciones salen de una
+Actualizado el 2026-12-24. La fase 1 (versión 1.5) ya está publicada. **Orden aprobado: los retos antes
+que las peleas en línea.** El diseño de los retos está en conversación y no se ha construido. Precios y condiciones salen de una
 búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 ## Dónde estamos
@@ -44,7 +44,7 @@ sumo y Battle Royale; después retos, seguidor de línea y laberinto. El taller 
 tu robot y las piezas cambian cómo se porta en cada una. Así el juego crece sumando estaciones, sin
 rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos frases.
 
-## Orden propuesto (por aprobar)
+## Orden de las fases
 
 | Fase | Versión | Qué incluye | Listo cuando |
 |---|---|---|---|
