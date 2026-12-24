@@ -1823,7 +1823,7 @@ export class Game {
         // Da por ganado (o perdido) el reto en curso y vuelve a su pantalla.
         if (name === 'run-won' || name === 'run-lost') {
           const run = this.run;
-          if (!run) return { state: 'sin reto' };
+          if (!run) return { state: 'none' };
           run.verdict = name === 'run-won' ? 'won' : 'out';
           run.ticks = 300;
           this.settleChallenge();
