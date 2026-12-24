@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.6.0] — sin publicar
+## [1.6.0] — 2026-12-24
 
 - **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, un dato de minisumo y
   botón para compartir, en un puesto de snacks de las gradas.
