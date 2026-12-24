@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.10.0] — sin publicar
+## [1.10.0] — 2026-12-24
 
 - **Tarjeta del enlace:** al pegar la dirección del juego en un chat sale una imagen con los robots en el dojo, el
   nombre y «Saca al rival del ring».
