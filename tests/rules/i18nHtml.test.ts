@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import html from '../../index.html?raw';
-import { es } from '../../src/i18n/texts';
+import { en, es } from '../../src/i18n/texts';
+import manifest from '../../public/manifest.webmanifest?raw';
+import { PROGRESS_KEY } from '../../src/save/progress';
+import { SETTINGS_KEY } from '../../src/save/settings';
 
 // Recorre index.html con una pila de etiquetas: basta para saber qué texto queda sin clave.
 
 const VOID = new Set(['meta', 'link', 'input', 'img', 'br', 'hr']);
 const SKIP = new Set(['script', 'style', 'svg', 'kbd', 'title']);
 /** Se escriben igual en los dos idiomas. */
-const SAME = ['Arcade', 'Battle Royale', 'RingBlock', 'Idioma / Language', 'Español', 'English'];
+const SAME = ['Arcade', 'Battle Royale', 'Mini Rumble', 'Idioma / Language', 'Español', 'English'];
 
 interface El {
   tag: string;
@@ -67,5 +70,16 @@ describe('textos de la página', () => {
 
   it('traducir no borra elementos que usa el código', () => {
     expect(inside.filter((el) => el.attrs.id || el.attrs.class || !['kbd', 'b'].includes(el.tag))).toEqual([]);
+  });
+});
+
+describe('nombre del juego', () => {
+  it('no queda el nombre viejo', () => {
+    const texts = [html, manifest, ...Object.values(es), ...Object.values(en)];
+    expect(texts.filter((x) => x.includes('RingBlock'))).toEqual([]);
+  });
+
+  it('el guardado sigue en las mismas claves, para no perder avances', () => {
+    expect([PROGRESS_KEY, SETTINGS_KEY]).toEqual(['ringblock.progress', 'ringblock.settings']);
   });
 });

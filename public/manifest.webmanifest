@@ -1,7 +1,7 @@
 {
-  "name": "RingBlock",
-  "short_name": "RingBlock",
-  "description": "Mini-sumo de bloques: saca al rival del ring.",
+  "name": "Mini Rumble",
+  "short_name": "Mini Rumble",
+  "description": "Mini-sumo de bloques: saca al rival del ring. · Block mini-sumo: push your rival out.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

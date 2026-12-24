@@ -1,4 +1,4 @@
-# RingBlock en línea: plan
+# Mini Rumble en línea: plan
 
 Actualizado el 2026-12-23 con las respuestas de la entrevista. **El orden de las fases y el diseño de la
 primera todavía no están aprobados y no hay nada construido.** Precios y condiciones salen de una
@@ -70,9 +70,8 @@ cero, y las cuentas servirán después para pasarlo entre aparatos.
 Un dominio propio (unos 10–11 USD al año) quedó descartado por ahora. Si algún día se compra, se pierde
 el avance guardado en el navegador, salvo que ya existan las cuentas.
 
-**Nombre:** existe un rompecabezas llamado *RingBlocks* en
-[Playgama](https://playgama.com/game/ringblocks). Se buscará otro antes de la mudanza, porque va en la
-dirección. El repositorio no hace falta renombrarlo: así el enlace viejo puede quedarse con un aviso de
+**Nombre:** desde la 1.5 el juego se llama **Mini Rumble**, porque ya existe un rompecabezas
+*RingBlocks* en [Playgama](https://playgama.com/game/ringblocks). El repositorio no hace falta renombrarlo: así el enlace viejo puede quedarse con un aviso de
 «nos mudamos».
 
 ## Lo que hará falta más adelante

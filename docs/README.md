@@ -1,6 +1,6 @@
-# Documentación de RingBlock
+# Documentación de Mini Rumble
 
-RingBlock es un mini-sumo de bloques para el navegador: dos robots se empujan en un ring
+Mini Rumble es un mini-sumo de bloques para el navegador: dos robots se empujan en un ring
 hasta que uno cae al agua.
 
 **Jugar:** <https://marcoguereca.github.io/RingBlock-Game/> ·

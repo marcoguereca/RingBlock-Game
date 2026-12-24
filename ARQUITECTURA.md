@@ -1,4 +1,4 @@
-# RingBlock — Arquitectura
+# Mini Rumble — Arquitectura
 
 Juego de robots de sumo para navegador. Estilo de bloques (voxel), cámara inclinada y robots que
 ruedan de casilla en casilla. Nombres originales; los robots se inspiran en los mini-sumos reales de Marco.
@@ -45,7 +45,7 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | A3 | Colores | Cada robot conserva los **colores de su diseño**. Cada jugador se marca con un **aro de luz** bajo el robot y una etiqueta "J1"/"J2": **azul (J1)** y **amarillo (J2)** *(provisional)*. | Respeta los diseños y funciona aunque los dos elijan el mismo robot. El naranja ya lo usan los robots. |
 | A4 | Salida | Cada robot aparece en una **casilla al azar de su mitad del ring**, y los dos **se miran** al empezar. | Cada asalto empieza distinto, sin perder la idea de lados opuestos. |
 | A5 | Cuchillas laterales | Versión de cada robot **con cuchillas** que bajan solas al cargar la embestida y pegan en 3 casillas de ancho. **Si una cuchilla sale del ring, pierdes.** Llegan en la **1.1, con el garaje**. | Habilidad avanzada con riesgo propio. La 1.0 se queda con el mini-sumo base. |
-| 24–25 | Nombres | Juego: **RingBlock**. Robots: **Brick** (pesado), **Speedy** (rápido) y **Titan** (pala de empuje). | Cortos y funcionan en inglés y en español. Cada nombre dice su ventaja. |
+| 24–25 | Nombres | Juego: **Mini Rumble** (se llamó RingBlock hasta la 1.4.1). Robots: **Brick** (pesado), **Speedy** (rápido) y **Titan** (pala de empuje). | Cortos y funcionan en inglés y en español. Cada nombre dice su ventaja. |
 
 ---
 
@@ -272,7 +272,7 @@ GitHub Actions corre las capas 1 y 2 antes de publicar.
 ## 7. Dudas abiertas
 
 1. **Repositorio público o privado:** no se decidió. GitHub Pages gratis necesita repositorio público *(provisional: público)*.
-2. **Nombres:** revisar que "RingBlock" y "Speedy" no choquen con marcas o juegos existentes antes de publicar.
+2. **Nombres:** "Mini Rumble" ya se revisó (1.5). Falta revisar que "Speedy" no choque con marcas o juegos existentes antes de publicar.
 3. **Empates en Clásico:** si el asalto se repite varias veces por tiempo, ¿cuándo se declara empate?
 4. **Números de juego:** tamaño del ring, tiempos, empujes y cargas. Se ajustan jugando.
 5. ~~**Nombres de modos y rivales**~~ **Resuelta:** modos "Arcade" y "Clásico"; rivales de Japón con nombres de animales japoneses (Koi, Tanuki, Kitsune, Saru y Ryu). "Supervivencia" queda guardado para un posible modo extra (aguantar contra muchos rivales seguidos).
@@ -618,3 +618,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.5, textos de la página (2026-12-24):** `index.html` con `data-i18n`; una prueba avisa si queda un texto sin clave. Marco pide que su nombre no salga en la dirección nueva.
 - **1.5, nombres traducidos (2026-12-24):** lugares, avisos, países, piezas, pinturas, estaciones y rivales salen de `src/i18n/names.ts`; los datos ya no llevan texto (salvo nombres propios).
 - **1.5, mensajes (2026-12-24):** marcador, avisos, premios y taller salen de `texts.ts`; `tests/rules/i18nScan.test.ts` avisa si queda español en el código. La etiqueta J1 es P1 en inglés. La descripción del rival en celular pasa de 1 a 2 renglones porque se cortaba. Revisado a 667×320 en los dos idiomas.
+- **1.5, nombre nuevo (2026-12-24):** el juego pasa a llamarse **Mini Rumble** en pantalla, manifiesto y documentos. No cambian el repositorio ni las claves de guardado.

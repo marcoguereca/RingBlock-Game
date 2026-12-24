@@ -1,4 +1,4 @@
-# RingBlock
+# Mini Rumble
 
 **[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.4.1
 

@@ -2,7 +2,7 @@
 // Si falta una clave en inglés, TypeScript no compila.
 
 export const es = {
-  'page.canvas': 'Ring de RingBlock',
+  'page.canvas': 'Ring de Mini Rumble',
   'pause.title': 'Pausa',
   'hud.pauseTip': 'Pausa (Esc)',
   'controls.show': 'Ver controles',
@@ -78,7 +78,7 @@ export const es = {
   'rules.classic': 'Clásico',
   'island.enter': 'Entrar <kbd>Enter</kbd>',
   'island.hint': '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación',
-  'island.install': 'Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.',
+  'island.install': 'Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre Mini Rumble desde su ícono.',
   'tour.back': 'Volver al menú',
   'tour.countries': 'País del torneo',
   'tour.prev': 'Rival anterior',
@@ -104,7 +104,7 @@ export const es = {
   'intro.tagline': 'Robots de bloques. Un ring. Que no te saquen.',
   'intro.play': 'Jugar <kbd>Enter</kbd>',
   'rotate.title': 'Gira tu celular',
-  'rotate.text': 'RingBlock se juega con el celular acostado.',
+  'rotate.text': 'Mini Rumble se juega con el celular acostado.',
   'touch.stick': 'Mover: inclina la palanca',
   'touch.dashLabel': 'Embestida: mantén para cargar, suelta para embestir',
   'touch.dash': 'Embestir',
@@ -337,7 +337,7 @@ export const es = {
 };
 
 export const en: Record<keyof typeof es, string> = {
-  'page.canvas': 'RingBlock ring',
+  'page.canvas': 'Mini Rumble ring',
   'pause.title': 'Pause',
   'hud.pauseTip': 'Pause (Esc)',
   'controls.show': 'Show controls',
@@ -413,7 +413,7 @@ export const en: Record<keyof typeof es, string> = {
   'rules.classic': 'Classic',
   'island.enter': 'Enter <kbd>Enter</kbd>',
   'island.hint': '<kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> go in · <kbd>M</kbd> Arcade/Classic · or click a station',
-  'island.install': 'To hide the Safari bar: <b>Share</b> → <b>Add to Home Screen</b>, then open RingBlock from its icon.',
+  'island.install': 'To hide the Safari bar: <b>Share</b> → <b>Add to Home Screen</b>, then open Mini Rumble from its icon.',
   'tour.back': 'Back to menu',
   'tour.countries': 'Tournament country',
   'tour.prev': 'Previous rival',
@@ -439,7 +439,7 @@ export const en: Record<keyof typeof es, string> = {
   'intro.tagline': 'Block robots. One ring. Stay inside.',
   'intro.play': 'Play <kbd>Enter</kbd>',
   'rotate.title': 'Turn your phone',
-  'rotate.text': 'Play RingBlock with your phone sideways.',
+  'rotate.text': 'Play Mini Rumble with your phone sideways.',
   'touch.stick': 'Move: tilt the stick',
   'touch.dashLabel': 'Ram: hold to charge, release to ram',
   'touch.dash': 'Ram',
