@@ -90,6 +90,9 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 - **Aviso de instalación en iPhone:** se quitó del menú (2026-12-24). Cuando el juego esté en línea, se puede mostrar en una
   pantalla de carga: «Compartir → Agregar a inicio» para jugar sin la barra de Safari.
 
+- **Dudas y quejas (pedido el 2026-12-24, sin diseñar):** un lugar para preguntar y quejarse. Sin chat entre jugadores
+  ni datos personales, como se decidió por si entran niños; falta elegir cómo llegan los mensajes.
+
 ## Retos y modos nuevos (ideas)
 
 - **Reto del día:** «gana sin embestir», «saca a tres en 30 segundos», «usa solo estas piezas». Igual
