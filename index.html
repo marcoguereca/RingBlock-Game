@@ -240,7 +240,6 @@
           <button type="button" id="station-enter" class="big" data-i18n="island.enter">Entrar <kbd>Enter</kbd></button>
         </div>
         <p class="island-hint" data-i18n="island.hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación</p>
-        <p id="install-tip" hidden data-i18n="island.install">Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre Mini Rumble desde su ícono.</p>
       </div>
 
       <div id="tournament" hidden>
@@ -322,11 +321,14 @@
           <p id="challenge-note" class="challenge-note" hidden></p>
         </div>
         <div id="challenge-party" class="ref-party" hidden>
-          <i class="flame" aria-hidden="true"></i>
-          <h2 id="party-title"></h2>
-          <p id="challenge-milestone" class="reward" hidden></p>
-          <p id="challenge-fact"></p>
-          <button type="button" id="challenge-continue" class="ref-big blue" data-i18n="challenge.continue">Continuar</button>
+          <div class="party-text">
+            <p class="party-cheer" data-i18n="streak.cheer">¡Felicidades!</p>
+            <h2 data-i18n="streak.partyTitle">¡Racha de hoy cumplida!</h2>
+            <p id="party-days" class="party-days"></p>
+            <p id="challenge-milestone" class="reward" hidden></p>
+            <p id="challenge-fact"></p>
+            <button type="button" id="challenge-continue" class="ref-big blue" data-i18n="challenge.continue">Continuar</button>
+          </div>
         </div>
       </div>
       <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>

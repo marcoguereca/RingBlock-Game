@@ -55,6 +55,7 @@ import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
 import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import { ChallengePanel, type ChallengeView } from '../ui/challengePanel';
+import { CHEER, vibrate } from '../ui/haptics';
 import { stageOf } from '../ui/challengeStage';
 import { factFor } from '../i18n/facts';
 import { challengeBout, challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
@@ -265,11 +266,6 @@ export class Game {
     });
     document.body.classList.toggle('touch', this.isTouch);
     if (this.isTouch) {
-      // iPhone en Safari no deja ocultar su barra: se explica cómo instalar el juego como app.
-      const nav = navigator as Navigator & { standalone?: boolean };
-      const installed = nav.standalone || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      document.getElementById('install-tip')!.hidden = !(ios && !installed);
       // Al elegir modo (un toque real) se pide pantalla completa y celular acostado.
       document.addEventListener('click', () => void goLandscape());
       // Si giran el celular a vertical a media pelea, se pausa.
@@ -498,6 +494,7 @@ export class Game {
     this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
     this.island.calm = s.reducedMotion;
+    document.body.classList.toggle('calm', s.reducedMotion); // para las animaciones hechas con estilos
     return saved;
   }
 
@@ -1101,6 +1098,7 @@ export class Game {
     this.islandUi.hide(); // el ring del referee ocupa la pantalla
     this.showChallengeRobot();
     this.challengePanel.show(this.challengeView(challengeFor(day)));
+    if (this.isTouch && this.challengePanel.celebrating) vibrate(CHEER);
   }
 
   private showChallengeRobot(): void {
@@ -1168,7 +1166,7 @@ export class Game {
       party:
         stage === 'celebrate'
           ? {
-              title: streak === 1 ? t('streak.partyOne') : t('streak.party', { n: streak }),
+              days: streak === 1 ? t('streak.partyOne') : t('streak.party', { n: streak }),
               milestone: result!.milestone,
               fact: factFor(c.day, getLang()),
             }
@@ -1674,7 +1672,8 @@ export class Game {
     if (inGarage) this.workshop.applyCamera(this.camera);
     this.refereeView.group.visible = inReferee;
     if (inReferee) {
-      this.refereeView.update(this.settings.reducedMotion ? 0 : performance.now() / 1000);
+      this.refereeView.setParty(this.challengePanel.celebrating);
+      this.refereeView.update(performance.now() / 1000, this.settings.reducedMotion);
       this.refereeView.applyCamera(this.camera);
     }
     this.shopView.group.visible = inShop;

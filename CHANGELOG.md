@@ -4,6 +4,15 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.9.0] — sin publicar
+
+- **Puesto del referee más chico y sin techo:** se ven la mesa, el referee y atrás un tablero de puntos, con la llama encima.
+- **La llama dice cómo vas:** encendida y sonriente si ya cumpliste la racha de hoy; azul, triste y apagada si todavía no.
+- **Festejo de la racha:** al cumplirla, rayos que giran, la llama que entra dando vueltas, explosiones de cubitos que
+  caen como confeti y destellos. En Android el celular vibra.
+- **Después del festejo:** el fuego de la tarjeta se mueve con destellos y dice «¡Ya cumpliste tu racha de hoy!».
+- **Menos avisos:** se quitó del menú el aviso sobre la barra de Safari.
+
 ## [1.8.0] — 2026-12-24
 
 - **Tienda en computadora:** las burbujas de los retos, las piezas y los botones son más grandes.
