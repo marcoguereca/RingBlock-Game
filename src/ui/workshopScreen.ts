@@ -3,7 +3,7 @@ import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, type PartSource, 
 import { ROBOTS, type RobotId } from '../data/robots';
 import { RIVALS } from '../data/tournament';
 import type { PartThumbs } from '../render/partThumbs';
-import { owns, partCount, unlockedPaints, type FighterId, type Progress } from '../save/progress';
+import { owns, partCount, unlockedPaints, type FighterId, type Progress, partsOf } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, isUsable, ownedSlots, roster } from '../save/roster';
 import { describePart } from './partText';
 import { barLabels, barValues } from './robotBars';
@@ -222,7 +222,7 @@ export class WorkshopScreen {
     else if (rival && usable) status = t('workshop.complete', { rival: rival.name });
     else if (rival) {
       const total = DROPS[rival.id].length;
-      const left = total - progress.wins[rival.id as RivalId];
+      const left = total - partsOf(progress, rival.id as RivalId);
       status = t(left === 1 ? 'workshop.progressOne' : 'workshop.progressMany', { n: total - left, total, left });
     }
     this.el('.ws-status').textContent = status;

@@ -35,7 +35,7 @@ import { AI_LEVELS } from '../data/ai';
 import { paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress, partsOf } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -845,7 +845,7 @@ export class Game {
         this.prize.show({
           image: this.thumbs(rival.id, part, 360),
           title: piece,
-          sub: complete ? t('prize.completeUse', { rival: rival.name }) : t('prize.count', { n: progress.wins[rival.id], total, rival: rival.name }),
+          sub: complete ? t('prize.completeUse', { rival: rival.name }) : t('prize.count', { n: partsOf(progress, rival.id), total, rival: rival.name }),
           still: this.settings.reducedMotion,
         });
         this.sfx.saved();

@@ -56,9 +56,9 @@ const rivalOf = (id: RivalId): Rival => RIVALS.find((r) => r.id === id)!;
 /** El reto de ese día. El tipo va rotando; sábado y domingo salen rivales de México. */
 export function challengeFor(day: string): Challenge {
   const [y, m, d] = day.split('-').map(Number);
-  const utc = Date.UTC(y, m - 1, d);
-  const kind = KINDS[Math.floor(utc / 86_400_000) % KINDS.length];
-  const weekDay = new Date(utc).getUTCDay();
+  const number = Date.UTC(y, m - 1, d) / 86_400_000; // días desde 1970
+  const kind = KINDS[number % KINDS.length];
+  const weekDay = (number + 4) % 7; // 0 = domingo (el día 0 fue jueves)
   const country = weekDay === 0 || weekDay === 6 ? 'mexico' : 'japon';
   const pool = allChallenges().filter((c) => c.kind === kind && rivalOf(c.rivals[0]).country === country);
   const seed = hash(day);

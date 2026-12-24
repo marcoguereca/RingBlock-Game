@@ -2,7 +2,7 @@ import { CATALOG, DROPS, isOriginal, PART_SOURCES, RIVAL_IDS, SLOTS, stockBuild,
 import { ROBOT_ORDER, ROBOTS } from '../data/robots';
 import { RIVALS } from '../data/tournament';
 import type { PaintId } from '../data/paints';
-import { comboOf, isUsable, type FighterId, type Progress } from './progress';
+import { comboOf, isUsable, partsOf, type FighterId, type Progress } from './progress';
 import { rivalBlurb, robotTagline } from '../i18n/names';
 import { t } from '../i18n';
 
@@ -19,14 +19,14 @@ export type { FighterId };
 export type Where = 'match' | 'tour' | 'workshop';
 
 export function roster(p: Progress, where: Where): FighterId[] {
-  const rivals = RIVAL_IDS.filter((id) => (where === 'tour' ? isUsable(p, id) : p.wins[id] > 0));
+  const rivals = RIVAL_IDS.filter((id) => (where === 'tour' ? isUsable(p, id) : partsOf(p, id) > 0));
   return [...ROBOT_ORDER, ...rivals, ...p.saved.map((c) => `c:${c.id}` as const)];
 }
 
 /** Casillas que ya tienes de ese robot (de un rival incompleto, solo las ganadas). */
 export function ownedSlots(p: Progress, id: FighterId): Slot[] {
   if (!(RIVAL_IDS as FighterId[]).includes(id)) return [...SLOTS];
-  return DROPS[id as RivalId].slice(0, p.wins[id as RivalId]);
+  return DROPS[id as RivalId].slice(0, partsOf(p, id as RivalId));
 }
 
 /** Con qué piezas pelea: lo armado en el taller; un rival incompleto, como venía. */
