@@ -633,3 +633,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.7, tienda y estadio (2026-12-24):** `render/shopView.ts` y `ui/shopPanel.ts`; la tienda es la estación `retos`. La arena pasa a 17×13 y las banderas van delante de las gradas. El menú dibuja unas 197 llamadas (la meta era 190).
 - **1.7, iconos (2026-12-24):** `render/voxelIcons.ts` fotografía en cubitos los mismos dibujos de `ui/pixelIcons.ts`; sin WebGL quedan los de pixel art.
 - **1.7, skins nuevas (2026-12-24):** polar, pirata y astronauta se cambiaron por luchador, taquero, tiburón, dino, samurái y abeja (`render/models/nuevos/skins.ts`); cada una tiene sus números, pinturas y seis retos. El ciclo dura 12 semanas.
+- **1.8, pantallas (2026-12-24):** en computadora (900×600 o más) la tienda crece. En celular acostado el taller pone «Menú» abajo a la izquierda y compacta la tarjeta; `.options.more` desvanece la última fila cuando hay más piezas.

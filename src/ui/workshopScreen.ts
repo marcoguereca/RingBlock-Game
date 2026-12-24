@@ -110,6 +110,8 @@ export class WorkshopScreen {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-slot]');
       if (btn) this.setSlot(btn.dataset.slot as Slot);
     });
+    this.el('.options').addEventListener('scroll', () => this.showMore(), { passive: true });
+    window.addEventListener('resize', () => this.showMore());
     this.el('.options').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-source]');
       if (btn) this.choose((btn.dataset.source || null) as PartSource | null);
@@ -140,6 +142,12 @@ export class WorkshopScreen {
 
   private el(selector: string): HTMLElement {
     return this.panel.querySelector<HTMLElement>(selector)!;
+  }
+
+  /** Si hay piezas más abajo, la lista lo dice desvaneciendo su borde. */
+  private showMore(): void {
+    const list = this.el('.options');
+    list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 4);
   }
 
   private apply(progress: Progress): void {
@@ -259,6 +267,8 @@ export class WorkshopScreen {
             return `<button type="button" data-source="${s ?? ''}" aria-pressed="${s === build[slot]}"${open ? '' : ' aria-disabled="true" class="locked"'}>${img(s, slot)}<b>${name(s, slot)}</b><small${open ? '' : ' class="ico-lock"'}>${owner}</small></button>`;
           })
           .join('');
+
+    this.showMore();
 
     const equipped = build[slot];
     // El aviso de pieza bloqueada lleva su candado.
