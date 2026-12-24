@@ -10,6 +10,11 @@ import { es } from './texts';
 // Los nombres de lo que hay en los datos (lugares, piezas, pinturas...), en el idioma actual.
 // Los nombres de rivales y de Brick, Speedy y Titan no se traducen: siguen en los datos.
 
+/** "¡Gana Koi!". La computadora sin nombre tiene su propia frase, para no tocar las mayúsculas de un nombre. */
+export function winTitle(who: string, computer: boolean): string {
+  return computer ? t('hud.winsCpu') : t('hud.wins', { who });
+}
+
 /** Para claves que no siempre existen (un lugar sin peligro no tiene aviso). */
 const optional = (key: string): string | undefined => (key in es ? t(key as TextKey) : undefined);
 

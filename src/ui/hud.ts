@@ -6,11 +6,13 @@ import { t } from '../i18n';
 // Solo lee el estado de la partida; no contiene reglas.
 
 const GO_TICKS = 25; // cuánto se ve "¡YA!"
-/** Un lugar del marcador: el nombre de su tarjeta y cómo se le dice en los avisos, con artículo. */
+/** Un lugar del marcador: el nombre de su tarjeta y cómo se le dice en los avisos. */
 export interface Seat {
   label: string;
-  /** "¡Gana el Jugador 1!", "¡Gana la computadora!", "¡Gana Koi!" */
+  /** Con artículo, para "Asalto para el Jugador 1". */
   spoken: string;
+  /** El título si gana la partida. */
+  wins: string;
 }
 
 export class Hud {
@@ -20,6 +22,7 @@ export class Hud {
   private readonly cards: HTMLElement[];
   private readonly names: HTMLElement[];
   private spoken: string[] = [];
+  private wins: string[] = [];
   private readonly clock: HTMLElement;
   private readonly roundLabel: HTMLElement;
   private readonly modeLabel: HTMLElement;
@@ -57,6 +60,7 @@ export class Hud {
   /** Quién pelea: una tarjeta por robot. */
   setSeats(seats: Seat[]): void {
     this.spoken = seats.map((s) => s.spoken);
+    this.wins = seats.map((s) => s.wins);
     // Con 3 o 4 las tarjetas son más angostas, para no tapar el ring grande.
     document.body.classList.toggle('crowd', seats.length > 2);
     this.cards.forEach((card, i) => {
@@ -115,9 +119,7 @@ export class Hud {
     const over = bout.phase === 'matchOver';
     this.matchOver.hidden = !over;
     if (over && bout.matchWinner !== null) {
-      const title = t('hud.wins', { who: this.spoken[bout.matchWinner] });
-      // En inglés el nombre va primero ("The computer wins!").
-      this.matchTitle.textContent = title.charAt(0).toUpperCase() + title.slice(1);
+      this.matchTitle.textContent = this.wins[bout.matchWinner];
       this.matchTitle.dataset.who = String(bout.matchWinner);
       this.matchScore.textContent = bout.wins.join(' – ');
     }

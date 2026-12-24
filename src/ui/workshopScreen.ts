@@ -65,7 +65,8 @@ export class WorkshopScreen {
     this.el('.reset').addEventListener('click', () => this.apply(this.on.reset(this.robot)));
     this.el('.remove').addEventListener('click', () => {
       const button = this.el('.remove');
-      if (button.textContent === t('workshop.remove')) {
+      if (!button.dataset.confirm) {
+        button.dataset.confirm = '1';
         button.textContent = t('workshop.confirmRemove');
         return;
       }
@@ -281,6 +282,7 @@ export class WorkshopScreen {
     this.el('.reset').hidden = !usable || robot.startsWith('c:');
     this.el('.remove').hidden = !robot.startsWith('c:');
     this.el('.remove').textContent = t('workshop.remove');
+    delete this.el('.remove').dataset.confirm;
   }
 
   dispose(): void {

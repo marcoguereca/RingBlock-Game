@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from '../../src/i18n';
 import { barLabels } from '../../src/ui/robotBars';
-import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, robotTagline, slotName, stationName } from '../../src/i18n/names';
+import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, robotTagline, slotName, stationName, winTitle } from '../../src/i18n/names';
 import { AI_LEVEL_ORDER } from '../../src/data/ai';
 import { ENVIRONMENTS, type EnvironmentId } from '../../src/data/environments';
 import { PAINT_ORDER } from '../../src/data/paints';
@@ -38,5 +38,21 @@ describe('nombres según el idioma', () => {
     setLang('en');
     expect([slotName('carcasa'), barLabels()[0]]).toEqual(['Body', 'Speed']);
     expect([partName('koi', 'llantas'), partName('brick', 'carcasa')]).toEqual(['Whirlpool', 'Brick']);
+  });
+});
+
+describe('aviso de quién gana', () => {
+  it('no le cambia las mayúsculas al nombre que escribió el jugador', () => {
+    setLang('en');
+    expect(winTitle('iRobot', false)).toBe('iRobot wins!');
+    setLang('es');
+    expect(winTitle('iRobot', false)).toBe('¡Gana iRobot!');
+  });
+
+  it('a la computadora sin nombre la escribe como frase', () => {
+    setLang('en');
+    expect(winTitle('the computer', true)).toBe('The computer wins!');
+    setLang('es');
+    expect(winTitle('la computadora', true)).toBe('¡Gana la computadora!');
   });
 });

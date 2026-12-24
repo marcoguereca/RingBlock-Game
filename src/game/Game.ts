@@ -51,9 +51,9 @@ import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
-import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
+import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
 import { getLang, resolveLang, t } from '../i18n';
-import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName } from '../i18n/names';
+import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
@@ -119,7 +119,7 @@ export class Game {
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
-  private settings: Settings = loadSettings(browserStorage());
+  private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
   private fpsFrames = 0;
@@ -340,9 +340,11 @@ export class Game {
       document,
       this.settings,
       (s) => {
-        this.applySettings(s, true);
+        const saved = this.applySettings(s, true);
         // Los textos se ponen al cargar: para cambiar de idioma se recarga la página.
-        if (resolveLang(s.language, navigator.language) !== getLang()) window.location.reload();
+        if (resolveLang(s.language, navigator.language) !== getLang()) {
+          window.location.replace(languageReloadUrl(window.location.href, s.language, saved));
+        }
       },
       () => this.testSound(),
     );
@@ -409,9 +411,10 @@ export class Game {
     this.canvas.focus();
   }
 
-  private applySettings(s: Settings, save: boolean): void {
+  /** Devuelve false si había que guardar y el navegador no dejó. */
+  private applySettings(s: Settings, save: boolean): boolean {
     this.settings = s;
-    if (save) saveSettings(browserStorage(), s);
+    const saved = !save || saveSettings(browserStorage(), s);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -422,6 +425,7 @@ export class Game {
     this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
     this.island.calm = s.reducedMotion;
+    return saved;
   }
 
   /** Cuántos robots hay en el ring. */
@@ -909,12 +913,12 @@ export class Game {
 
   /** Cómo se llama cada lugar en el marcador y en los avisos. */
   private seatName(i: number): Seat {
-    if (!this.isCpu(i)) return { label: t('seat.player', { n: i + 1 }), spoken: t('seat.playerSpoken', { n: i + 1 }) };
+    const seat = (label: string, spoken = label): Seat => ({ label, spoken, wins: winTitle(spoken, false) });
+    if (!this.isCpu(i)) return seat(t('seat.player', { n: i + 1 }), t('seat.playerSpoken', { n: i + 1 }));
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
-    if (rival) return { label: rival.name, spoken: rival.name };
-    if (!this.royale) return { label: t('seat.cpu'), spoken: t('seat.cpuSpoken') };
-    const name = fighterName(this.progress, this.idAt(i));
-    return { label: name, spoken: name };
+    if (rival) return seat(rival.name);
+    if (!this.royale) return { label: t('seat.cpu'), spoken: t('seat.cpuSpoken'), wins: winTitle('', true) };
+    return seat(fighterName(this.progress, this.idAt(i)));
   }
 
   /** Intención de cada robot: teclado para las personas, el cerebro para la computadora. */
