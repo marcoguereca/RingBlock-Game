@@ -6,10 +6,10 @@ búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 ## Dónde estamos
 
-- La versión 1.4.1 está publicada en <https://marcoguereca.github.io/RingBlock-Game/>. Cualquiera con el
-  enlace puede jugar.
+- La versión 1.5.0 está publicada en <https://mini-rumble.gema-studio.workers.dev> (Cloudflare).
+  La página de GitHub Pages se queda como **página de pruebas**; hoy las dos publican `main`.
 - Todo corre en el navegador de cada persona: no hay servidor, ni cuentas, ni récords compartidos.
-- El avance se guarda en el navegador y está atado al dominio (`marcoguereca.github.io`).
+- El avance se guarda en el navegador y está atado a la dirección: cada página tiene el suyo.
 
 ## Lo que Marco decidió (entrevista del 2026-12-23)
 
@@ -26,6 +26,12 @@ búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 | Cuentas | Sí, **opcionales**: se juega sin cuenta; en público se ve un apodo armado con palabras de una lista |
 | Videos | Sí, cuando ya haya retos. Dentro del juego no se usa la imagen del canal |
 | Ritmo | Una cosa pequeña al mes |
+
+**Peleas en línea (2026-12-24):** la prioridad es que **siga siendo gratis** y que se pueda jugar en
+línea. No hace falta usar Colyseus: se prefiere resolverlo en Cloudflare, con salas en
+[Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) y récords en
+[D1](https://developers.cloudflare.com/d1/platform/pricing/). El plan gratis tiene límites diarios; al
+pasarlos, las salas dejan de responder hasta el día siguiente.
 
 **Precauciones por los niños:** sin chat, sin apodos escritos a mano y sin pedir datos para jugar. Las
 cuentas guardan datos personales (como el correo): antes de abrirlas hace falta aviso de privacidad y
@@ -78,8 +84,8 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 
 | Para | Qué | Cuesta |
 |---|---|---|
-| Cuentas y récords | Base de datos con inicio de sesión (por ejemplo [Supabase gratis](https://supabase.com/docs/guides/platform/free-project-pausing), que se pausa tras una semana sin uso) | 0 para empezar |
-| Peleas en vivo | Servidor que decida las jugadas (Colyseus) | 0 en [Render gratis](https://render.com/docs/free) (se duerme tras 15 min y tarda ~1 min en despertar) o desde 15 USD al mes en [Colyseus Cloud](https://colyseus.io/pricing) |
+| Cuentas y récords | Cloudflare D1; el inicio de sesión se diseña en su fase | 0 dentro de los límites diarios |
+| Peleas en vivo | Salas en Cloudflare Durable Objects que decidan las jugadas, con las reglas de `src/rules` | 0 dentro de los límites diarios |
 
 ## Retos y modos nuevos (ideas)
 
@@ -93,6 +99,6 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 ## Lo que necesito de Marco
 
 - **Cuentas que creas tú** (yo no manejo contraseñas ni pagos): Cloudflare en la fase 1; itch.io en la
-  fase 2; la base de datos en la fase 4.
+  fase 2; en las fases 4 y 5 se usa la misma cuenta de Cloudflare.
 - **Pruebas en aparatos reales:** tu iPhone y, si puedes, un Android.
 - **Alguien más que juegue**, para saber qué no se entiende.
