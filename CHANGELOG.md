@@ -6,6 +6,8 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 ## [1.5.0] — sin publicar
 
+- **Celular:** en inglés los títulos ya no quedan tapados, y la confirmación de borrar un robot ya no se
+  sale de la pantalla.
 - **Nombre nuevo:** RingBlock ahora se llama **Mini Rumble**. El avance guardado se conserva.
 - **Español e inglés:** el juego toma el idioma del aparato y se puede cambiar en Configuración.
 - **Torneo en celular:** la descripción de cada rival ya no sale cortada; ocupa dos renglones.

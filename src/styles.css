@@ -324,6 +324,10 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .blade-note { margin: -4px 0 6px; font-size: 12px; font-weight: 900; color: #a5281c; }
 .blade-note[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Título más chico: en inglés las tarjetas de los lados lo tapaban. */
+  .select-head { gap: 8px; padding: 4px 6px 4px 10px; }
+  .select-head h2 { font-size: 18px; }
+  .select-head button { padding: 4px 8px; font-size: 13px; }
   .blade-note { margin: -2px 0 2px; }
   .pick .tagline { min-height: 0; margin: 2px 0 4px; }
 }

@@ -318,7 +318,7 @@ export const es = {
   'tour.repeat': 'Repetir',
   'tour.fightWord': '¡Pelear!',
   'tour.soon': 'Pronto',
-  'workshop.confirmRemove': '¿Seguro? Borrar',
+  'workshop.confirmRemove': '¿Seguro?',
   'workshop.full': 'Ya tienes 12 robots guardados: borra alguno primero.',
   'workshop.noName': 'Escribe un nombre.',
   'workshop.lockedSides': '🔒 Las laterales de Brick, Speedy y Titan se abren al vencer a Ryu en el torneo.',
