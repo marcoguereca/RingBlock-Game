@@ -1144,7 +1144,7 @@ export class Game {
     return {
       mood,
       streak: streak === 1 ? t('streak.one') : t('streak.days', { n: streak }),
-      streakState: t(`streak.${mood}`),
+      streakState: t(`streak.${mood}`) + (this.daily.shields ? ` ${t('streak.shields', { n: this.daily.shields })}` : ''),
       week: week.map((d, i) => ({ letter: letters[i], done: d.done, today: d.today })),
       weekLabel: t('streak.weekLabel', { n: week.filter((d) => d.done).length }),
       celebrate: !!result?.fresh,
