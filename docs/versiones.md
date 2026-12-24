@@ -45,7 +45,7 @@ queda la versión anterior. En las otras ramas y en los pull requests solo prueb
 El juego también se publica en Cloudflare (Workers), conectado a este repositorio: en cada subida a
 `main` corre `npm run build` y sube `dist/` con `npx wrangler deploy` (configuración en
 `wrangler.jsonc`, versión de Node en `.node-version`). La dirección es
-`mini-rumble.<apodo>.workers.dev`: ni el apodo ni el nombre del Worker llevan el nombre del autor.
+https://mini-rumble.gema-studio.workers.dev: ni el apodo ni el nombre del Worker llevan el nombre del autor.
 
 Los números de versión siguen la idea de [versionado semántico](https://semver.org/lang/es/):
 `1.1.0` agrega cosas sin romper, `1.0.1` solo corrige errores.
