@@ -2,6 +2,7 @@ import { PAINT_ORDER, type PaintId } from '../data/paints';
 import { ROBOT_ORDER, type RobotId } from '../data/robots';
 import { DROPS, isOriginal, PART_SOURCES, RIVAL_IDS, SLOTS, stockBuild, type Build, type PartSource, type RivalId, type Slot } from '../data/parts';
 import type { EnvironmentId } from '../data/environments';
+import { isSkin, SKIN_IDS, SKIN_PIECES, type SkinId, type SkinPiece } from '../data/skins';
 import { RIVALS, type Phase } from '../data/tournament';
 
 // Progreso del torneo, guardado en el navegador (localStorage) con número de versión
@@ -21,6 +22,8 @@ export interface Progress {
   builds: Record<PartSource, Build>;
   /** Combinaciones guardadas con nombre. */
   saved: Combo[];
+  /** Lo ganado de cada skin del reto semanal. */
+  skins: Record<SkinId, SkinPiece[]>;
 }
 
 export interface Combo {
@@ -43,13 +46,14 @@ type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Como viene: los rivales que usan cuchillas laterales las traen puestas. */
 function defaultBuild(id: PartSource): Build {
-  return stockBuild(id, !isOriginal(id) && !!RIVALS.find((r) => r.id === id)!.blades);
+  return stockBuild(id, !!RIVALS.find((r) => r.id === id)?.blades);
 }
 
 /** ¿Se puede armar y llevar a cualquier pelea? Un rival, solo con todas sus piezas. */
 export function isUsable(p: Progress, id: FighterId): boolean {
   if (id.startsWith('c:')) return !!comboOf(p, id);
   const source = id as PartSource;
+  if (isSkin(source)) return false; // una skin no es un robot: sus piezas se montan en otro
   return isOriginal(source) || p.wins[source] >= DROPS[source].length;
 }
 
@@ -84,7 +88,16 @@ export function newProgress(): Progress {
     wins: Object.fromEntries(RIVAL_IDS.map((id) => [id, 0])) as Record<RivalId, number>,
     builds: Object.fromEntries(PART_SOURCES.map((id) => [id, defaultBuild(id)])) as Record<PartSource, Build>,
     saved: [],
+    skins: newSkins(),
   };
+}
+
+const newSkins = () => Object.fromEntries(SKIN_IDS.map((id) => [id, [] as SkinPiece[]])) as Record<SkinId, SkinPiece[]>;
+
+/** Suma una pieza de skin (si ya se tenía, no cambia nada). */
+export function grantSkin(p: Progress, skin: SkinId, piece: SkinPiece): Progress {
+  if (p.skins[skin].includes(piece)) return p;
+  return { ...p, skins: { ...p.skins, [skin]: [...p.skins[skin], piece] } };
 }
 
 /**
@@ -93,6 +106,7 @@ export function newProgress(): Progress {
  */
 export function owns(p: Progress, source: PartSource, slot: Slot): boolean {
   if (isOriginal(source)) return slot !== 'laterales' || p.wins.ryu > 0;
+  if (isSkin(source)) return p.skins[source].includes(slot);
   return DROPS[source].slice(0, p.wins[source]).includes(slot);
 }
 
@@ -123,6 +137,10 @@ export function resetBuild(p: Progress, robot: FighterId): Progress {
 /** Pinturas disponibles: la original y la de cada rival vencido. */
 export function unlockedPaints(p: Progress): PaintId[] {
   const won = new Set(RIVALS.slice(0, p.beaten).map((r) => r.paint));
+  for (const skin of SKIN_IDS) {
+    if (p.skins[skin].includes('pintura')) won.add(skin);
+    if (p.skins[skin].includes('estandarte')) won.add(`${skin}-estandarte`);
+  }
   return PAINT_ORDER.filter((id) => id === 'original' || won.has(id));
 }
 
@@ -161,6 +179,11 @@ export function sanitizeProgress(raw: unknown): Progress {
     const n = wins[id];
     out.wins[id] = Math.min(DROPS[id].length, Math.max(1, typeof n === 'number' && Number.isFinite(n) ? Math.floor(n) : 1));
   });
+  const skins = record(r.skins);
+  for (const id of SKIN_IDS) {
+    const list = Array.isArray(skins[id]) ? (skins[id] as unknown[]) : [];
+    out.skins[id] = SKIN_PIECES.filter((piece) => list.includes(piece));
+  }
   const unlocked = unlockedPaints(out);
   const paints = record(r.paints);
   for (const id of ROBOT_ORDER) {

@@ -32,6 +32,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.4.1`: sonido en iPhone y botón Probar sonido (2026-12-23).
 - `v1.5.0`: nombre nuevo (Mini Rumble), español e inglés y arreglos en celular (2026-12-24).
 - `v1.6.0`: reto del día, racha con fuego y puesto de snacks (2026-12-24).
+- `v1.7.0`: reto semanal con seis skins, tienda del torneo, estadio más grande e iconos de bloques (2026-12-24).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

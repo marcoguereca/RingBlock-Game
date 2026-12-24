@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { PaintId } from '../../data/paints';
+import { PAINTS, type PaintId } from '../../data/paints';
 import { isOriginal, stockBuild, type Build, type PartSource } from '../../data/parts';
 import type { RobotId } from '../../data/robots';
 import { applyPaint } from '../paint';
@@ -9,6 +9,7 @@ import { buildBrickC } from './brickVariants';
 import type { RobotModel } from './kit';
 import { KITS as RIVAL_KITS } from './nuevos';
 import type { NewKit } from './nuevos/shared';
+import { banner, SKIN_KITS } from './nuevos/skins';
 import { assemble, type SideBlades } from './parts';
 import { speedyKit } from './speedyKit';
 import { buildQro } from './qro';
@@ -67,7 +68,7 @@ export function buildRobotModel(id: RobotId, variant: ModelVariant = activeVaria
 }
 
 /** De dónde sale el dibujo de cada pieza. */
-const KIT_OF: Record<PartSource, NewKit> = { brick: brickKit, speedy: speedyKit, titan: titanKit, ...RIVAL_KITS };
+const KIT_OF: Record<PartSource, NewKit> = { brick: brickKit, speedy: speedyKit, titan: titanKit, ...RIVAL_KITS, ...SKIN_KITS };
 
 /** Un robot armado con piezas. La pintura solo cambia las de Brick, Speedy y Titan. */
 export function buildLook(build: Build, paint: PaintId = 'original'): BuiltRobot {
@@ -93,6 +94,8 @@ export function buildLook(build: Build, paint: PaintId = 'original'): BuiltRobot
   dress(part('motores'), build.motores);
   dress(part('ruedas'), build.llantas);
   dress(part('cuchilla-central'), build.cuchilla);
+  const flag = PAINTS[paint].flag;
+  if (flag !== undefined) model.root.add(banner(flag));
   return {
     ...model,
     addSideBlades() {

@@ -279,6 +279,35 @@
           </div>
         </div>
       </div>
+      <div id="shop" class="overlay" role="dialog" aria-modal="true" aria-labelledby="shop-skin" hidden>
+        <div class="shop-head">
+          <h2><span id="shop-skin"></span><small id="shop-next-skin"></small></h2>
+          <ul id="shop-slots"></ul>
+          <div class="shop-bar"><i id="shop-fill"></i></div>
+          <p id="shop-count"></p>
+        </div>
+        <p id="shop-banner" role="status" hidden></p>
+        <div class="shop-tools">
+          <div class="shop-pick">
+            <button class="ico-left" type="button" id="shop-prev" aria-label="Robot anterior" data-i18n-attr="aria-label:challenge.prevRobot"></button>
+            <b id="shop-robot"></b>
+            <button class="ico-right" type="button" id="shop-next-robot" aria-label="Robot siguiente" data-i18n-attr="aria-label:challenge.nextRobot"></button>
+            <button type="button" id="shop-wear"></button>
+          </div>
+          <div class="shop-seg">
+            <button type="button" id="shop-mine" data-i18n="shop.mine">Lo que tienes</button>
+            <button type="button" id="shop-full" data-i18n="shop.full">Completa</button>
+          </div>
+        </div>
+        <div class="shop-col">
+          <div class="shop-tabs">
+            <button type="button" id="shop-back" class="ico-left" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
+            <button type="button" class="on" aria-current="page" data-i18n="shop.tabSkin">Skin de la semana</button>
+            <button type="button" id="shop-tab-day"><i class="flame" aria-hidden="true"></i><span data-i18n="challenge.title">Reto de hoy</span></button>
+          </div>
+          <ol id="shop-rows"></ol>
+        </div>
+      </div>
       <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
   <div id="streak" class="streak" data-mood="off">
           <i class="flame" aria-hidden="true"></i>
@@ -289,6 +318,7 @@
           <div class="step-head">
             <button type="button" id="challenge-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
             <h2 id="challenge-title" data-i18n="challenge.title">Reto de hoy</h2>
+            <button type="button" id="challenge-tab-skin" data-i18n="shop.tabSkin">Skin de la semana</button>
           </div>
           <p class="challenge-rule"><b id="challenge-rule"></b> <span id="challenge-desc"></span></p>
           <p id="challenge-foe" class="step-label"></p>

@@ -1,5 +1,6 @@
 import type { RobotParts } from '../rules/types';
 import { ROBOTS, ROBOT_ORDER, type RobotId } from './robots';
+import { SKIN_IDS, type SkinId } from './skins';
 
 // Catálogo de piezas (diseño 1.3). Un robot armado dice de quién sale cada casilla; las
 // características las calcula rules/stats.ts. Toda pieza de rival tiene algo bueno y algo malo.
@@ -7,10 +8,10 @@ import { ROBOTS, ROBOT_ORDER, type RobotId } from './robots';
 
 export type RivalId = 'koi' | 'tanuki' | 'kitsune' | 'saru' | 'ryu' | 'axolotl' | 'colibri' | 'coyote' | 'quetzal' | 'jaguar';
 /** De qué robot sale una pieza. */
-export type PartSource = RobotId | RivalId;
+export type PartSource = RobotId | RivalId | SkinId;
 
 export const RIVAL_IDS: RivalId[] = ['koi', 'tanuki', 'kitsune', 'saru', 'ryu', 'axolotl', 'colibri', 'coyote', 'quetzal', 'jaguar'];
-export const PART_SOURCES: PartSource[] = [...ROBOT_ORDER, ...RIVAL_IDS];
+export const PART_SOURCES: PartSource[] = [...ROBOT_ORDER, ...RIVAL_IDS, ...SKIN_IDS];
 
 export const SLOTS = ['carcasa', 'motores', 'llantas', 'cuchilla', 'laterales'] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -45,7 +46,7 @@ type Wheel = Omit<RobotParts['wheels'], 'id'>;
 type Motor = Omit<RobotParts['motors'], 'id'>;
 
 /** Pieza de rival: [peso], motores, llantas, [empuje, carga mínima, carga máxima, alcance]. */
-function rival(id: RivalId, weight: number, motors: Motor, wheels: Wheel, [force, chargeMinTicks, chargeMaxTicks, reach]: number[], side?: number): Kit {
+function rival(id: RivalId | SkinId, weight: number, motors: Motor, wheels: Wheel, [force, chargeMinTicks, chargeMaxTicks, reach]: number[], side?: number): Kit {
   return {
     chassis: { id: `chasis-${id}`, weight },
     motors: { id: `motor-${id}`, ...motors },
@@ -71,6 +72,13 @@ export const CATALOG: Record<PartSource, Kit> = {
   coyote: rival('coyote', 0.85, { power: 1.35, force: 0.95 }, { grip: 'alto', charge: 1.15 }, [1.05, 8, 22, 4]),
   quetzal: rival('quetzal', 1.05, { power: 1.45, force: 1.05, charge: 1.15 }, { charge: 0.85, wind: 2 }, [1.3, 10, 30, 4], 1.2),
   jaguar: rival('jaguar', 1.5, { power: 1.25, force: 1.1, charge: 1.1 }, { grip: 'alto', charge: 1.1 }, [1.45, 14, 34, 4]),
+  // Skins del reto semanal: algo mejor y algo peor en cada pieza.
+  luchador: rival('luchador', 1.4, { power: 1.1, force: 1.2, charge: 1.1 }, { grip: 'alto', dash: -1 }, [1.3, 10, 28, 3], 1.3),
+  taquero: rival('taquero', 1.25, { power: 1.5, force: 0.9 }, { steps: 1, grip: 'alto' }, [1.1, 8, 24, 3], 1.2),
+  tiburon: rival('tiburon', 0.8, { power: 1.6, charge: 1.1 }, { wind: 2, dash: 1 }, [1.15, 10, 30, 5], 1.25),
+  dino: rival('dino', 1.6, { power: 0.9, force: 1.2 }, { grip: 'alto', charge: 1.1 }, [1.45, 14, 34, 3], 1.3),
+  samurai: rival('samurai', 0.9, { power: 1.2, force: 0.9, charge: 0.9 }, { charge: 0.85, wind: 2 }, [0.95, 5, 18, 5], 1.15),
+  abeja: rival('abeja', 0.7, { power: 1.8, force: 0.75 }, { steps: -1, grip: 'bajo' }, [0.9, 6, 16, 5], 1.2),
 };
 
 export const SIDE_SOURCES: PartSource[] = PART_SOURCES.filter((id) => CATALOG[id].side !== undefined);

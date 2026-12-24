@@ -1,6 +1,6 @@
 # Diseño: racha al estilo Duolingo y reto semanal con skins
 
-Fecha: 2026-12-24 · Estado: aprobado (2026-12-24); 1.6 construida, 1.7 pendiente
+Fecha: 2026-12-24 · Estado: aprobado (2026-12-24); 1.6 publicada, 1.7 en construcción
 
 ## Para qué
 Dar dos motivos para volver: el **reto diario** cuida una racha y el **reto semanal** arma una skin pieza
@@ -18,29 +18,35 @@ El reto diario ya construido se queda. Cambia esto:
 - El botón del menú muestra el fuego y el número de la racha.
 - Sin mensajes que presionen o hagan sentir culpa.
 
-## Reto semanal (versión 1.7)
-- **Tres retos por semana** (de lunes a domingo, según el reloj del aparato). **Cada uno da una pieza.**
-- Se juegan desde la pantalla semanal; el avance se guarda y se puede hacer en varios días.
-- Tipos que se van combinando: vencer al campeón de un país (Ryu, Jaguar), ganar varias peleas con o sin
-  cuchillas laterales, ganar en un lugar concreto, ganar Battle Royales, estrenar un modo o mapa nuevo.
-- **Protector de racha:** completar los tres da uno. Se usa solo si faltas un día. Máximo dos.
-- **Fondo:** el taller. La skin está sobre la mesa; las piezas ganadas se ven montadas y las que faltan,
-  en gris. Al ganar una, se ve cómo encaja.
+## Reto semanal (versión 1.7), aprobado con maquetas
+- **Dónde:** la tienda del torneo, una estación nueva del estadio. Mientras falte un reto, tiene una llama y
+  focos que parpadean; al cumplirlo todo, se queda tranquila. El botón de la racha, arriba, late igual.
+- **Pantalla:** a la izquierda, tu robot en una vitrina: las piezas ganadas se ven sólidas y las que faltan,
+  transparentes; «Completa» enseña la skin entera. Barra «2 de 4 piezas».
+- **Camino de retos:** tres burbujas unidas. Cada una se lee «Gana X para obtener la [pieza]», con la pieza
+  resaltada en color. Se abren en orden.
+- **Cada reto es una pelea propia**, con rival, lugar y regla fijos, que se lanza desde la tienda.
+- **Pintura de regalo** al visitar la tienda, para que la barra no empiece en cero.
+- **Protector de racha:** al ganar la pieza que completa los tres de la semana. Se usa solo, uno por día
+  saltado. Máximo dos.
 
 ## Skins
-- Cada skin dura **2 semanas**. Semana 1: carcasa, motores y llantas. Semana 2: cuchilla, cuchillas
-  laterales y pintura.
-- Tema: **un oficio o aventura ligado a la temporada**. Las tres primeras: explorador polar (invierno),
-  pirata (carnaval) y astronauta.
-- **Cambian la pelea**, con ventaja y desventaja (por ejemplo, más rápido pero más ligero). Ninguna es
-  mejor en todo. La pintura solo cambia el color.
-- **Lo que no ganes vuelve:** al terminar las tres, el ciclo se repite y completas lo que te faltó.
-- Formas y colores propios, hechos con bloques.
+- Cada skin dura 2 semanas y el ciclo empieza el lunes 2026-12-21: luchador, taquero,
+  tiburón, dino, samurái y abeja (cambio aprobado el 2026-12-24: sustituyen a polar, pirata y astronauta).
+- Semana 1: carcasa, motores y llantas. Semana 2: cuchilla, cuchillas laterales y **estandarte** (una
+  pintura de lujo con bandera; reemplaza a la pintura, que ahora es el regalo).
+- Las piezas **cambian la pelea**, con ventaja y desventaja, y se montan en el taller o con «Usar mi skin».
+- **Lo que no ganes vuelve** cuando regresa la skin.
+
+## Estadio (versión 1.7)
+- Arena más grande; el robot solo rueda por los caminos.
+- En celular la cámara sigue a tu robot; en computadora se ve todo el estadio.
+- Banderas de 10 países en la pared del fondo; México y Japón, con marco dorado.
+- Los iconos pasan de pixel art a **arte de bloques** (voxel).
 
 ## Orden
-1. **1.6:** racha visual y puesto de snacks, sobre el reto diario ya hecho. Incluye el arreglo del fallo
-   después de un Battle Royale.
-2. **1.7:** reto semanal, las tres skins, el taller de fondo y el protector.
+1. **1.6:** racha visual y puesto de snacks (publicada).
+2. **1.7:** reto semanal, las seis skins, la tienda, el estadio grande y los iconos de bloques.
 
 ## Fuera de alcance
 Recordatorios al celular (piden servidor), récords en línea, compras.

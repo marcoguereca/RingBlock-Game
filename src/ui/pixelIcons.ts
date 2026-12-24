@@ -21,7 +21,15 @@ const DROOPY = [
   'ROOKOOOOKOOR', 'ROOBOOOOOOOR', 'ROOBOOOOOOOR', 'ROOOKKKKOOOR', '.ROKOOOOKOR.', '.RROOOOOORR.', '...RRRRRR...',
 ];
 
-export const ICONS: Record<'fire' | 'lock' | 'swords' | 'left' | 'right' | 'flameOn' | 'flameOff' | 'flameSad', PixelIcon> = {
+export type IconName = 'fire' | 'lock' | 'swords' | 'left' | 'right' | 'flameOn' | 'flameOff' | 'flameSad' | 'check' | 'royale';
+
+export const ICONS: Record<IconName, PixelIcon> = {
+  check: mono(['.......#', '......##', '.....###', '#...###.', '##.###..', '#####...', '.###....', '..#.....']),
+  // Cuatro robots de colores en las esquinas de un ring.
+  royale: {
+    rows: ['BB.....YY', 'BB.....YY', '..WWWWW..', '..WKKKW..', '..WKKKW..', '..WKKKW..', '..WWWWW..', 'GG.....RR', 'GG.....RR'],
+    colors: { B: '#2f8cff', Y: '#ffd23f', G: '#3fbf77', R: '#e8483f', W: '#d9dde6', K: '#2a2d35' },
+  },
   flameOn: { rows: AWAKE, colors: { R: '#e8331c', O: '#ff8a1e', Y: '#ffd23f', K: '#3b1206' } },
   flameOff: { rows: ASLEEP, colors: { R: '#7d8088', O: '#b9bdc6', Y: '#d5d8de', K: '#3f424a' } },
   flameSad: { rows: DROOPY, colors: { R: '#54648a', O: '#93a2c2', B: '#4fc3f7', K: '#1d2338' } },
