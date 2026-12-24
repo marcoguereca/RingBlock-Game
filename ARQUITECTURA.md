@@ -616,3 +616,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.5, atajos de prueba (2026-12-24):** `?pruebas=1` y `?admin=1` solo en direcciones locales. Antes el panel de admin solo se bloqueaba en `github.io`.
 - **1.5, idiomas (2026-12-24):** textos en `src/i18n/texts.ts`; el idioma se fija al cargar y cambiarlo recarga. Ajuste «Idioma / Language», oculto desde la pausa.
 - **1.5, textos de la página (2026-12-24):** `index.html` con `data-i18n`; una prueba avisa si queda un texto sin clave. Marco pide que su nombre no salga en la dirección nueva.
+- **1.5, nombres traducidos (2026-12-24):** lugares, avisos, países, piezas, pinturas, estaciones y rivales salen de `src/i18n/names.ts`; los datos ya no llevan texto (salvo nombres propios).

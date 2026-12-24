@@ -1,12 +1,13 @@
-import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { DROPS, isOriginal, PART_NAMES, PART_SOURCES, SIDE_SOURCES, SLOT_NAMES, SLOTS, type PartSource, type RivalId, type Slot } from '../data/parts';
+import { PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, type PartSource, type RivalId, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
 import { RIVALS } from '../data/tournament';
 import type { PartThumbs } from '../render/partThumbs';
 import { owns, partCount, unlockedPaints, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, isUsable, ownedSlots, roster } from '../save/roster';
 import { describePart } from './partText';
-import { BAR_LABELS, barValues } from './robotBars';
+import { barLabels, barValues } from './robotBars';
+import { paintName, partName, slotName } from '../i18n/names';
 
 // El taller (versión 1.3): armar cada robot con las piezas ganadas y pintarlo. Solo muestra y avisa:
 // quién guarda el cambio es el juego, que devuelve el progreso ya actualizado.
@@ -98,7 +99,7 @@ export class WorkshopScreen {
       this.on.robot(this.robot);
     });
     root.getElementById('garage-back')!.addEventListener('click', () => this.on.back());
-    this.el('.slots').innerHTML = SLOTS.map((s) => `<button type="button" role="tab" data-slot="${s}"><span class="pic"></span><b>${SLOT_NAMES[s].replace('Cuchillas laterales', 'Laterales').replace('Cuchilla central', 'Cuchilla')}</b><small></small></button>`).join('');
+    this.el('.slots').innerHTML = SLOTS.map((s) => `<button type="button" role="tab" data-slot="${s}"><span class="pic"></span><b>${slotName(s, true)}</b><small></small></button>`).join('');
     this.el('.slots').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-slot]');
       if (btn) this.setSlot(btn.dataset.slot as Slot);
@@ -107,7 +108,7 @@ export class WorkshopScreen {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-source]');
       if (btn) this.choose((btn.dataset.source || null) as PartSource | null);
     });
-    this.el('.bars').innerHTML = BAR_LABELS.map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
+    this.el('.bars').innerHTML = barLabels().map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
     const paints = this.el('.paints');
     paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');
     paints.addEventListener('click', (e) => {
@@ -192,7 +193,7 @@ export class WorkshopScreen {
     if (source !== null && !owns(this.progress, source, this.slot)) {
       this.note = isOriginal(source)
         ? '🔒 Las laterales de Brick, Speedy y Titan se abren al vencer a Ryu en el torneo.'
-        : `🔒 ${SLOT_NAMES[this.slot]} «${PART_NAMES[source][this.slot]}»: la suelta ${sourceName(source)} en el torneo.`;
+        : `🔒 ${slotName(this.slot)} «${partName(source, this.slot)}»: la suelta ${sourceName(source)} en el torneo.`;
       this.render();
       return;
     }
@@ -209,7 +210,7 @@ export class WorkshopScreen {
     const build = fighterBuild(progress, robot);
     const usable = isUsable(progress, robot);
     const owned = ownedSlots(progress, robot);
-    const name = (s: PartSource | null, sl: Slot) => (s === null ? 'Sin poner' : PART_NAMES[s][sl]!);
+    const name = (s: PartSource | null, sl: Slot) => (s === null ? 'Sin poner' : partName(s, sl)!);
     const img = (s: PartSource | null, sl: Slot) => (s === null ? '<i class="none">✕</i>' : `<img src="${this.on.thumb(s, sl)}" alt="" />`);
     this.el('.name').textContent = fighterName(progress, robot);
 
@@ -264,14 +265,14 @@ export class WorkshopScreen {
       const open = unlocked.includes(id);
       const sw = paintSwatch(isOriginal(robot as RobotId) ? (robot as RobotId) : 'brick', id);
       b.disabled = !open;
-      b.title = open ? PAINTS[id].name : 'Gánala en el torneo';
+      b.title = open ? paintName(id) : 'Gánala en el torneo';
       b.setAttribute('aria-label', b.title);
       b.setAttribute('aria-pressed', String(id === chosen));
       const i = b.querySelector<HTMLElement>('.sw')!;
       i.style.setProperty('--m', hex(sw.main));
       i.style.setProperty('--a', hex(sw.accent));
     });
-    this.el('.paint-name').textContent = paintable ? `Pintura: ${PAINTS[chosen].name} · solo en piezas de Brick, Speedy y Titan` : 'Los robots de rivales no se pintan';
+    this.el('.paint-name').textContent = paintable ? `Pintura: ${paintName(chosen)} · solo en piezas de Brick, Speedy y Titan` : 'Los robots de rivales no se pintan';
 
     const count = partCount(progress);
     this.el('.count').textContent = `Piezas ganadas: ${count.owned} de ${count.total}`;

@@ -1,5 +1,6 @@
 import { ENVIRONMENTS, type EnvironmentId } from '../data/environments';
 import { RIVALS } from '../data/tournament';
+import { envName } from '../i18n/names';
 
 // Panel de admin (solo para probar): desbloquear todo el torneo, reiniciarlo, elegir el lugar de
 // 1 y 2 jugadores e ir directo a pelear contra un rival. Aparece al programar (npm run dev) o con
@@ -91,7 +92,7 @@ export class AdminPanel {
     for (const id of envs) {
       const b = root.createElement('button');
       b.type = 'button';
-      b.textContent = id ? ENVIRONMENTS[id].name : 'Al azar (desbloqueados)';
+      b.textContent = id ? envName(id) : 'Al azar (desbloqueados)';
       b.dataset.env = id ?? '';
       b.addEventListener('click', () => {
         actions.setEnvironment(id);
@@ -104,7 +105,7 @@ export class AdminPanel {
     RIVALS.forEach((r, i) => {
       const b = root.createElement('button');
       b.type = 'button';
-      b.textContent = `${r.name} · ${ENVIRONMENTS[r.environment].name}`;
+      b.textContent = `${r.name} · ${envName(r.environment)}`;
       b.addEventListener('click', () => {
         if (actions.beaten() < i) actions.setBeaten(i); // para poder pelear contra él
         this.close();

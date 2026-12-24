@@ -1,8 +1,9 @@
-import { PAINT_ORDER, PAINTS, paintSwatch, type PaintId } from '../data/paints';
+import { PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
 import type { RobotId } from '../data/robots';
 import { isOriginal, stockBuild, withSides, type Build } from '../data/parts';
 import type { FighterId } from '../save/progress';
-import { BAR_LABELS, barValues } from './robotBars';
+import { barLabels, barValues } from './robotBars';
+import { paintName } from '../i18n/names';
 
 // Pantalla para elegir robot: cada jugador cambia con sus flechas y confirma con su botón de
 // embestida. También se puede usar el mouse o el dedo.
@@ -112,7 +113,7 @@ export class SelectScreen {
       card.querySelector('.next')!.addEventListener('click', () => this.cycle(p, 1));
       card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
       const bars = card.querySelector('.bars')!;
-      bars.innerHTML = BAR_LABELS.map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
+      bars.innerHTML = barLabels().map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
       bars.insertAdjacentHTML('beforebegin', '<p class="blade-note" hidden>★ Robot mejorado</p><button type="button" class="blades" aria-pressed="false"></button>');
       card.querySelector('.blades')!.addEventListener('click', () => this.toggleBlades(p));
       const paints = card.querySelector('.paints')!;
@@ -252,14 +253,14 @@ export class SelectScreen {
         const open = this.unlocked.includes(id);
         const sw = paintSwatch(robot, id);
         b.disabled = !open;
-        b.title = open ? PAINTS[id].name : 'Gánala en el torneo';
+        b.title = open ? paintName(id) : 'Gánala en el torneo';
         b.setAttribute('aria-label', b.title);
         b.setAttribute('aria-pressed', String(id === chosen));
         const i = b.querySelector<HTMLElement>('.sw')!;
         i.style.setProperty('--m', hex(sw.main));
         i.style.setProperty('--a', hex(sw.accent));
       });
-      card.querySelector('.paint-name')!.textContent = rival || !original ? '' : `Pintura: ${PAINTS[chosen].name}`;
+      card.querySelector('.paint-name')!.textContent = rival || !original ? '' : `Pintura: ${paintName(chosen)}`;
       const btn = card.querySelector<HTMLButtonElement>('.ready')!;
       card.classList.toggle('is-ready', this.ready[p]);
       btn.setAttribute('aria-pressed', String(this.ready[p]));

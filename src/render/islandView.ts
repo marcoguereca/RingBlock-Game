@@ -7,6 +7,7 @@ import { buildStadium, type Stadium } from './stadium';
 import { WATER_Y } from './arenaView';
 import { makeTag } from './label';
 import { PLAYER_COLORS } from './robotView';
+import { stationName } from '../i18n/names';
 
 // Menú de inicio (1.3): un estadio de bloques con 5 estaciones unidas por un camino.
 // Tu robot rueda de una estación a otra. Solo dibuja: qué hace cada estación lo decide el juego.
@@ -15,7 +16,6 @@ export type StationId = 'torneo' | 'solo' | 'dos' | 'royale' | 'garaje' | 'confi
 
 export interface StationInfo {
   id: StationId;
-  name: string;
   /** Casilla de la estación en la isla (x, z), con el centro de la isla en 0, 0. */
   at: [number, number];
   /** Dónde va su objeto: a un lado o detrás, para no tapar al robot ni el camino. */
@@ -26,13 +26,13 @@ export interface StationInfo {
 
 /** En orden alrededor de la isla: ← y → (o A y D) van a la anterior y a la siguiente. */
 export const STATIONS: readonly StationInfo[] = [
-  { id: 'torneo', name: 'Torneo', at: [0, -3], prop: [1.4, -3.6] },
-  { id: 'solo', name: '1 jugador', at: [3, -1], prop: [3.9, -1.5] },
-  { id: 'dos', name: '2 jugadores', at: [2, 3], prop: [3.2, 2.3] },
+  { id: 'torneo', at: [0, -3], prop: [1.4, -3.6] },
+  { id: 'solo', at: [3, -1], prop: [3.9, -1.5] },
+  { id: 'dos', at: [2, 3], prop: [3.2, 2.3] },
   // Su objeto es el ring del centro del estadio, con cuatro postes de los colores de cada robot.
-  { id: 'royale', name: 'Battle Royale', at: [0, 3], prop: [0, 0.7], tag: [0, 0.4, 4.2] },
-  { id: 'garaje', name: 'Taller', at: [-3, 3], prop: [-3.6, 2] },
-  { id: 'config', name: 'Configuración', at: [-3, -1], prop: [-4, -1] },
+  { id: 'royale', at: [0, 3], prop: [0, 0.7], tag: [0, 0.4, 4.2] },
+  { id: 'garaje', at: [-3, 3], prop: [-3.6, 2] },
+  { id: 'config', at: [-3, -1], prop: [-4, -1] },
 ];
 
 const C = {
@@ -307,8 +307,8 @@ export class IslandView {
       prop.scale.setScalar(prop.userData.baseScale);
       prop.traverse((o) => (o.userData.station = this.stations.length));
       // Letrero con el nombre: claro normalmente y amarillo en la estación elegida.
-      const tag = makeTag(info.name, 0xfffdf7, '#1d2330', 0.42);
-      const tagOn = makeTag(info.name, 0xffd23f, '#10131a', 0.52);
+      const tag = makeTag(stationName(info.id), 0xfffdf7, '#1d2330', 0.42);
+      const tagOn = makeTag(stationName(info.id), 0xffd23f, '#10131a', 0.52);
       for (const t of [tag, tagOn]) {
         t.position.set(...(info.tag ?? [(info.at[0] + info.prop[0]) / 2, 2.2, (info.at[1] + info.prop[1]) / 2]));
         this.group.add(t);

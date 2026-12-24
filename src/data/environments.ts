@@ -77,96 +77,73 @@ export type Country = 'japon' | 'mexico';
 
 export interface Environment {
   id: string;
-  name: string;
   country: Country;
   scenery: SceneryId;
   /** null = sin peligro (ambiente base). */
   hazard: Hazard | null;
-  /** Aviso corto al empezar la pelea en Arcade. */
-  tip: string | null;
 }
 
 export const ENVIRONMENTS = {
   mar: {
     id: 'mar',
-    name: 'Mar con torii',
     country: 'japon',
     scenery: 'mar',
     hazard: null,
-    tip: null,
   },
   bambu: {
     id: 'bambu',
-    name: 'Bosque de bambú',
     country: 'japon',
     scenery: 'bambu',
     hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 45, length: 3, stunTicks: 30, blockTicks: 5 * 30 },
-    tip: '¡Caen tallos! Si te pegan, sales volando a una esquina',
   },
   volcan: {
     id: 'volcan',
-    name: 'Volcán',
     country: 'japon',
     scenery: 'volcan',
     hazard: { kind: 'vanishing', startTicks: 5 * 30, everyTicks: 5 * 30, warnTicks: 45, cells: 3, goneTicks: 4 * 30 },
-    tip: '¡Lava! Las casillas que brillan desaparecen',
   },
   azotea: {
     id: 'azotea',
-    name: 'Azotea de la torre roja',
     country: 'japon',
     scenery: 'azotea',
     hazard: { kind: 'wind', startTicks: 4 * 30, everyTicks: 5 * 30, warnTicks: 50, cells: 1 },
-    tip: '¡Viento! Aléjate de la orilla hacia donde sopla',
   },
   nevado: {
     id: 'nevado',
-    name: 'Monte nevado',
     country: 'japon',
     scenery: 'nevado',
     hazard: { kind: 'ice', startTicks: 3 * 30, everyTicks: 5 * 30, warnTicks: 45, width: 3, height: 2, iceTicks: 6 * 30 },
-    tip: '¡Hielo! Si pisas la escarcha, resbalas de largo',
   },
   // --- México (etapa 11) ---
   trajinera: {
     id: 'trajinera',
-    name: 'Trajinera en los canales',
     country: 'mexico',
     scenery: 'canal',
     hazard: null,
-    tip: null,
   },
   mercado: {
     id: 'mercado',
-    name: 'Mercado',
     country: 'mexico',
     scenery: 'mercado',
     hazard: { kind: 'falling', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 42, length: 3, stunTicks: 30, blockTicks: 5 * 30, look: 'cajas' },
-    tip: '¡Cajas! Si te caen, sales volando a una esquina',
   },
   desierto: {
     id: 'desierto',
-    name: 'Desierto con nopales',
     country: 'mexico',
     scenery: 'desierto',
     hazard: { kind: 'wind', startTicks: 4 * 30, everyTicks: 9 * 15, warnTicks: 45, cells: 1, look: 'remolino' },
-    tip: '¡Remolino! Aléjate de la orilla hacia donde sopla',
   },
   lluvia: {
     id: 'lluvia',
-    name: 'Azotea con lluvia',
     country: 'mexico',
     scenery: 'lluvia',
     hazard: { kind: 'ice', startTicks: 3 * 30, everyTicks: 9 * 15, warnTicks: 40, width: 3, height: 2, iceTicks: 6 * 30, look: 'lamina' },
-    tip: '¡Llueve! La lámina mojada te hace resbalar',
   },
   piramide: {
     id: 'piramide',
-    name: 'Pirámide en la selva',
     country: 'mexico',
     scenery: 'piramide',
     hazard: { kind: 'vanishing', startTicks: 4 * 30, everyTicks: 4 * 30, warnTicks: 40, cells: 4, goneTicks: 4 * 30, look: 'hundido' },
-    tip: '¡Las losas que tiemblan se hunden!',
   },
 } satisfies Record<string, Environment>;
 

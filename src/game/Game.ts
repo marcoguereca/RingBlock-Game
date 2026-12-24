@@ -32,8 +32,8 @@ import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
-import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { buildParts, DROPS, isOriginal, PART_NAMES, PART_SOURCES, SLOT_NAMES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
+import { paintSwatch, type PaintId } from '../data/paints';
+import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
 import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
@@ -53,6 +53,7 @@ import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
 import { browserStorage, loadSettings, saveSettings, type Settings } from '../save/settings';
 import { getLang, resolveLang } from '../i18n';
+import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
@@ -556,11 +557,11 @@ export class Game {
       cpuLabel: royale
         ? null
         : rival
-        ? `${phaseOf(this.tourIndex!).name} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${ENVIRONMENTS[rival.environment].name}`
+        ? `${phaseName(phaseOf(this.tourIndex!).id)} ${this.tourIndex! - phaseOf(this.tourIndex!).from + 1} · ${rival.name} · ${envName(rival.environment)}`
         : this.opponent.kind === 'cpu'
-          ? `Computadora · ${AI_LEVELS[this.opponent.level].name}`
+          ? `Computadora · ${levelName(this.opponent.level)}`
           : null,
-      rival: rival ? { name: rival.name, tagline: rival.blurb, boost: !!rival.boost } : undefined,
+      rival: rival ? { name: rival.name, tagline: rivalBlurb(rival.id), boost: !!rival.boost } : undefined,
       info: (player, id) => ({
         name: fighterName(this.progress, id),
         tagline: fighterTagline(this.progress, id),
@@ -605,7 +606,7 @@ export class Game {
     const env = ENVIRONMENTS[id];
     this.scenery.set(env.scenery);
     this.effects.splashColors = this.scenery.splashColors;
-    this.hud.setTip(env.tip);
+    this.hud.setTip(envTip(id) ?? null);
   }
 
   /** Taller-isla: tu robot entre las 5 estaciones (versión 1.1, etapa 8). */
@@ -681,7 +682,7 @@ export class Game {
     const desc: Record<StationId, string> = {
       torneo: isChampion(this.progress)
         ? '¡Eres campeón! Repite a cualquier rival'
-        : `Sigue: ${RIVALS[b].name} · ${next.name}, rival ${b - next.from + 1} de ${next.planned}`,
+        : `Sigue: ${RIVALS[b].name} · ${phaseName(next.id)}, rival ${b - next.from + 1} de ${next.planned}`,
       solo: 'Partida rápida contra la computadora',
       royale: 'Todos contra todos: 3 o 4 robots',
       dos: this.isTouch ? 'Se juega en computadora, con teclado' : 'En el mismo teclado: WASD + F contra flechas + L',
@@ -689,7 +690,7 @@ export class Game {
       config: 'Volumen, calidad y más',
     };
     const can = !(st.id === 'dos' && this.isTouch);
-    this.islandUi.setStation(st.name, desc[st.id], can);
+    this.islandUi.setStation(stationName(st.id), desc[st.id], can);
   }
 
   /** Entrar a la estación donde está el robot. */
@@ -831,14 +832,14 @@ export class Game {
       this.tourWon = newPaint !== null;
       const lines: string[] = [];
       if (part) {
-        lines.push(`Ganaste: ${SLOT_NAMES[part]} «${PART_NAMES[rival.id][part]}».`);
+        lines.push(`Ganaste: ${slotName(part)} «${partName(rival.id, part)}».`);
         if (part === 'laterales' && rival.id === 'ryu') lines.push('Brick, Speedy y Titan ya pueden usar sus cuchillas laterales.');
         const complete = isUsable(progress, rival.id);
         if (complete) lines.push(`¡Ya tienes a ${rival.name} completo!`);
         const total = DROPS[rival.id].length;
         this.prize.show({
           image: this.thumbs(rival.id, part, 360),
-          title: `${SLOT_NAMES[part]} «${PART_NAMES[rival.id][part]}»`,
+          title: `${slotName(part)} «${partName(rival.id, part)}»`,
           sub: complete ? `¡Ya tienes a ${rival.name} completo! Ya lo puedes usar.` : `${progress.wins[rival.id]} de ${total} piezas de ${rival.name}`,
           still: this.settings.reducedMotion,
         });
@@ -847,19 +848,19 @@ export class Game {
       if (newPaint) {
         const sw = paintSwatch(isOriginal(this.picks[0] as RobotId) ? (this.picks[0] as RobotId) : 'brick', newPaint);
         const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-        lines.push(`<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${PAINTS[newPaint].name}.`);
+        lines.push(`<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i> Nueva pintura: ${paintName(newPaint)}.`);
         // ¿Era el último de su país? Se anuncia el país que se abre.
         const phase = phaseOf(this.tourIndex);
         const opened = PHASES.find((p) => p.from === this.tourIndex! + 1);
         if (isChampion(progress)) lines.push('¡Eres campeón del torneo!');
-        else if (opened) lines.push(`¡Campeón de ${phase.name}! Se abrió ${opened.name}.`);
+        else if (opened) lines.push(`¡Campeón de ${phaseName(phase.id)}! Se abrió ${phaseName(opened.id)}.`);
       }
       reward.innerHTML = lines.join(' ') || `Ya tienes todas las piezas de ${rival.name}.`;
       reward.hidden = false;
     }
     const next = this.tourWon && this.tourIndex !== null && this.tourIndex + 1 < RIVALS.length;
     const trip = next && phaseOf(this.tourIndex! + 1) !== phaseOf(this.tourIndex!);
-    rematchBtn.firstChild!.textContent = trip ? `Ir a ${phaseOf(this.tourIndex! + 1).name} ` : next ? 'Siguiente rival ' : 'Revancha ';
+    rematchBtn.firstChild!.textContent = trip ? `Ir a ${phaseName(phaseOf(this.tourIndex! + 1).id)} ` : next ? 'Siguiente rival ' : 'Revancha ';
   }
 
   private startBout(mode: ModeId): void {

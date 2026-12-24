@@ -29,8 +29,6 @@ export type RobotId = 'brick' | 'speedy' | 'titan';
 export interface RobotDef {
   id: RobotId;
   name: string;
-  /** Lo que hace especial al robot, en una línea. */
-  tagline: string;
   parts: RobotParts;
 }
 
@@ -38,19 +36,16 @@ export const ROBOTS: Record<RobotId, RobotDef> = {
   brick: {
     id: 'brick',
     name: 'Brick',
-    tagline: 'Chasis pesado: lento, pero casi no lo mueven.',
     parts: { chassis: CHASSIS.pesado, motors: MOTORS.normal, wheels: WHEELS.normales, shovel: SHOVELS.normal },
   },
   speedy: {
     id: 'speedy',
     name: 'Speedy',
-    tagline: 'Motores potentes: rapidísimo, pero sale volando fácil.',
     parts: { chassis: CHASSIS.ligero, motors: MOTORS.potente, wheels: WHEELS.normales, shovel: SHOVELS.normal },
   },
   titan: {
     id: 'titan',
     name: 'Titan',
-    tagline: 'Cuchilla grande: su embestida empuja más lejos, pero carga lento.',
     parts: { chassis: CHASSIS.normal, motors: MOTORS.normal, wheels: WHEELS.normales, shovel: SHOVELS.grande },
   },
 };
