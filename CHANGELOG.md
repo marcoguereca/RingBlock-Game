@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## Sin publicar (1.8)
+## [1.8.0] — 2026-12-24
 
 - **Tienda en computadora:** las burbujas de los retos, las piezas y los botones son más grandes.
 - **Taller en celular:** características y encabezado más compactos; se ven dos filas de piezas y la tercera se asoma.
