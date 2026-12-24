@@ -1,6 +1,6 @@
 # Mini Rumble
 
-**[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.4.1
+**[Jugar ahora](https://marcoguereca.github.io/RingBlock-Game/)** · Versión 1.5.0
 
 Mini-sumo de bloques para el navegador: saca al robot rival del ring. Se juega contra la
 computadora, en un torneo de 10 rivales (Japón y México) o con un amigo en el mismo teclado. En celular se juega

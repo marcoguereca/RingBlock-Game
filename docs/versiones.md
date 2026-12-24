@@ -30,6 +30,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.3.1`: sonido en iPhone, joystick y ventanas que se ajustan a la pantalla (2026-12-23).
 - `v1.4.0`: Battle Royale y sobrecalentamiento (2026-12-23).
 - `v1.4.1`: sonido en iPhone y botón Probar sonido (2026-12-23).
+- `v1.5.0`: nombre nuevo (Mini Rumble), español e inglés y arreglos en celular (2026-12-24).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 
@@ -38,6 +39,13 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 `.github/workflows/publicar.yml`: en cada subida a `main`, GitHub instala, corre las pruebas,
 revisa los tipos y compila. Si todo pasa, publica `dist/` en GitHub Pages; si algo falla, se
 queda la versión anterior. En las otras ramas y en los pull requests solo prueba.
+
+## Cloudflare
+
+El juego también se publica en Cloudflare (Workers), conectado a este repositorio: en cada subida a
+`main` corre `npm run build` y sube `dist/` con `npx wrangler deploy` (configuración en
+`wrangler.jsonc`, versión de Node en `.node-version`). La dirección es
+`mini-rumble.<apodo>.workers.dev`: ni el apodo ni el nombre del Worker llevan el nombre del autor.
 
 Los números de versión siguen la idea de [versionado semántico](https://semver.org/lang/es/):
 `1.1.0` agrega cosas sin romper, `1.0.1` solo corrige errores.
