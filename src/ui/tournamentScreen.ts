@@ -1,7 +1,7 @@
 import { paintSwatch } from '../data/paints';
 import { DROPS } from '../data/parts';
 import { PHASES, phaseOf, phaseRivals, RIVALS, type Phase } from '../data/tournament';
-import { isChampion, isPhaseOpen, phaseBeaten, type Progress, partsOf } from '../save/progress';
+import { isChampion, isPhaseOpen, phaseBeaten, type Progress } from '../save/progress';
 import { envName, paintName, partName, phaseName, rivalBlurb, slotName } from '../i18n/names';
 import { t } from '../i18n';
 
@@ -140,9 +140,9 @@ export class TournamentScreen {
       : t('tour.hidden', { place });
     const sw = paintSwatch('speedy', r.paint);
     const drops = DROPS[r.id];
-    const slot = drops[partsOf(p, r.id)];
+    const slot = drops[p.wins[r.id]];
     const piece = slot ? t('part.label', { slot: slotName(slot), name: partName(r.id, slot)! }) : null;
-    const count = t('tour.pieces', { n: partsOf(p, r.id), total: drops.length });
+    const count = t('tour.pieces', { n: p.wins[r.id], total: drops.length });
     const prize =
       state === 'beaten'
         ? piece

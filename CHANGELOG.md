@@ -6,8 +6,10 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 ## [1.6.0] — sin publicar
 
-- **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, racha, una pieza
-  cada 3 días, un dato de minisumo y botón para compartir.
+- **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, un dato de minisumo y
+  botón para compartir, en un puesto de snacks de las gradas.
+- **Racha:** un fuego en pixel art (dormido, encendido o triste), la semana de lunes a domingo y festejo al
+  cumplir.
 - **Corregido:** después de un Battle Royale, el juego fallaba al elegir robot hasta recargar la página.
 - **Sin emojis:** el fuego, el candado, las espadas y las flechas son dibujos en pixel art.
 

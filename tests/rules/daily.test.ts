@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DROPS, RIVAL_IDS } from '../../src/data/parts';
-import { DAILY_KEY, bestFor, dayKey, loadDaily, newDaily, recordChallenge, saveDaily, streakAt } from '../../src/save/daily';
-import { giveGift, isUsable, newProgress, owns, partCount, partsOf, recordWin, sanitizeProgress } from '../../src/save/progress';
+import { DAILY_KEY, bestFor, dayKey, loadDaily, moodAt, newDaily, recordChallenge, saveDaily, streakAt, weekAt, type Daily } from '../../src/save/daily';
 
 const store = (text?: string) => {
   const m = new Map<string, string>(text ? [[DAILY_KEY, text]] : []);
@@ -39,15 +37,19 @@ describe('marca y racha', () => {
     expect(recordChallenge(b.daily, '2027-01-05', 250).improved).toBe(true);
   });
 
-  it('toca pieza cada 3 días de racha, una sola vez por día', () => {
+  it('solo la primera vez del día se festeja, y en 7, 30 y 100 días más', () => {
     let d = newDaily();
-    const gifts: boolean[] = [];
-    for (const day of ['01', '02', '03', '03', '04', '05', '06']) {
-      const r = recordChallenge(d, `2027-01-${day}`, 300);
+    const marks: (number | null)[] = [];
+    for (let i = 1; i <= 8; i++) {
+      const r = recordChallenge(d, `2027-01-0${i}`, 300);
+      expect(r.fresh).toBe(true);
+      expect(recordChallenge(r.daily, `2027-01-0${i}`, 200).fresh).toBe(false);
       d = r.daily;
-      gifts.push(r.gift);
+      marks.push(r.milestone);
     }
-    expect(gifts).toEqual([false, false, true, false, false, false, true]);
+    expect(marks).toEqual([null, null, null, null, null, null, 7, null]);
+    expect(recordChallenge({ ...d, streak: 29 }, '2027-01-09', 300).milestone).toBe(30);
+    expect(recordChallenge({ ...d, streak: 99 }, '2027-01-09', 300).milestone).toBe(100);
   });
 
   it('con el reloj atrasado no se pierde ni se gana racha', () => {
@@ -55,7 +57,7 @@ describe('marca y racha', () => {
     const r = recordChallenge(d, '2027-01-02', 300);
     expect(r.daily.streak).toBe(1);
     expect(r.daily.last).toBe('2027-01-05');
-    expect(r.gift).toBe(false);
+    expect(r.fresh).toBe(false);
   });
 
   it('se guarda y un guardado dañado empieza de cero', () => {
@@ -68,40 +70,31 @@ describe('marca y racha', () => {
   });
 });
 
-describe('pieza de regalo', () => {
-  it('da la primera pieza que falta, primero de rivales vencidos', () => {
-    let p = newProgress();
-    p = recordWin(p, 0).progress; // Koi vencido: ya tiene su primera pieza
-    const g = giveGift(p)!;
-    expect(g.rival).toBe('koi');
-    expect(g.part).toBe(DROPS.koi[1]);
-    expect(owns(g.progress, 'koi', DROPS.koi[1])).toBe(true);
-    expect(g.progress.wins.koi).toBe(1); // la revancha no se vuelve más difícil
-    expect(partCount(g.progress).owned).toBe(2);
+const done = (...days: string[]): Daily => days.reduce((d, day) => recordChallenge(d, day, 300).daily, newDaily());
+
+describe('el fuego', () => {
+  it('apagado mientras hoy falta, encendido al cumplir, triste si se perdió', () => {
+    expect(moodAt(newDaily(), '2027-01-05')).toBe('off');
+    const d = done('2027-01-05');
+    expect(moodAt(d, '2027-01-05')).toBe('on');
+    expect(moodAt(d, '2027-01-06')).toBe('off');
+    expect(moodAt(d, '2027-01-07')).toBe('sad');
+    expect(moodAt(d, '2027-01-02')).toBe('on'); // reloj atrasado: no se apaga
   });
 
-  it('ganar después en el torneo no repite la pieza regalada', () => {
-    const gifted = giveGift(newProgress())!;
-    const after = recordWin(gifted.progress, 0);
-    expect(after.part).toBe(DROPS.koi[1]);
-    expect(partsOf(after.progress, 'koi')).toBe(2);
+  it('la semana va de lunes a domingo y marca los días cumplidos, aunque la racha se cortara', () => {
+    // 2027-01-04 es lunes.
+    const week = weekAt(done('2027-01-03', '2027-01-04', '2027-01-06'), '2027-01-07');
+    expect(week.map((w) => w.day)).toEqual(['04', '05', '06', '07', '08', '09', '10'].map((n) => `2027-01-${n}`));
+    expect(week.map((w) => w.done)).toEqual([true, false, true, false, false, false, false]);
+    expect(week.map((w) => w.today)).toEqual([false, false, false, true, false, false, false]);
+    expect(weekAt(newDaily(), '2027-01-10')[0].day).toBe('2027-01-04'); // en domingo sigue la misma semana
   });
 
-  it('la pieza se conserva al guardar y con todas ya no da más', () => {
-    let p = newProgress();
-    let given = 0;
-    for (let g = giveGift(p); g; g = giveGift(p)) {
-      p = g.progress;
-      given++;
-    }
-    expect(given).toBe(partCount(p).total);
-    for (const id of RIVAL_IDS) expect(isUsable(p, id)).toBe(true);
-    expect(partCount(sanitizeProgress(JSON.parse(JSON.stringify(p))))).toEqual(partCount(p));
-  });
-
-  it('un guardado viejo, sin regalos, sigue igual', () => {
-    const old = JSON.parse(JSON.stringify(recordWin(newProgress(), 0).progress));
-    delete old.gifts;
-    expect(partCount(sanitizeProgress(old)).owned).toBe(1);
+  it('los días cumplidos se guardan', () => {
+    const s = store();
+    saveDaily(s, done('2027-01-04', '2027-01-05'));
+    expect(loadDaily(s).days).toEqual(['2027-01-04', '2027-01-05']);
+    expect(loadDaily(store('{"version":1,"daily":{"days":["ayer",5]}}')).days).toEqual([]);
   });
 });

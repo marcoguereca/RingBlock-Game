@@ -729,3 +729,50 @@ body.prize-open #match-over { visibility: hidden; }
 .ico-swords { --px: var(--px-swords); }
 .ico-left:not(:empty)::before, .ico-lock:not(:empty)::before, .ico-swords:not(:empty)::before { margin-right: 0.4em; }
 .ico-fire { width: 11px; height: 13px; flex: none; background: var(--px-fire) center / contain no-repeat; image-rendering: pixelated; }
+
+/* Reto del día: el puesto de snacks se ve detrás; la racha a la izquierda y la tarjeta a la derecha. */
+#challenge { background: transparent; justify-content: flex-end; }
+#challenge .panel.menu { width: min(430px, 100%); }
+.streak { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; max-width: min(330px, 44vw); padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: 0 4px 0 var(--ink); text-align: left; }
+.streak p { margin: 0; }
+.streak b { display: block; font-size: 20px; line-height: 1.1; }
+.streak span { font-size: 13px; }
+.flame { display: inline-block; aspect-ratio: 6 / 7; background: var(--px-flameOff) center / contain no-repeat; image-rendering: pixelated; }
+[data-mood='on'] > .flame { background-image: var(--px-flameOn); }
+[data-mood='sad'] > .flame { background-image: var(--px-flameSad); }
+.streak > .flame { width: 54px; }
+#challenge-open .flame { width: 15px; margin-left: 8px; vertical-align: -3px; }
+#challenge-open b { margin-left: 4px; }
+.streak-week { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; text-align: center; }
+.streak-week li span { display: block; font-size: 11px; font-weight: 800; opacity: 0.6; }
+.streak-week li i { display: block; height: 24px; border: 2px solid #c9ccd6; border-radius: 7px; background: #eef0f5; }
+.streak-week li.done i { border-color: #ff8a1e; background: #fff1d6 var(--px-flameOn) center / auto 18px no-repeat; image-rendering: pixelated; }
+.streak-week li.today span { opacity: 1; }
+.streak-week li.today i { border-color: var(--ink); }
+.streak.celebrate > .flame { animation: flame-pop 0.9s ease-out 0.15s both; }
+.streak.celebrate p b { animation: flame-pop 0.6s ease-out 0.5s both; }
+.streak.celebrate li.today i { animation: flame-pop 0.6s ease-out 0.75s both; }
+@keyframes flame-pop { 0% { transform: scale(0.4); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .streak.celebrate * { animation: none !important; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .streak { padding: 6px 10px; }
+  .streak > .flame { width: 40px; }
+  .streak b { font-size: 17px; }
+  .streak span { font-size: 12px; }
+  .streak-week li i { height: 20px; }
+  .streak-week li.done i { background-size: auto 15px; }
+  #challenge .panel.menu { width: min(400px, 54vw); }
+  .streak { max-width: calc(100vw - min(400px, 54vw) - 44px); } /* que no se meta bajo la tarjeta */
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .streak { max-width: 380px; padding: 14px 16px; }
+  .streak > .flame { width: 72px; }
+  .streak b { font-size: 26px; }
+  .streak span { font-size: 15px; }
+}
+/* Parado: la racha arriba, la tarjeta abajo y el puesto en medio. */
+@media (orientation: portrait) {
+  #challenge { align-items: flex-end; justify-content: center; }
+  .streak { max-width: calc(100% - 28px); right: 14px; }
+  #challenge .panel.menu { max-height: 56dvh; }
+}

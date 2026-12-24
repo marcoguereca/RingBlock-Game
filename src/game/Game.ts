@@ -15,6 +15,7 @@ import { HazardView } from '../render/hazardView';
 import { PreviewView } from '../render/previewView';
 import { WorkshopScreen } from '../ui/workshopScreen';
 import { BENCH_TOP, WorkshopView } from '../render/workshopView';
+import { SnackView } from '../render/snackView';
 import { Effects } from '../render/effects';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
@@ -35,7 +36,7 @@ import { AI_LEVELS } from '../data/ai';
 import { paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress, partsOf, giveGift } from '../save/progress';
+import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -51,7 +52,7 @@ import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import { ChallengePanel, type ChallengeView } from '../ui/challengePanel';
 import { factFor } from '../i18n/facts';
 import { challengeBout, challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
-import { bestFor, dayKey, loadDaily, recordChallenge, saveDaily, streakAt, type Daily } from '../save/daily';
+import { bestFor, dayKey, loadDaily, recordChallenge, saveDaily, streakAt, type Daily, moodAt, weekAt } from '../save/daily';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
@@ -97,7 +98,7 @@ export class Game {
   /** Día que muestra el panel del reto (el de la pelea, aunque ya pasara la medianoche). */
   private panelDay = '';
   /** Lo que muestra el panel del reto sobre la última pelea. */
-  private challengeResult: { outcome: string; won: boolean; gift: string | null } | null = null;
+  private challengeResult: { outcome: string; won: boolean; fresh: boolean; milestone: string | null } | null = null;
   /** Robots de la computadora en Battle Royale, en los lugares que no son de personas. */
   private rivals: FighterId[] = [];
   private readonly sea: SeaView;
@@ -121,6 +122,7 @@ export class Game {
   /** Encoge las ventanas y tarjetas que no quepan en la pantalla. */
   private readonly unfit = keepFitted(document, '.overlay .panel, #prize .prize-box, #controls-panel .panel, #select .pick, #garage .stats-card');
   private readonly workshop = new WorkshopView();
+  private readonly snacks = new SnackView();
   /** Robot grande que gira en la mesa del taller. */
   private readonly garagePreview: PreviewView;
   private pendingMode: ModeId = 'arcade';
@@ -363,7 +365,7 @@ export class Game {
     });
     this.garagePreview = new PreviewView(0, 0, 0);
     this.garagePreview.root.position.y = BENCH_TOP;
-    this.scene.add(this.workshop.group, this.garagePreview.root);
+    this.scene.add(this.workshop.group, this.snacks.group, this.garagePreview.root);
     this.settingsPanel = new SettingsPanel(
       document,
       this.settings,
@@ -701,6 +703,7 @@ export class Game {
     document.getElementById('match-over')!.hidden = true;
     this.garage.hide();
     this.showIslandRobot();
+    this.showStreakButton();
     this.islandUi.setMode(this.pendingMode);
     this.islandUi.show();
     this.updateStationCard();
@@ -884,7 +887,7 @@ export class Game {
         this.prize.show({
           image: this.thumbs(rival.id, part, 360),
           title: piece,
-          sub: complete ? t('prize.completeUse', { rival: rival.name }) : t('prize.count', { n: partsOf(progress, rival.id), total, rival: rival.name }),
+          sub: complete ? t('prize.completeUse', { rival: rival.name }) : t('prize.count', { n: progress.wins[rival.id], total, rival: rival.name }),
           still: this.settings.reducedMotion,
         });
         this.sfx.saved();
@@ -1039,24 +1042,48 @@ export class Game {
     this.screen = 'menu';
     this.challengeResult = result;
     this.panelDay = day;
+    this.islandUi.hide(); // el puesto de snacks ocupa la pantalla
+    this.showChallengeRobot();
     this.challengePanel.show(this.challengeView(challengeFor(day)));
+  }
+
+  private showChallengeRobot(): void {
+    const id = this.challengeRobot();
+    this.garagePreview.setRobot(fighterBuild(this.progress, id), fighterPaint(this.progress, id));
+  }
+
+  /** El botón del menú lleva el fuego y los días de racha. */
+  private showStreakButton(): void {
+    const today = dayKey(new Date());
+    const n = streakAt(this.daily, today);
+    document.getElementById('challenge-open')!.dataset.mood = moodAt(this.daily, today);
+    document.getElementById('challenge-open-streak')!.textContent = n ? String(n) : '';
   }
 
   private challengeView(c: Challenge): ChallengeView {
     const names = c.rivals.map((id) => RIVALS.find((r) => r.id === id)!.name).join(' + ');
     const best = bestFor(this.daily, c.day);
     const result = this.challengeResult;
-    const streak = t('challenge.streak', { n: streakAt(this.daily, c.day) });
+    const streak = streakAt(this.daily, c.day);
+    const mood = moodAt(this.daily, c.day);
+    const letters = t('streak.week').split(' ');
+    const week = weekAt(this.daily, c.day);
     return {
+      mood,
+      streak: streak === 1 ? t('streak.one') : t('streak.days', { n: streak }),
+      streakState: t(`streak.${mood}`),
+      week: week.map((d, i) => ({ letter: letters[i], done: d.done, today: d.today })),
+      weekLabel: t('streak.weekLabel', { n: week.filter((d) => d.done).length }),
+      celebrate: !!result?.fresh,
+      milestone: result?.milestone ?? null,
       rule: t(`challenge.kind.${c.kind}`),
       desc: t(`challenge.desc.${c.kind}`),
       foe: t('challenge.foe', { rivals: names, place: envName(c.env) }),
-      mark: `${best === null ? t('challenge.none') : t('challenge.best', { time: seconds(best) })} · ${streak}`,
+      mark: best === null ? t('challenge.none') : t('challenge.best', { time: seconds(best) }),
       robot: fighterName(this.progress, this.challengeRobot()),
       play: t(result ? 'challenge.again' : 'challenge.play'),
       outcome: result?.outcome ?? null,
       won: !!result?.won,
-      gift: result?.gift ?? null,
       fact: result?.won ? factFor(c.day, getLang()) : null,
       canShare: best !== null,
     };
@@ -1071,7 +1098,7 @@ export class Game {
     const mine = roster(this.progress, 'tour');
     const at = mine.indexOf(this.challengeRobot());
     this.picks[0] = mine[(at + step + mine.length) % mine.length];
-    this.showIslandRobot();
+    this.showChallengeRobot();
     this.sfx.ui();
     this.challengePanel.show(this.challengeView(challengeFor(this.panelDay)));
   }
@@ -1129,23 +1156,19 @@ export class Game {
 
   private settleChallenge(): void {
     const { c, verdict, ticks } = this.run!;
-    let gift: string | null = null;
+    let fresh = false;
+    let milestone: string | null = null;
     let outcome: string;
     if (verdict === 'won') {
       const recorded = recordChallenge(this.daily, c.day, ticks, isStarterRobot(this.buildFor(0)));
       this.daily = recorded.daily;
       saveDaily(browserStorage(), this.daily);
       outcome = t(recorded.improved ? 'challenge.record' : 'challenge.won', { time: seconds(ticks) });
-      const given = recorded.gift ? giveGift(this.progress) : null;
-      if (given) {
-        this.progress = given.progress;
-        saveProgress(browserStorage(), this.progress);
-        const part = t('part.label', { slot: slotName(given.part), name: partName(given.rival, given.part)! });
-        gift = t('challenge.gift', { n: this.daily.streak, part });
-        this.sfx.saved();
-      }
+      fresh = recorded.fresh;
+      if (recorded.milestone) milestone = t(`streak.m${recorded.milestone as 7 | 30 | 100}`);
+      if (fresh) this.sfx.saved();
     } else outcome = t(`challenge.lost.${verdict!}`);
-    this.challengeResult = { outcome, won: verdict === 'won', gift };
+    this.challengeResult = { outcome, won: verdict === 'won', fresh, milestone };
   }
 
   /** Deja todo como en una pelea normal. */
@@ -1363,9 +1386,10 @@ export class Game {
     const selecting = this.screen === 'select';
     const inGarage = this.screen === 'garage';
     // Qué lugar se ve: el ring (elegir robot y pelea), el taller-isla o las islitas del torneo.
-    const inIsland = this.screen === 'island' || this.screen === 'menu';
+    const inSnacks = this.screen === 'menu' && this.challengePanel.visible; // el reto del día
+    const inIsland = (this.screen === 'island' || this.screen === 'menu') && !inSnacks;
     const inTour = this.screen === 'tour';
-    const inRing = !inIsland && !inTour && !inGarage;
+    const inRing = !inIsland && !inTour && !inGarage && !inSnacks;
     const inIntro = this.screen === 'intro';
     if (inIntro) {
       this.intro.update(animDt);
@@ -1374,6 +1398,12 @@ export class Game {
     }
     this.workshop.group.visible = inGarage;
     if (inGarage) this.workshop.applyCamera(this.camera);
+    this.snacks.group.visible = inSnacks;
+    if (inSnacks) {
+      const still = this.settings.reducedMotion;
+      this.snacks.update(still ? 0 : performance.now() / 1000, !still && !!this.challengeResult?.fresh);
+      this.snacks.applyCamera(this.camera);
+    }
     this.arenaView.group.visible = inRing && !bigRing;
     this.bigArenaView.group.visible = inRing && bigRing;
     this.effects.mesh.visible = inRing;
@@ -1383,8 +1413,9 @@ export class Game {
     if (inIsland) this.island.update(animDt);
     if (inTour) this.tourView.update(animDt);
     for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage && !inIntro;
-    this.garagePreview.root.visible = inGarage;
-    if (inGarage) this.garagePreview.update(dt, performance.now() / 1000);
+    this.garagePreview.root.visible = inGarage || inSnacks;
+    this.garagePreview.root.position.y = inSnacks ? 0 : BENCH_TOP; // en el taller, sobre la mesa
+    if (inGarage || inSnacks) this.garagePreview.update(dt, performance.now() / 1000);
     this.previews.forEach((p, i) => {
       p.root.visible = selecting && !(i === 1 && this.royale?.people === 1);
       if (selecting) p.update(dt, performance.now() / 1000);

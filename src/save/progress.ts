@@ -17,8 +17,6 @@ export interface Progress {
   paints: Record<RobotId, PaintId>;
   /** Victorias contra cada rival (tope: sus piezas). De aquí salen las piezas ganadas. */
   wins: Record<RivalId, number>;
-  /** Piezas de rival regaladas por la racha del reto del día. No vuelven más difícil la revancha. */
-  gifts: Record<RivalId, number>;
   /** Cómo está armado cada robot en el taller (los rivales, cuando ya los tienes completos). */
   builds: Record<PartSource, Build>;
   /** Combinaciones guardadas con nombre. */
@@ -52,7 +50,7 @@ function defaultBuild(id: PartSource): Build {
 export function isUsable(p: Progress, id: FighterId): boolean {
   if (id.startsWith('c:')) return !!comboOf(p, id);
   const source = id as PartSource;
-  return isOriginal(source) || partsOf(p, source) >= DROPS[source].length;
+  return isOriginal(source) || p.wins[source] >= DROPS[source].length;
 }
 
 export function comboOf(p: Progress, id: FighterId): Combo | undefined {
@@ -84,24 +82,9 @@ export function newProgress(): Progress {
     beaten: 0,
     paints: { brick: 'original', speedy: 'original', titan: 'original' },
     wins: Object.fromEntries(RIVAL_IDS.map((id) => [id, 0])) as Record<RivalId, number>,
-    gifts: Object.fromEntries(RIVAL_IDS.map((id) => [id, 0])) as Record<RivalId, number>,
     builds: Object.fromEntries(PART_SOURCES.map((id) => [id, defaultBuild(id)])) as Record<PartSource, Build>,
     saved: [],
   };
-}
-
-/** Cuántas piezas de ese rival tienes (ganadas y regaladas). */
-export function partsOf(p: Progress, id: RivalId): number {
-  return Math.min(DROPS[id].length, p.wins[id] + p.gifts[id]);
-}
-
-/** La pieza de la racha: la primera que falte, antes de los rivales que ya venciste. */
-export function giveGift(p: Progress): { progress: Progress; rival: RivalId; part: Slot } | null {
-  const order = [...RIVALS.slice(0, p.beaten), ...RIVALS.slice(p.beaten)];
-  const rival = order.find((r) => partsOf(p, r.id) < DROPS[r.id].length)?.id;
-  if (!rival) return null;
-  const part = DROPS[rival][partsOf(p, rival)];
-  return { progress: { ...p, gifts: { ...p.gifts, [rival]: p.gifts[rival] + 1 } }, rival, part };
 }
 
 /**
@@ -110,13 +93,13 @@ export function giveGift(p: Progress): { progress: Progress; rival: RivalId; par
  */
 export function owns(p: Progress, source: PartSource, slot: Slot): boolean {
   if (isOriginal(source)) return slot !== 'laterales' || p.wins.ryu > 0;
-  return DROPS[source].slice(0, partsOf(p, source)).includes(slot);
+  return DROPS[source].slice(0, p.wins[source]).includes(slot);
 }
 
 /** Piezas de rival ganadas y cuántas hay. */
 export function partCount(p: Progress): { owned: number; total: number } {
   return {
-    owned: RIVAL_IDS.reduce((n, id) => n + partsOf(p, id), 0),
+    owned: RIVAL_IDS.reduce((n, id) => n + p.wins[id], 0),
     total: RIVAL_IDS.reduce((n, id) => n + DROPS[id].length, 0),
   };
 }
@@ -178,11 +161,6 @@ export function sanitizeProgress(raw: unknown): Progress {
     const n = wins[id];
     out.wins[id] = Math.min(DROPS[id].length, Math.max(1, typeof n === 'number' && Number.isFinite(n) ? Math.floor(n) : 1));
   });
-  const gifts = record(r.gifts);
-  for (const id of RIVAL_IDS) {
-    const n = gifts[id];
-    if (typeof n === 'number' && Number.isFinite(n)) out.gifts[id] = Math.min(DROPS[id].length, Math.max(0, Math.floor(n)));
-  }
   const unlocked = unlockedPaints(out);
   const paints = record(r.paints);
   for (const id of ROBOT_ORDER) {
@@ -223,9 +201,9 @@ export function recordWin(p: Progress, index: number): { progress: Progress; new
   const rival = index <= p.beaten ? RIVALS[index] : undefined;
   if (!rival) return { progress: p, newPaint: null, part: null };
   const advance = index === p.beaten;
-  const part = DROPS[rival.id][partsOf(p, rival.id)] ?? null;
+  const part = DROPS[rival.id][p.wins[rival.id]] ?? null;
   if (!advance && !part) return { progress: p, newPaint: null, part: null };
-  const wins = { ...p.wins, [rival.id]: Math.min(DROPS[rival.id].length, p.wins[rival.id] + 1) };
+  const wins = part ? { ...p.wins, [rival.id]: p.wins[rival.id] + 1 } : p.wins;
   return {
     progress: { ...p, wins, beaten: p.beaten + (advance ? 1 : 0) },
     newPaint: advance ? rival.paint : null,

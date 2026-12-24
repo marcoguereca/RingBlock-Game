@@ -1,6 +1,6 @@
 # Diseño: racha al estilo Duolingo y reto semanal con skins
 
-Fecha: 2026-12-24 · Estado: por aprobar
+Fecha: 2026-12-24 · Estado: aprobado (2026-12-24); 1.6 construida, 1.7 pendiente
 
 ## Para qué
 Dar dos motivos para volver: el **reto diario** cuida una racha y el **reto semanal** arma una skin pieza

@@ -10,7 +10,15 @@ export interface ChallengeView {
   play: string;
   outcome: string | null;
   won: boolean;
-  gift: string | null;
+  /** Racha: cómo está el fuego, cuántos días y la semana. */
+  mood: 'on' | 'off' | 'sad';
+  streak: string;
+  streakState: string;
+  week: { letter: string; done: boolean; today: boolean }[];
+  weekLabel: string;
+  /** Primera vez que se cumple hoy: se festeja. */
+  celebrate: boolean;
+  milestone: string | null;
   fact: string | null;
   canShare: boolean;
 }
@@ -65,7 +73,8 @@ export class ChallengePanel {
     this.text('challenge-play', view.play);
     this.text('challenge-note', '');
     this.text('challenge-outcome', view.outcome);
-    this.text('challenge-gift', view.gift);
+    this.text('challenge-milestone', view.milestone);
+    this.showStreak(view);
     this.text('challenge-fact', view.fact);
     this.el('challenge-outcome').classList.toggle('won', view.won);
     this.el('challenge-share').hidden = !view.canShare;
@@ -82,10 +91,32 @@ export class ChallengePanel {
 
   hide(): void {
     this.panel.hidden = true;
+    this.el('streak').classList.remove('celebrate');
   }
 
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
+  }
+
+  private showStreak(view: ChallengeView): void {
+    const box = this.el('streak');
+    box.dataset.mood = view.mood;
+    box.classList.toggle('celebrate', view.celebrate);
+    this.text('streak-count', view.streak);
+    this.text('streak-state', view.streakState);
+    const week = this.el('streak-week');
+    week.setAttribute('aria-label', view.weekLabel);
+    week.replaceChildren(
+      ...view.week.map((day) => {
+        const li = this.root.createElement('li');
+        li.classList.toggle('done', day.done);
+        li.classList.toggle('today', day.today);
+        const letter = this.root.createElement('span');
+        letter.textContent = day.letter;
+        li.append(letter, this.root.createElement('i'));
+        return li;
+      }),
+    );
   }
 
   private el(id: string): HTMLElement {
