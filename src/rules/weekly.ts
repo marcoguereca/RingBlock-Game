@@ -21,17 +21,29 @@ export interface WeeklyChallenge {
 type Spec = [rivals: RivalId[], env: EnvironmentId, wins: number, sides: boolean | null];
 
 const SPECS: Record<SkinId, [Spec[], Spec[]]> = {
-  polar: [
-    [[['tanuki'], 'nevado', 2, null], [['saru'], 'nevado', 1, null], [['koi', 'tanuki'], 'nevado', 1, false]],
-    [[['kitsune'], 'nevado', 2, true], [['ryu'], 'volcan', 1, null], [['kitsune', 'saru'], 'nevado', 1, null]],
+  luchador: [
+    [[['axolotl'], 'trajinera', 2, null], [['coyote'], 'desierto', 1, null], [['axolotl', 'coyote'], 'desierto', 1, false]],
+    [[['colibri'], 'desierto', 2, true], [['quetzal'], 'lluvia', 1, null], [['coyote', 'quetzal'], 'desierto', 1, null]],
   ],
-  pirata: [
+  taquero: [
     [[['koi'], 'mar', 2, null], [['axolotl'], 'trajinera', 1, null], [['koi', 'axolotl'], 'mar', 1, false]],
     [[['tanuki'], 'mar', 2, true], [['quetzal'], 'lluvia', 1, null], [['axolotl', 'quetzal'], 'mar', 1, null]],
   ],
-  astro: [
-    [[['colibri'], 'desierto', 2, null], [['coyote'], 'desierto', 1, null], [['colibri', 'coyote'], 'desierto', 1, false]],
+  tiburon: [
+    [[['koi'], 'mar', 2, null], [['tanuki'], 'mar', 1, null], [['koi', 'tanuki'], 'mar', 1, false]],
+    [[['axolotl'], 'trajinera', 2, true], [['ryu'], 'volcan', 1, null], [['axolotl', 'koi'], 'mar', 1, null]],
+  ],
+  dino: [
+    [[['tanuki'], 'nevado', 2, null], [['saru'], 'nevado', 1, null], [['koi', 'tanuki'], 'nevado', 1, false]],
     [[['kitsune'], 'azotea', 2, true], [['coyote', 'quetzal'], 'desierto', 1, null], [['jaguar'], 'piramide', 1, null]],
+  ],
+  samurai: [
+    [[['kitsune'], 'nevado', 2, null], [['saru'], 'nevado', 1, null], [['kitsune', 'saru'], 'nevado', 1, false]],
+    [[['koi'], 'mar', 2, true], [['ryu'], 'volcan', 1, null], [['kitsune', 'tanuki'], 'nevado', 1, null]],
+  ],
+  abeja: [
+    [[['colibri'], 'desierto', 2, null], [['coyote'], 'desierto', 1, null], [['colibri', 'coyote'], 'desierto', 1, false]],
+    [[['kitsune'], 'azotea', 2, true], [['quetzal'], 'lluvia', 1, null], [['colibri', 'quetzal'], 'desierto', 1, null]],
   ],
 };
 

@@ -1,10 +1,11 @@
 import type { RobotId } from './robots';
+import { isSkin } from './skins';
 
 // Pinturas de los robots (ARQUITECTURA.md §2.10 y etapa 6). Solo cambian el color: los números
 // del robot son los mismos. "Original" son los colores de los diseños de Marco; las demás se ganan
 // en el torneo. Provisionales.
 
-export type PaintId = 'original' | 'cobalto' | 'jade' | 'ceniza' | 'grana' | 'oro' | 'rosa' | 'turquesa' | 'arena' | 'quetzal' | 'jaguar' | 'polar' | 'pirata' | 'astro' | 'polar-estandarte' | 'pirata-estandarte' | 'astro-estandarte';
+export type PaintId = 'original' | 'cobalto' | 'jade' | 'ceniza' | 'grana' | 'oro' | 'rosa' | 'turquesa' | 'arena' | 'quetzal' | 'jaguar' | 'luchador' | 'taquero' | 'tiburon' | 'dino' | 'samurai' | 'abeja' | 'luchador-estandarte' | 'taquero-estandarte' | 'tiburon-estandarte' | 'dino-estandarte' | 'samurai-estandarte' | 'abeja-estandarte';
 
 export interface Paint {
   id: PaintId;
@@ -29,18 +30,24 @@ export const PAINTS: Record<PaintId, Paint> = {
   quetzal: { id: 'quetzal', main: 0x0f8f5f, accent: 0xd3262e },
   jaguar: { id: 'jaguar', main: 0x17171c, accent: 0xf2b21c },
   // Skins (versión 1.7): la pintura y, con bandera, el estandarte.
-  polar: { id: 'polar', main: 0x3f9fe0, accent: 0xf4f7fb },
-  pirata: { id: 'pirata', main: 0x5a2f1c, accent: 0xe5b53a },
-  astro: { id: 'astro', main: 0xe8ebf2, accent: 0x7a3cf0 },
-  'polar-estandarte': { id: 'polar-estandarte', main: 0xbfeaff, accent: 0x1e4fa3, flag: 0xd8432f },
-  'pirata-estandarte': { id: 'pirata-estandarte', main: 0x14151a, accent: 0xe5b53a, flag: 0x14151a },
-  'astro-estandarte': { id: 'astro-estandarte', main: 0x241a4a, accent: 0x2ad1c9, flag: 0x2ad1c9 },
+  luchador: { id: 'luchador', main: 0x2657d6, accent: 0xe5b53a },
+  taquero: { id: 'taquero', main: 0xf4f7fb, accent: 0xd8432f },
+  tiburon: { id: 'tiburon', main: 0x3f6f9a, accent: 0xf4f7fb },
+  dino: { id: 'dino', main: 0x4caf3f, accent: 0xffd23f },
+  samurai: { id: 'samurai', main: 0x8f1f2b, accent: 0xe5b53a },
+  abeja: { id: 'abeja', main: 0xffc21f, accent: 0x1c1d24 },
+  'luchador-estandarte': { id: 'luchador-estandarte', main: 0xd8432f, accent: 0xffd23f, flag: 0x2657d6 },
+  'taquero-estandarte': { id: 'taquero-estandarte', main: 0x1f7a3a, accent: 0xf6efe0, flag: 0x3fbf57 },
+  'tiburon-estandarte': { id: 'tiburon-estandarte', main: 0x14324f, accent: 0x8fd0f2, flag: 0x3f6f9a },
+  'dino-estandarte': { id: 'dino-estandarte', main: 0x235c2a, accent: 0xf07a1a, flag: 0xf07a1a },
+  'samurai-estandarte': { id: 'samurai-estandarte', main: 0x1c1d24, accent: 0xd8432f, flag: 0xf4f7fb },
+  'abeja-estandarte': { id: 'abeja-estandarte', main: 0x1c1d24, accent: 0xffc21f, flag: 0xf07a1a },
 };
 
-export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 'grana', 'oro', 'rosa', 'turquesa', 'arena', 'quetzal', 'jaguar', 'polar', 'pirata', 'astro', 'polar-estandarte', 'pirata-estandarte', 'astro-estandarte'];
+export const PAINT_ORDER: PaintId[] = ['original', 'cobalto', 'jade', 'ceniza', 'grana', 'oro', 'rosa', 'turquesa', 'arena', 'quetzal', 'jaguar', 'luchador', 'taquero', 'tiburon', 'dino', 'samurai', 'abeja', 'luchador-estandarte', 'taquero-estandarte', 'tiburon-estandarte', 'dino-estandarte', 'samurai-estandarte', 'abeja-estandarte'];
 
 /** Las pinturas de skin no se ven hasta tenerlas (si no, la lista no cabe en el celular). */
-export const isSkinPaint = (id: PaintId) => id.startsWith('polar') || id.startsWith('pirata') || id.startsWith('astro');
+export const isSkinPaint = (id: PaintId) => isSkin(id.replace('-estandarte', ''));
 
 /** Colores originales de cada robot que una pintura reemplaza (deben coincidir con los modelos). */
 export const ROBOT_BASE_COLORS: Record<RobotId, { main: number; accent: number }> = {

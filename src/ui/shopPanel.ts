@@ -9,7 +9,7 @@ export interface ShopRow {
   lead: string;
   piece: string;
   /** Qué mejora y qué empeora, o null si solo cambia cómo se ve. */
-  fx: [string, string] | null;
+  fx: [string, string?] | null;
   /** Dibujo de la meta (CSS url) y de la pieza (CSS url o colores de la pintura). */
   icon: string;
   gift: ShopArt;
@@ -136,9 +136,13 @@ export class ShopPanel {
         const stats = this.make('span', 'stats');
         const up = this.make('i', 'up');
         up.textContent = `+ ${row.fx[0]}`;
-        const down = this.make('i', 'down');
-        down.textContent = `- ${row.fx[1]}`;
-        stats.append(up, down);
+        stats.append(up);
+        // Las laterales solo mejoran la carga: no hay nada que restar.
+        if (row.fx[1]) {
+          const down = this.make('i', 'down');
+          down.textContent = `- ${row.fx[1]}`;
+          stats.append(down);
+        }
         mid.append(stats);
       }
       const go = this.make('span', 'go');

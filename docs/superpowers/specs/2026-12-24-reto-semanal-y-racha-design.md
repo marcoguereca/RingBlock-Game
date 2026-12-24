@@ -31,7 +31,8 @@ El reto diario ya construido se queda. Cambia esto:
   saltado. Máximo dos.
 
 ## Skins
-- Cada skin dura 2 semanas y el ciclo empieza el lunes 2026-12-21: explorador polar, pirata y astronauta.
+- Cada skin dura 2 semanas y el ciclo empieza el lunes 2026-12-21: luchador, taquero,
+  tiburón, dino, samurái y abeja (cambio aprobado el 2026-12-24: sustituyen a polar, pirata y astronauta).
 - Semana 1: carcasa, motores y llantas. Semana 2: cuchilla, cuchillas laterales y **estandarte** (una
   pintura de lujo con bandera; reemplaza a la pintura, que ahora es el regalo).
 - Las piezas **cambian la pelea**, con ventaja y desventaja, y se montan en el taller o con «Usar mi skin».
@@ -45,7 +46,7 @@ El reto diario ya construido se queda. Cambia esto:
 
 ## Orden
 1. **1.6:** racha visual y puesto de snacks (publicada).
-2. **1.7:** reto semanal, las tres skins, la tienda, el estadio grande y los iconos de bloques.
+2. **1.7:** reto semanal, las seis skins, la tienda, el estadio grande y los iconos de bloques.
 
 ## Fuera de alcance
 Recordatorios al celular (piden servidor), récords en línea, compras.

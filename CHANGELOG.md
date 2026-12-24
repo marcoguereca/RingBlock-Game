@@ -7,7 +7,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 ## [1.7.0] — sin publicar
 
 - **Reto semanal:** tres peleas por semana; cada una da una pieza de la skin, en orden.
-- **Skins:** explorador polar, pirata y astronauta, de dos semanas cada una. Sus piezas cambian la pelea, con
+- **Skins:** luchador, taquero, tiburón, dino, samurái y abeja, de dos semanas cada una. Sus piezas cambian la pelea, con
   ventaja y desventaja. Lo que no ganes vuelve cuando regresa la skin.
 - **Tienda del torneo:** estación nueva del estadio, con tu robot en una vitrina y las piezas que faltan
   transparentes. Con retos pendientes, el puesto tiene una llama y focos.

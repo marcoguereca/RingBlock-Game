@@ -20,12 +20,12 @@ const big = parseArena(RING_GRANDE);
 
 describe('semana y skin', () => {
   it('cambia el lunes y cada skin dura dos semanas', () => {
-    expect(weekOf('2026-12-24')).toEqual({ monday: '2026-12-21', skin: 'polar', half: 0 });
+    expect(SKIN_IDS).toEqual(['luchador', 'taquero', 'tiburon', 'dino', 'samurai', 'abeja']);
+    expect(weekOf('2026-12-24')).toEqual({ monday: '2026-12-21', skin: 'luchador', half: 0 });
     expect(weekOf('2026-12-27')).toEqual(weekOf('2026-12-21'));
-    expect(weekOf('2026-12-28')).toEqual({ monday: '2026-12-28', skin: 'polar', half: 1 });
-    expect(weekOf('2027-01-04').skin).toBe('pirata');
-    expect(weekOf('2027-01-18').skin).toBe('astro');
-    expect(weekOf('2027-02-01')).toEqual({ monday: '2027-02-01', skin: 'polar', half: 0 });
+    expect(weekOf('2026-12-28')).toEqual({ monday: '2026-12-28', skin: 'luchador', half: 1 });
+    expect(['2027-01-04', '2027-01-18', '2027-02-01', '2027-02-15', '2027-03-01'].map((d) => weekOf(d).skin)).toEqual(SKIN_IDS.slice(1));
+    expect(weekOf('2027-03-15')).toEqual({ monday: '2027-03-15', skin: 'luchador', half: 0 });
   });
 
   it('una fecha anterior al estreno no rompe nada', () => {
@@ -62,7 +62,7 @@ function wins(c: WeeklyChallenge, robot: number, knobs: AiKnobs, attempt: number
 }
 
 describe('retos de la semana', () => {
-  // El del estandarte de astronauta es contra Jaguar a propósito: solo da un adorno.
+  // El del estandarte de Dino es contra Jaguar a propósito: solo da un adorno.
   it('todos se pueden ganar con el robot inicial', () => {
     const impossible: string[] = [];
     for (const skin of SKIN_IDS) {
@@ -82,29 +82,29 @@ describe('retos de la semana', () => {
 describe('piezas de skin', () => {
   it('no se tienen hasta ganarlas, y luego se pueden montar', () => {
     const p = newProgress();
-    expect(owns(p, 'polar', 'carcasa')).toBe(false);
-    expect(setPart(p, 'brick', 'carcasa', 'polar')).toBe(p);
-    const won = grantSkin(p, 'polar', 'carcasa');
-    expect(owns(won, 'polar', 'carcasa')).toBe(true);
-    expect(setPart(won, 'brick', 'carcasa', 'polar').builds.brick.carcasa).toBe('polar');
-    expect(grantSkin(won, 'polar', 'carcasa')).toBe(won);
+    expect(owns(p, 'luchador', 'carcasa')).toBe(false);
+    expect(setPart(p, 'brick', 'carcasa', 'luchador')).toBe(p);
+    const won = grantSkin(p, 'luchador', 'carcasa');
+    expect(owns(won, 'luchador', 'carcasa')).toBe(true);
+    expect(setPart(won, 'brick', 'carcasa', 'luchador').builds.brick.carcasa).toBe('luchador');
+    expect(grantSkin(won, 'luchador', 'carcasa')).toBe(won);
   });
 
   it('la pintura y el estandarte abren sus colores', () => {
     let p = newProgress();
     expect(unlockedPaints(p)).toEqual(['original']);
-    p = grantSkin(grantSkin(p, 'polar', 'pintura'), 'pirata', 'estandarte');
-    expect(unlockedPaints(p)).toEqual(['original', 'polar', 'pirata-estandarte']);
+    p = grantSkin(grantSkin(p, 'luchador', 'pintura'), 'taquero', 'estandarte');
+    expect(unlockedPaints(p)).toEqual(['original', 'luchador', 'taquero-estandarte']);
   });
 
   it('se guardan, y un guardado anterior queda igual', () => {
-    const won = setPart(grantSkin(newProgress(), 'astro', 'llantas'), 'brick', 'llantas', 'astro');
+    const won = setPart(grantSkin(newProgress(), 'abeja', 'llantas'), 'brick', 'llantas', 'abeja');
     const back = sanitizeProgress(JSON.parse(JSON.stringify(won)));
-    expect(back.skins.astro).toEqual(['llantas']);
-    expect(back.builds.brick.llantas).toBe('astro');
+    expect(back.skins.abeja).toEqual(['llantas']);
+    expect(back.builds.brick.llantas).toBe('abeja');
     const old = sanitizeProgress({ beaten: 0 });
-    expect(old.skins).toEqual({ polar: [], pirata: [], astro: [] });
-    expect(sanitizeProgress({ skins: { polar: ['nada', 'carcasa', 'carcasa'] } }).skins.polar).toEqual(['carcasa']);
+    expect(old.skins).toEqual(Object.fromEntries(SKIN_IDS.map((id) => [id, []])));
+    expect(sanitizeProgress({ skins: { luchador: ['nada', 'carcasa', 'carcasa'] } }).skins.luchador).toEqual(['carcasa']);
   });
 });
 

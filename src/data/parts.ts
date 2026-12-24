@@ -73,9 +73,12 @@ export const CATALOG: Record<PartSource, Kit> = {
   quetzal: rival('quetzal', 1.05, { power: 1.45, force: 1.05, charge: 1.15 }, { charge: 0.85, wind: 2 }, [1.3, 10, 30, 4], 1.2),
   jaguar: rival('jaguar', 1.5, { power: 1.25, force: 1.1, charge: 1.1 }, { grip: 'alto', charge: 1.1 }, [1.45, 14, 34, 4]),
   // Skins del reto semanal: algo mejor y algo peor en cada pieza.
-  polar: rival('polar', 1.5, { power: 1.6, force: 0.9 }, { grip: 'alto', dash: -1 }, [1.2, 10, 30, 4], 1.2),
-  pirata: rival('pirata', 0.8, { power: 0.9, force: 1.2 }, { steps: -1, grip: 'bajo' }, [0.95, 6, 18, 5], 1.3),
-  astro: rival('astro', 0.75, { power: 1.55, charge: 1.15 }, { noSlide: true, wind: 1.5, dash: 1, charge: 1.1 }, [1.35, 14, 36, 4], 1.25),
+  luchador: rival('luchador', 1.4, { power: 1.1, force: 1.2, charge: 1.1 }, { grip: 'alto', dash: -1 }, [1.3, 10, 28, 3], 1.3),
+  taquero: rival('taquero', 1.25, { power: 1.5, force: 0.9 }, { steps: 1, grip: 'alto' }, [1.1, 8, 24, 3], 1.2),
+  tiburon: rival('tiburon', 0.8, { power: 1.6, charge: 1.1 }, { wind: 2, dash: 1 }, [1.15, 10, 30, 5], 1.25),
+  dino: rival('dino', 1.6, { power: 0.9, force: 1.2 }, { grip: 'alto', charge: 1.1 }, [1.45, 14, 34, 3], 1.3),
+  samurai: rival('samurai', 0.9, { power: 1.2, force: 0.9, charge: 0.9 }, { charge: 0.85, wind: 2 }, [0.95, 5, 18, 5], 1.15),
+  abeja: rival('abeja', 0.7, { power: 1.8, force: 0.75 }, { steps: -1, grip: 'bajo' }, [0.9, 6, 16, 5], 1.2),
 };
 
 export const SIDE_SOURCES: PartSource[] = PART_SOURCES.filter((id) => CATALOG[id].side !== undefined);

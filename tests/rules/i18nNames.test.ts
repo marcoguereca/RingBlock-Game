@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setLang } from '../../src/i18n';
+import { setLang, t } from '../../src/i18n';
 import { barLabels } from '../../src/ui/robotBars';
 import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, robotTagline, slotName, stationName, winTitle } from '../../src/i18n/names';
 import { AI_LEVEL_ORDER } from '../../src/data/ai';
@@ -7,6 +7,7 @@ import { ENVIRONMENTS, type EnvironmentId } from '../../src/data/environments';
 import { PAINT_ORDER } from '../../src/data/paints';
 import { DROPS, RIVAL_IDS, SLOTS } from '../../src/data/parts';
 import { ROBOT_ORDER } from '../../src/data/robots';
+import { SKIN_IDS } from '../../src/data/skins';
 import { PHASES } from '../../src/data/tournament';
 import { STATIONS } from '../../src/render/islandView';
 
@@ -24,6 +25,13 @@ describe.each(['es', 'en'] as const)('nombres en %s', (lang) => {
       for (const slot of DROPS[id]) expect(partName(id, slot), `${id} ${slot}`).toBeTruthy();
     }
     for (const slot of SLOTS) expect([slotName(slot), slotName(slot, true)].every(Boolean), slot).toBe(true);
+    for (const id of SKIN_IDS) {
+      expect(t(`skin.${id}`), id).toBeTruthy();
+      for (const slot of SLOTS) {
+        expect(partName(id, slot), `${id} ${slot}`).toBeTruthy();
+        expect(t(`fx.${id}.${slot}`).split('|')[0], `${id} ${slot}`).toBeTruthy();
+      }
+    }
     for (const id of ROBOT_ORDER) expect(robotTagline(id), id).toBeTruthy();
     for (const id of AI_LEVEL_ORDER) expect(levelName(id), id).toBeTruthy();
     for (const s of STATIONS) expect(stationName(s.id), s.id).toBeTruthy();

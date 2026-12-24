@@ -3,7 +3,7 @@ import type { Slot } from './parts';
 // Las skins del reto semanal (versión 1.7). Cada una dura dos semanas: la primera da carcasa, motores y
 // llantas; la segunda, cuchilla, laterales y un estandarte (pintura de lujo con bandera).
 
-export const SKIN_IDS = ['polar', 'pirata', 'astro'] as const;
+export const SKIN_IDS = ['luchador', 'taquero', 'tiburon', 'dino', 'samurai', 'abeja'] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
 /** Lo que se gana de una skin. La pintura es el regalo de bienvenida. */

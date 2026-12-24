@@ -1380,7 +1380,7 @@ export class Game {
       const done = owned.includes(w.piece);
       const state = done ? 'done' : open ? 'now' : 'lock';
       if (!done) open = false;
-      const fx = isSlot(w.piece) ? (t(`fx.${skin}.${w.piece}`).split('|') as [string, string]) : null;
+      const fx = isSlot(w.piece) ? (t(`fx.${skin}.${w.piece}`).split('|') as [string, string?]) : null;
       return {
         state,
         goal: this.goalText(w),
