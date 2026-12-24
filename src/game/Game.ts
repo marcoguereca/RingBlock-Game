@@ -36,7 +36,7 @@ import { paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
 import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress, partsOf, giveGift } from '../save/progress';
-import { fighterBuild, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
+import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
 import { TournamentScreen } from '../ui/tournamentScreen';
@@ -94,8 +94,8 @@ export class Game {
   private run: { c: Challenge; dashes: number; verdict: Verdict | null; ticks: number; after: number } | null = null;
   private daily: Daily = loadDaily(browserStorage());
   private readonly challengePanel: ChallengePanel;
-  /** Robot con el que se juega el reto (uno de los tuyos). */
-  private challengeRobot: FighterId = 'brick';
+  /** Día que muestra el panel del reto (el de la pelea, aunque ya pasara la medianoche). */
+  private panelDay = '';
   /** Lo que muestra el panel del reto sobre la última pelea. */
   private challengeResult: { outcome: string; won: boolean; gift: string | null } | null = null;
   /** Robots de la computadora en Battle Royale, en los lugares que no son de personas. */
@@ -271,7 +271,7 @@ export class Game {
     );
     this.challengePanel = new ChallengePanel(document, {
       back: () => this.showIsland(),
-      play: () => this.startChallenge(),
+      play: () => this.startChallenge(this.panelDay),
       pick: (step) => this.pickChallengeRobot(step),
       share: () => this.shareChallenge(),
     });
@@ -577,7 +577,7 @@ export class Game {
     const all = (p: PaintId): RobotPaints => ({ brick: p, speedy: p, titan: p });
     const p2 = rival ? all('original') : this.opponent.kind === 'cpu' ? all('original') : this.p2Paints;
     const rosters: [FighterId[], FighterId[]] = [roster(this.progress, rival ? 'tour' : 'match'), roster(this.progress, 'match')];
-    const picks = this.picks.map((id, i) => (rosters[i].includes(id) ? id : i === 0 ? 'brick' : 'titan'));
+    const picks: FighterId[] = duelPicks(this.picks, rosters);
     const royale = this.royale;
     if (royale) this.rivals = this.pickRivals(royale.count - royale.people, picks.slice(0, royale.people), rosters[1]);
     this.setPicks(picks, picks.map((id, i) => this.paintFor(i, id)));
@@ -852,7 +852,7 @@ export class Game {
 
   /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
   private backFromMatch(): void {
-    if (this.run) this.showChallenge();
+    if (this.run) this.showChallenge(this.run.c.day);
     else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
     else this.showIsland();
   }
@@ -1038,6 +1038,7 @@ export class Game {
     this.showIsland();
     this.screen = 'menu';
     this.challengeResult = result;
+    this.panelDay = day;
     this.challengePanel.show(this.challengeView(challengeFor(day)));
   }
 
@@ -1046,13 +1047,12 @@ export class Game {
     const best = bestFor(this.daily, c.day);
     const result = this.challengeResult;
     const streak = t('challenge.streak', { n: streakAt(this.daily, c.day) });
-    if (!roster(this.progress, 'tour').includes(this.challengeRobot)) this.challengeRobot = 'brick';
     return {
       rule: t(`challenge.kind.${c.kind}`),
       desc: t(`challenge.desc.${c.kind}`),
       foe: t('challenge.foe', { rivals: names, place: envName(c.env) }),
       mark: `${best === null ? t('challenge.none') : t('challenge.best', { time: seconds(best) })} · ${streak}`,
-      robot: fighterName(this.progress, this.challengeRobot),
+      robot: fighterName(this.progress, this.challengeRobot()),
       play: t(result ? 'challenge.again' : 'challenge.play'),
       outcome: result?.outcome ?? null,
       won: !!result?.won,
@@ -1062,14 +1062,18 @@ export class Game {
     };
   }
 
+  /** El robot elegido en el taller; si todavía está incompleto, Brick. */
+  private challengeRobot(): FighterId {
+    return roster(this.progress, 'tour').includes(this.picks[0]) ? this.picks[0] : 'brick';
+  }
+
   private pickChallengeRobot(step: number): void {
     const mine = roster(this.progress, 'tour');
-    const at = Math.max(0, mine.indexOf(this.challengeRobot));
-    this.challengeRobot = mine[(at + step + mine.length) % mine.length];
-    this.picks[0] = this.challengeRobot;
+    const at = mine.indexOf(this.challengeRobot());
+    this.picks[0] = mine[(at + step + mine.length) % mine.length];
     this.showIslandRobot();
     this.sfx.ui();
-    this.challengePanel.show(this.challengeView(challengeFor(dayKey(new Date()))));
+    this.challengePanel.show(this.challengeView(challengeFor(this.panelDay)));
   }
 
   private startChallenge(day = dayKey(new Date())): void {
@@ -1082,7 +1086,7 @@ export class Game {
     this.opponent = { kind: 'cpu', level: 'normal' };
     this.royale = c.kind === 'royale' ? { count: 3, people: 1, level: 'normal' } : null;
     this.run = { c, dashes: 0, verdict: null, ticks: 0, after: 0 };
-    this.picks[0] = this.challengeRobot;
+    this.picks[0] = this.challengeRobot();
     this.setEnvironment(c.env);
     this.setPicks(this.seats().map((i) => this.idAt(i)), this.seats().map((i) => this.paintFor(i, this.idAt(i))));
     this.hud.setTip(c.kind === 'hazard' ? (envTip(c.env) ?? null) : null);
@@ -1109,17 +1113,21 @@ export class Game {
     if (dashes && run.c.kind === 'three') this.hud.setNote(t('challenge.dashes', { n: Math.max(0, DASHES - run.dashes) }));
     if (run.verdict === null) {
       run.verdict = judge(run.c, events);
-      if (run.verdict) run.ticks = this.bout.clock;
+      if (run.verdict) {
+        run.ticks = this.bout.clock;
+        // Se guarda ya: salir o reiniciar mientras cae el rival no borra la victoria.
+        this.settleChallenge();
+      }
       if (run.verdict === 'charge') this.hud.setNote(t('challenge.lost.charge'));
       return false;
     }
     // Un momento para ver la caída antes de volver al panel.
     if (++run.after < 60) return false;
-    this.finishChallenge();
+    this.showChallenge(run.c.day);
     return true;
   }
 
-  private finishChallenge(): void {
+  private settleChallenge(): void {
     const { c, verdict, ticks } = this.run!;
     let gift: string | null = null;
     let outcome: string;
@@ -1138,7 +1146,6 @@ export class Game {
       }
     } else outcome = t(`challenge.lost.${verdict!}`);
     this.challengeResult = { outcome, won: verdict === 'won', gift };
-    this.showChallenge(c.day);
   }
 
   /** Deja todo como en una pelea normal. */

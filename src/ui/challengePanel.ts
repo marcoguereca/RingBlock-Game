@@ -26,8 +26,13 @@ export interface ChallengeActions {
 export class ChallengePanel {
   private readonly panel: HTMLElement;
   private readonly onKey = (e: KeyboardEvent) => {
-    if (!this.visible || e.defaultPrevented || !this.root.getElementById('settings')!.hidden) return;
-    if (e.code === 'Escape') this.actions.back();
+    if (!this.visible || !this.root.getElementById('settings')!.hidden) return;
+    // Escape sí respeta que otro panel ya lo haya usado. Las flechas no: el teclado de la pelea las
+    // marca siempre como suyas.
+    if (e.code === 'Escape') {
+      if (e.defaultPrevented) return;
+      this.actions.back();
+    } else if (!this.root.getElementById('controls-panel')!.hidden) return;
     else if (e.code === 'ArrowLeft') this.actions.pick(-1);
     else if (e.code === 'ArrowRight') this.actions.pick(1);
     else return;
@@ -64,8 +69,10 @@ export class ChallengePanel {
     this.text('challenge-fact', view.fact);
     this.el('challenge-outcome').classList.toggle('won', view.won);
     this.el('challenge-share').hidden = !view.canShare;
+    // El foco va a «Jugar» solo al abrir: al cambiar de robot se queda en la flecha.
+    const opening = this.panel.hidden;
     this.panel.hidden = false;
-    this.el('challenge-play').focus();
+    if (opening) this.el('challenge-play').focus();
   }
 
   /** Aviso corto bajo los botones ("¡Copiado!" o el texto para copiar a mano). */

@@ -34,7 +34,7 @@ export const FACTS: readonly { es: string; en: string }[] = [
   { es: 'Cuando dos robots están bien hechos, las llantas pueden decidir la pelea.', en: 'When two robots are well built, the tires can decide the match.' }, // R
   { es: 'Existe el micro sumo: robots de hasta 100 gramos que caben en un cubo de 5 cm.', en: 'Micro sumo: robots up to 100 grams that fit in a 5 cm cube.' }, // W
   { es: 'En el nano sumo, el robot cabe en un cubo de 2.5 centímetros.', en: 'In nano sumo, the robot fits in a 2.5 centimeter cube.' }, // W
-  { es: 'En la clase grande de Japón, cada robot pesa hasta 3 kilos.', en: 'In Japan’s big class, each robot weighs up to 3 kilograms.' }, // F, W
+  { es: 'En Japón hay una clase de sumo para robots de hasta 3 kilos.', en: 'Japan has a sumo class for robots of up to 3 kilograms.' }, // F, W
   { es: 'Hay una clase hecha solo con piezas de LEGO.', en: 'There is a class for robots made only of LEGO pieces.' }, // W
   { es: 'El primer torneo de robots de sumo se hizo en Japón en 1989, como prueba.', en: 'The first robot sumo tournament was a 1989 trial run in Japan.' }, // W
   { es: 'El primer torneo oficial de sumo de robots en Japón fue en 1990.', en: 'Japan’s first official robot sumo tournament was held in 1990.' }, // W

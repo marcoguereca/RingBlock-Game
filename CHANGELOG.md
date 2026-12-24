@@ -8,6 +8,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, racha, una pieza
   cada 3 días, un dato de minisumo y botón para compartir.
+- **Corregido:** después de un Battle Royale, el juego fallaba al elegir robot hasta recargar la página.
 - **Sin emojis:** el fuego, el candado, las espadas y las flechas son dibujos en pixel art.
 
 ## [1.5.0] — 2026-12-24

@@ -23,6 +23,12 @@ export function roster(p: Progress, where: Where): FighterId[] {
   return [...ROBOT_ORDER, ...rivals, ...p.saved.map((c) => `c:${c.id}` as const)];
 }
 
+/** Los robots de los dos jugadores; después de un Battle Royale quedaban tres o cuatro guardados. */
+export function duelPicks(picks: readonly FighterId[], rosters: [FighterId[], FighterId[]]): [FighterId, FighterId] {
+  const pick = (i: 0 | 1): FighterId => (rosters[i].includes(picks[i]) ? picks[i] : i === 0 ? 'brick' : 'titan');
+  return [pick(0), pick(1)];
+}
+
 /** Casillas que ya tienes de ese robot (de un rival incompleto, solo las ganadas). */
 export function ownedSlots(p: Progress, id: FighterId): Slot[] {
   if (!(RIVAL_IDS as FighterId[]).includes(id)) return [...SLOTS];

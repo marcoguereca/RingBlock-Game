@@ -148,7 +148,9 @@ export class TournamentScreen {
         ? piece
           ? t('tour.again', { piece, count })
           : t('tour.haveAll', { n: drops.length })
-        : t('tour.prize', { piece: piece!, paint: paintName(r.paint) });
+        : piece
+          ? t('tour.prize', { piece, paint: paintName(r.paint) })
+          : t('tour.prizePaint', { paint: paintName(r.paint) });
     $('tour-prize').innerHTML = known ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${prize}` : '';
     const fight = $('tour-fight') as HTMLButtonElement;
     fight.disabled = !known;

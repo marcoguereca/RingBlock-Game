@@ -627,3 +627,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.6, páginas separadas (2026-12-24):** GitHub Pages publica las ramas `version-*` (pruebas) y Cloudflare publica `main`. Las dos tienen su propio avance guardado.
 - **1.6, reto del día (2026-12-24):** `rules/challenge.ts` arma el reto con la fecha; `save/daily.ts` guarda mejor tiempo y racha; las piezas de la racha van en `gifts`, aparte de las victorias, para no endurecer el torneo.
 - **1.6, sin emojis (2026-12-24):** los iconos son pixel art en `ui/pixelIcons.ts` (el iPhone pintaba símbolos como emoji); `tests/rules/icons.test.ts` lo vigila.
+- **1.6, revisión (2026-12-24):** corregido un fallo que venía desde la 1.3 (después de un Battle Royale, elegir robot fallaba hasta recargar); la victoria del reto se guarda en cuanto se decide; el reto diario ya no incluye a Jaguar ni «sin embestir» contra Ryu o Quetzal, porque casi nadie los ganaba.

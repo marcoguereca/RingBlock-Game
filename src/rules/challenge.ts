@@ -36,6 +36,9 @@ function hash(text: string): number {
 
 const make = (kind: ChallengeKind, rivals: RivalId[], env: EnvironmentId): Challenge => ({ day: '', kind, rivals, env, seed: hash(`${kind} ${rivals.join('+')} ${env}`) });
 
+/** Casi nadie los gana (medido con la computadora jugando): romperían la racha del reto diario. */
+const tooHard = (c: Challenge) => c.rivals.includes('jaguar') || (c.kind === 'nocharge' && (c.rivals[0] === 'ryu' || c.rivals[0] === 'quetzal'));
+
 /** Todas las combinaciones que pueden tocar. La prueba comprueba que cada una se puede ganar. */
 export function allChallenges(): Challenge[] {
   const out: Challenge[] = [];
@@ -48,7 +51,7 @@ export function allChallenges(): Challenge[] {
     }
     rivals.forEach((a, i) => rivals.slice(i + 1).forEach((b) => out.push(make('royale', [a.id, b.id], a.environment))));
   }
-  return out;
+  return out.filter((c) => !tooHard(c));
 }
 
 const rivalOf = (id: RivalId): Rival => RIVALS.find((r) => r.id === id)!;

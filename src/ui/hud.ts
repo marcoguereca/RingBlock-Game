@@ -142,8 +142,10 @@ export class Hud {
     if (bout.phase === 'roundOver' && bout.lastResult) {
       const r = bout.lastResult;
       if (r.reason === 'out') return [t('hud.roundFor', { who: this.spoken[r.winner] }), bout.wins.join(' – '), String(r.winner)];
-      if (r.reason === 'draw') return [t('hud.draw'), t('hud.replay'), ''];
-      return [t('hud.time'), t('hud.replay'), ''];
+      // En el reto del día no se repite: ahí se acaba el intento.
+      const again = bout.winsNeeded > 1 ? t('hud.replay') : '';
+      if (r.reason === 'draw') return [t('hud.draw'), again, ''];
+      return [t('hud.time'), again, ''];
     }
     return null;
   }

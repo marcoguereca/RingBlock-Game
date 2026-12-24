@@ -21,6 +21,8 @@ export class IslandScreen {
   private readonly onKey = (e: KeyboardEvent) => {
     // Sin revisar defaultPrevented: el teclado de la pelea marca flechas, WASD, F y L como suyas.
     if (!this.visible || e.repeat || this.blocked()) return;
+    // Con el foco en «Reto de hoy», Enter y espacio pulsan ese botón, no entran a la estación.
+    if ((e.code === 'Enter' || e.code === 'Space') && (e.target as HTMLElement).id === 'challenge-open') return;
     const dirs: Record<string, MoveDir> = {
       ArrowLeft: { dx: -1, dz: 0 },
       KeyA: { dx: -1, dz: 0 },
