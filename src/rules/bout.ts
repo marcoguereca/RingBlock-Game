@@ -27,6 +27,8 @@ export interface BoutState {
   /** Veces que se ha repetido el asalto actual (empate o tiempo). */
   repeats: number;
   wins: number[];
+  /** Asaltos que hay que ganar (2 en la partida normal, 1 en el reto del día). */
+  winsNeeded: number;
   phase: BoutPhase;
   /** Pasos que faltan de la cuenta regresiva o de la pausa entre asaltos. */
   phaseTicks: number;
@@ -52,7 +54,7 @@ export type BoutEvent =
   | { type: 'roundResult'; result: RoundResult }
   | { type: 'matchOver'; winner: number };
 
-export function createBout(arena: Arena, mode: ModeConfig, stats: RobotStats[], seed?: number, hazard: Hazard | null = null): BoutState {
+export function createBout(arena: Arena, mode: ModeConfig, stats: RobotStats[], seed?: number, hazard: Hazard | null = null, winsNeeded = WINS_NEEDED): BoutState {
   const bout: BoutState = {
     mode,
     baseArena: arena,
@@ -61,6 +63,7 @@ export function createBout(arena: Arena, mode: ModeConfig, stats: RobotStats[], 
     round: 1,
     repeats: 0,
     wins: stats.map(() => 0),
+    winsNeeded,
     phase: 'countdown',
     phaseTicks: 0,
     clock: 0,
@@ -78,7 +81,7 @@ export function createBout(arena: Arena, mode: ModeConfig, stats: RobotStats[], 
 
 /** Revancha: misma configuración, marcador en cero. */
 export function rematch(bout: BoutState, seed?: number): BoutState {
-  return createBout(bout.baseArena, bout.mode, bout.stats, seed, bout.hazardDef);
+  return createBout(bout.baseArena, bout.mode, bout.stats, seed, bout.hazardDef, bout.winsNeeded);
 }
 
 /** Segundos que le quedan al asalto (0 cuando se acabó). */
@@ -113,7 +116,7 @@ export function stepBout(bout: BoutState, intents: readonly Intent[]): BoutEvent
       events.push(...step(bout.match, idle)); // deja terminar la caída
       if (--bout.phaseTicks <= 0) {
         const r = bout.lastResult!;
-        if (r.winner >= 0 && bout.wins[r.winner] >= WINS_NEEDED) {
+        if (r.winner >= 0 && bout.wins[r.winner] >= bout.winsNeeded) {
           bout.phase = 'matchOver';
           bout.matchWinner = r.winner;
           events.push({ type: 'matchOver', winner: r.winner });
