@@ -21,7 +21,7 @@ const DROOPY = [
   'ROOKOOOOKOOR', 'ROOBOOOOOOOR', 'ROOBOOOOOOOR', 'ROOOKKKKOOOR', '.ROKOOOOKOR.', '.RROOOOOORR.', '...RRRRRR...',
 ];
 
-export type IconName = 'fire' | 'lock' | 'swords' | 'left' | 'right' | 'flameOn' | 'flameOff' | 'flameSad' | 'check' | 'royale';
+export type IconName = 'fire' | 'lock' | 'swords' | 'left' | 'right' | 'flameOn' | 'flameOff' | 'flameSad' | 'check' | 'royale' | 'shield';
 
 export const ICONS: Record<IconName, PixelIcon> = {
   check: mono(['.......#', '......##', '.....###', '#...###.', '##.###..', '#####...', '.###....', '..#.....']),
@@ -36,6 +36,11 @@ export const ICONS: Record<IconName, PixelIcon> = {
   fire: {
     rows: ['....R....', '...RR....', '...RRR...', '..RORR.R.', '.RROOORR.', 'RROOOORR.', 'RROYOOORR', 'RROYYOORR', 'RROYYYORR', '.RROYYOR.', '..RRRRR..'],
     colors: { R: '#e8331c', O: '#ff8a1e', Y: '#ffd23f' },
+  },
+  // Protector de racha.
+  shield: {
+    rows: ['BBBBBBBBB', 'BLLLBLLLB', 'BLLLBLLLB', 'BBBBBBBBB', 'BLLLBLLLB', '.BLLBLLB.', '..BLBLB..', '...BBB...', '....B....'],
+    colors: { B: '#1f5fb0', L: '#59a5ff' },
   },
   lock: mono(['..###..', '.#...#.', '.#...#.', '#######', '#######', '###.###', '###.###', '#######', '#######']),
   swords: mono(['#.......#', '##.....##', '.##...##.', '..##.##..', '...###...', '..##.##..', '###...###', '.##...##.', '#.#...#.#']),

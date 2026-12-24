@@ -8,6 +8,9 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Tienda en computadora:** las burbujas de los retos, las piezas y los botones son más grandes.
 - **Taller en celular:** características y encabezado más compactos; se ven dos filas de piezas y la tercera se asoma.
+- **Puesto del referee:** el reto del día tiene su propio edificio, aparte de la tienda, con la llama de la racha encima.
+- **Pantalla del reto más sencilla:** una frase del referee, tu racha y un botón. Al ganar por primera vez en el día hay festejo.
+- **Menú:** una llamita con tus días de racha sustituye al botón «Reto de hoy». La tienda ya no tiene esa pestaña.
 
 ## [1.7.0] — 2026-12-24
 

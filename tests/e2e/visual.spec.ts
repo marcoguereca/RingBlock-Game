@@ -41,6 +41,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
     await page.locator('#island-ui [data-rules="pro"]').tap();
     // 2 jugadores no se puede en celular: su estación queda apagada.
     await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown'); // pasa por la tienda
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#station-name')).toHaveText('2 jugadores');
     await expect(page.locator('#station-enter')).toBeDisabled();
@@ -88,7 +89,8 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
 
   // Elegir robot (2 jugadores): Jugar abre la pantalla, cada jugador cambia y confirma, y empieza la pelea.
   await expect(page.locator('#island-ui')).toBeVisible();
-  await page.keyboard.press('ArrowDown'); // 1 jugador → 2 jugadores
+  await page.keyboard.press('ArrowDown'); // 1 jugador → tienda
+  await page.keyboard.press('ArrowDown'); // tienda → 2 jugadores
   await expect(page.locator('#station-name')).toHaveText('2 jugadores');
   await page.keyboard.press('Enter');
   await expect(page.locator('#select')).toBeVisible();

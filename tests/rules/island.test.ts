@@ -17,11 +17,10 @@ describe('taller-isla', () => {
     expect(Math.abs(shop.prop[0]) <= 8 && Math.abs(shop.prop[1]) <= 6).toBe(true);
   });
 
-  it('con las flechas se llega a cualquier estación en 1 o 2 pasos', () => {
+  it('con las flechas se llega a cualquier estación en 3 pasos o menos', () => {
     for (let from = 0; from < STATIONS.length; from++) {
-      const one = new Set(DIRS.map(([dx, dz]) => stationInDirection(from, dx, dz)));
-      const two = new Set([...one].flatMap((m) => DIRS.map(([dx, dz]) => stationInDirection(m, dx, dz))));
-      const reach = new Set([from, ...one, ...two]);
+      let reach = new Set([from]);
+      for (let step = 0; step < 3; step++) reach = new Set([...reach, ...[...reach].flatMap((m) => DIRS.map(([dx, dz]) => stationInDirection(m, dx, dz)))]);
       expect(reach.size, `desde ${STATIONS[from].id}`).toBe(STATIONS.length);
     }
   });

@@ -1,26 +1,26 @@
-// Panel del reto del día, encima del estadio: la regla antes de jugar y, al volver, cómo te fue.
+// La pantalla del reto del día, encima del ring del referee: una frase, la racha y un botón grande.
+
+import type { ChallengeStage } from './challengeStage';
 
 export interface ChallengeView {
-  rule: string;
-  desc: string;
-  foe: string;
-  /** Mejor tiempo de hoy y racha. */
-  mark: string;
+  stage: ChallengeStage;
+  /** Lo que dice el referee. */
+  say: string;
+  /** Nombre del robot que vas a usar. */
   robot: string;
-  play: string;
-  outcome: string | null;
-  won: boolean;
   /** Racha: cómo está el fuego, cuántos días y la semana. */
   mood: 'on' | 'off' | 'sad';
-  streak: string;
-  streakState: string;
+  count: number;
+  label: string;
   week: { letter: string; done: boolean; today: boolean }[];
   weekLabel: string;
-  /** Primera vez que se cumple hoy: se festeja. */
-  celebrate: boolean;
-  milestone: string | null;
-  fact: string | null;
-  canShare: boolean;
+  shields: number;
+  shieldsLabel: string;
+  button: string;
+  /** Enlace para volver a jugar cuando ya se cumplió. */
+  more: string | null;
+  /** Festejo de la primera victoria del día. */
+  party: { title: string; milestone: string | null; fact: string } | null;
 }
 
 export interface ChallengeActions {
@@ -29,10 +29,13 @@ export interface ChallengeActions {
   /** -1 = robot anterior, 1 = siguiente. */
   pick(step: number): void;
   share(): void;
+  /** Cierra el festejo. */
+  next(): void;
 }
 
 export class ChallengePanel {
   private readonly panel: HTMLElement;
+  private stage: ChallengeStage = 'ready';
   private readonly onKey = (e: KeyboardEvent) => {
     if (!this.visible || !this.root.getElementById('settings')!.hidden) return;
     // Escape sí respeta que otro panel ya lo haya usado. Las flechas no: el teclado de la pelea las
@@ -40,7 +43,7 @@ export class ChallengePanel {
     if (e.code === 'Escape') {
       if (e.defaultPrevented) return;
       this.actions.back();
-    } else if (!this.root.getElementById('controls-panel')!.hidden) return;
+    } else if (!this.root.getElementById('controls-panel')!.hidden || this.stage === 'celebrate') return;
     else if (e.code === 'ArrowLeft') this.actions.pick(-1);
     else if (e.code === 'ArrowRight') this.actions.pick(1);
     else return;
@@ -53,10 +56,10 @@ export class ChallengePanel {
   ) {
     this.panel = this.el('challenge');
     this.el('challenge-back').addEventListener('click', () => actions.back());
-    this.el('challenge-play').addEventListener('click', () => actions.play());
-    this.el('challenge-prev').addEventListener('click', () => actions.pick(-1));
-    this.el('challenge-next').addEventListener('click', () => actions.pick(1));
-    this.el('challenge-share').addEventListener('click', () => actions.share());
+    this.el('challenge-play').addEventListener('click', () => (this.stage === 'done' ? actions.share() : actions.play()));
+    this.el('challenge-more').addEventListener('click', () => actions.play());
+    this.el('challenge-robot').addEventListener('click', () => actions.pick(1));
+    this.el('challenge-continue').addEventListener('click', () => actions.next());
     window.addEventListener('keydown', this.onKey);
   }
 
@@ -65,23 +68,26 @@ export class ChallengePanel {
   }
 
   show(view: ChallengeView): void {
-    this.text('challenge-rule', view.rule);
-    this.text('challenge-desc', view.desc);
-    this.text('challenge-foe', view.foe);
-    this.text('challenge-mark', view.mark);
-    this.text('challenge-robot', view.robot);
-    this.text('challenge-play', view.play);
-    this.text('challenge-note', '');
-    this.text('challenge-outcome', view.outcome);
-    this.text('challenge-milestone', view.milestone);
+    const opening = this.panel.hidden || this.stage !== view.stage;
+    this.stage = view.stage;
+    this.text('challenge-say', view.say);
+    this.el('challenge-robot').title = view.robot;
     this.showStreak(view);
-    this.text('challenge-fact', view.fact);
-    this.el('challenge-outcome').classList.toggle('won', view.won);
-    this.el('challenge-share').hidden = !view.canShare;
-    // El foco va a «Jugar» solo al abrir: al cambiar de robot se queda en la flecha.
-    const opening = this.panel.hidden;
+    const play = this.el('challenge-play');
+    play.textContent = view.button;
+    play.classList.toggle('blue', view.stage === 'done');
+    this.text('challenge-more', view.more);
+    this.text('challenge-note', '');
+    const party = this.el('challenge-party');
+    party.hidden = !view.party;
+    this.text('party-title', view.party?.title ?? null);
+    this.text('challenge-milestone', view.party?.milestone ?? null);
+    this.text('challenge-fact', view.party?.fact ?? null);
+    // Durante el festejo, lo de atrás no recibe el foco del teclado.
+    for (const behind of this.panel.querySelectorAll<HTMLElement>(':scope > :not(#challenge-party)')) behind.inert = !!view.party;
     this.panel.hidden = false;
-    if (opening) this.el('challenge-play').focus();
+    // El foco va al botón grande al abrir o al cambiar de momento; al cambiar de robot se queda donde está.
+    if (opening) this.el(view.party ? 'challenge-continue' : 'challenge-play').focus();
   }
 
   /** Aviso corto bajo los botones ("¡Copiado!" o el texto para copiar a mano). */
@@ -91,7 +97,6 @@ export class ChallengePanel {
 
   hide(): void {
     this.panel.hidden = true;
-    this.el('streak').classList.remove('celebrate');
   }
 
   dispose(): void {
@@ -99,11 +104,13 @@ export class ChallengePanel {
   }
 
   private showStreak(view: ChallengeView): void {
-    const box = this.el('streak');
-    box.dataset.mood = view.mood;
-    box.classList.toggle('celebrate', view.celebrate);
-    this.text('streak-count', view.streak);
-    this.text('streak-state', view.streakState);
+    this.panel.dataset.mood = view.mood;
+    this.text('streak-count', String(view.count));
+    this.text('streak-label', view.label);
+    const shields = this.el('streak-shields');
+    shields.hidden = !view.shields;
+    shields.setAttribute('aria-label', view.shieldsLabel);
+    shields.replaceChildren(...Array.from({ length: view.shields }, () => this.root.createElement('i')));
     const week = this.el('streak-week');
     week.setAttribute('aria-label', view.weekLabel);
     week.replaceChildren(
