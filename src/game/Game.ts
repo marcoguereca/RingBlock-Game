@@ -16,6 +16,11 @@ import { PreviewView } from '../render/previewView';
 import { WorkshopScreen } from '../ui/workshopScreen';
 import { BENCH_TOP, WorkshopView } from '../render/workshopView';
 import { SnackView } from '../render/snackView';
+import { ShopView, type ShopLook } from '../render/shopView';
+import { ShopPanel, type ShopArt, type ShopRow, type ShopScreenView } from '../ui/shopPanel';
+import { SKIN_IDS, weekPieces, type SkinPiece } from '../data/skins';
+import { challengesOf, weeklyBout, type WeeklyChallenge } from '../rules/weekly';
+import { addWin, loadWeekly, saveWeekly, weekOf, winsOf, type Weekly } from '../save/weekly';
 import { Effects } from '../render/effects';
 import { Music } from '../audio/music';
 import { Sfx } from '../audio/sfx';
@@ -33,10 +38,10 @@ import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
-import { paintSwatch, type PaintId } from '../data/paints';
-import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
+import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
+import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { grantSkin, isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -52,7 +57,7 @@ import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
 import { ChallengePanel, type ChallengeView } from '../ui/challengePanel';
 import { factFor } from '../i18n/facts';
 import { challengeBout, challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
-import { bestFor, dayKey, loadDaily, recordChallenge, saveDaily, streakAt, type Daily, moodAt, weekAt } from '../save/daily';
+import { bestFor, dayKey, grantShield, loadDaily, recordChallenge, saveDaily, streakAt, type Daily, moodAt, weekAt } from '../save/daily';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
@@ -66,6 +71,18 @@ const TICK = 1 / TICK_RATE;
 /** island = taller-isla · menu = dificultad o Battle Royale (sobre la isla) · tour = islitas del torneo. */
 type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
+
+const isSlot = (p: SkinPiece): p is Slot => (SLOTS as readonly string[]).includes(p);
+
+/** Pelea de reto en curso: la del día o una de la semana (`weekly`). */
+interface Run {
+  c: Challenge;
+  dashes: number;
+  verdict: Verdict | null;
+  ticks: number;
+  after: number;
+  weekly?: { w: WeeklyChallenge; week: ReturnType<typeof weekOf> };
+}
 
 /** Segundos con un decimal (30 pasos = 1 s). */
 const seconds = (ticks: number) => (ticks / TICK_RATE).toFixed(1);
@@ -92,7 +109,14 @@ export class Game {
   /** Battle Royale en curso (o por empezar), o null en las peleas de 2. */
   private royale: RoyaleSetup | null = null;
   /** Reto del día en curso, o null en las demás peleas. */
-  private run: { c: Challenge; dashes: number; verdict: Verdict | null; ticks: number; after: number } | null = null;
+  private run: Run | null = null;
+  private weekly: Weekly = loadWeekly(browserStorage());
+  private readonly shopPanel: ShopPanel;
+  private readonly shopView = new ShopView();
+  /** La vitrina enseña la skin completa en vez de lo que ya tienes. */
+  private shopFull = false;
+  /** Lo que la tienda dice sobre la última pelea, y la pieza que cae si se ganó. */
+  private shopResult: { banner: string; piece: SkinPiece | null } | null = null;
   private daily: Daily = loadDaily(browserStorage());
   private readonly challengePanel: ChallengePanel;
   /** Día que muestra el panel del reto (el de la pelea, aunque ya pasara la medianoche). */
@@ -277,6 +301,25 @@ export class Game {
       pick: (step) => this.pickChallengeRobot(step),
       share: () => this.shareChallenge(),
     });
+    this.shopPanel = new ShopPanel(document, {
+      back: () => this.showIsland(),
+      play: (row) => this.startWeekly(row),
+      daily: () => {
+        this.sfx.ui();
+        this.showChallenge();
+      },
+      full: (on) => {
+        this.shopFull = on;
+        this.sfx.ui();
+        this.refreshShop();
+      },
+      wear: () => this.wearSkin(),
+      pick: (step) => this.pickShopRobot(step),
+    });
+    document.getElementById('challenge-tab-skin')!.addEventListener('click', () => {
+      this.sfx.ui();
+      this.showShop();
+    });
     document.getElementById('challenge-open')!.addEventListener('click', () => {
       this.sfx.ui();
       this.showChallenge();
@@ -365,7 +408,7 @@ export class Game {
     });
     this.garagePreview = new PreviewView(0, 0, 0);
     this.garagePreview.root.position.y = BENCH_TOP;
-    this.scene.add(this.workshop.group, this.snacks.group, this.garagePreview.root);
+    this.scene.add(this.workshop.group, this.snacks.group, this.shopView.group, this.garagePreview.root);
     this.settingsPanel = new SettingsPanel(
       document,
       this.settings,
@@ -489,6 +532,7 @@ export class Game {
       const r = RIVALS.find((x) => x.id === id)!;
       return stockBuild(r.id, !!r.blades);
     }
+    if (this.run?.weekly && player === 0) return withSides(this.baseBuild(player, id), this.run.weekly.w.sides);
     if (this.royale && this.isCpu(player)) return this.baseBuild(player, id);
     const rival = player === 1 && this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) return stockBuild(rival.id, !!rival.blades);
@@ -855,7 +899,8 @@ export class Game {
 
   /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
   private backFromMatch(): void {
-    if (this.run) this.showChallenge(this.run.c.day);
+    if (this.run?.weekly) this.showShop();
+    else if (this.run) this.showChallenge(this.run.c.day);
     else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
     else this.showIsland();
   }
@@ -924,7 +969,8 @@ export class Game {
 
   private startRematch(): void {
     if (this.run) {
-      this.startChallenge(this.run.c.day);
+      if (this.run.weekly) this.startWeekly(weekPieces(this.run.weekly.week.half).indexOf(this.run.weekly.w.piece));
+      else this.startChallenge(this.run.c.day);
       return;
     }
     this.prize.close();
@@ -1105,21 +1151,38 @@ export class Game {
 
   private startChallenge(day = dayKey(new Date())): void {
     const c = challengeFor(day);
+    const note = c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`);
+    this.startRun({ c, dashes: 0, verdict: null, ticks: 0, after: 0 }, note, (arena, player) => challengeBout(c, arena, player));
+  }
+
+  /** Una de las tres peleas de la semana (`row` = su lugar en el camino). */
+  private startWeekly(row: number): void {
+    const week = weekOf(dayKey(new Date()));
+    const w = challengesOf(week.skin, week.half)[row];
+    const attempt = Math.floor(Math.random() * 10_000);
+    this.startRun({ c: w.fight, dashes: 0, verdict: null, ticks: 0, after: 0, weekly: { w, week } }, this.goalText(w), (arena, player) =>
+      weeklyBout(w, arena, player, attempt),
+    );
+  }
+
+  private startRun(run: Run, note: string, bout: (arena: typeof this.arena, player: ReturnType<typeof deriveStats>) => BoutState): void {
+    const { c } = run;
     this.challengePanel.hide();
+    this.shopPanel.hide();
     this.prize.close();
     this.challengeResult = null;
+    this.shopResult = null;
     this.tourIndex = null;
     this.blades = [null, null];
     this.opponent = { kind: 'cpu', level: 'normal' };
-    this.royale = c.kind === 'royale' ? { count: 3, people: 1, level: 'normal' } : null;
-    this.run = { c, dashes: 0, verdict: null, ticks: 0, after: 0 };
+    this.royale = c.rivals.length > 1 ? { count: c.rivals.length === 2 ? 3 : 4, people: 1, level: 'normal' } : null;
+    this.run = run;
     this.picks[0] = this.challengeRobot();
     this.setEnvironment(c.env);
     this.setPicks(this.seats().map((i) => this.idAt(i)), this.seats().map((i) => this.paintFor(i, this.idAt(i))));
-    this.hud.setTip(c.kind === 'hazard' ? (envTip(c.env) ?? null) : null);
-    this.hud.setNote(c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`));
-    const player = deriveStats(buildParts(this.buildFor(0)));
-    this.bout = challengeBout(c, this.royale ? this.bigArena : this.arena, player);
+    this.hud.setTip(c.kind === 'hazard' || run.weekly ? (envTip(c.env) ?? null) : null);
+    this.hud.setNote(note);
+    this.bout = bout(this.royale ? this.bigArena : this.arena, deriveStats(buildParts(this.buildFor(0))));
     this.makeBrain();
     this.input.clear();
     this.accumulator = 0;
@@ -1150,11 +1213,16 @@ export class Game {
     }
     // Un momento para ver la caída antes de volver al panel.
     if (++run.after < 60) return false;
-    this.showChallenge(run.c.day);
+    if (run.weekly) this.showShop();
+    else this.showChallenge(run.c.day);
     return true;
   }
 
   private settleChallenge(): void {
+    if (this.run!.weekly) {
+      this.settleWeekly();
+      return;
+    }
     const { c, verdict, ticks } = this.run!;
     let fresh = false;
     let milestone: string | null = null;
@@ -1178,6 +1246,171 @@ export class Game {
     this.hud?.setNote(null);
     this.challengeResult = null;
     this.challengePanel?.hide();
+    this.shopResult = null;
+    this.shopPanel?.hide();
+  }
+
+  private settleWeekly(): void {
+    const { w, week } = this.run!.weekly!;
+    if (this.run!.verdict !== 'won') {
+      this.shopResult = { banner: t('shop.lost'), piece: null };
+      return;
+    }
+    this.weekly = addWin(this.weekly, week.monday, w.piece);
+    saveWeekly(browserStorage(), this.weekly);
+    const n = winsOf(this.weekly, week.monday, w.piece);
+    if (n < w.wins) {
+      this.shopResult = { banner: t('shop.again', { n, total: w.wins }), piece: null };
+      return;
+    }
+    this.progress = grantSkin(this.progress, week.skin, w.piece);
+    saveProgress(browserStorage(), this.progress);
+    let banner = t('shop.won', { piece: this.pieceName(w.piece) });
+    // Los tres de la semana: protector de racha.
+    if (weekPieces(week.half).every((p) => this.progress.skins[week.skin].includes(p))) {
+      this.daily = grantShield(this.daily);
+      saveDaily(browserStorage(), this.daily);
+      banner += ` ${t('shop.shield')}`;
+    }
+    this.shopResult = { banner, piece: w.piece };
+    this.sfx.saved();
+  }
+
+  private showShop(): void {
+    const result = this.shopResult;
+    this.showIsland();
+    this.screen = 'menu';
+    this.islandUi.hide();
+    const { skin } = weekOf(dayKey(new Date()));
+    // La pintura es el regalo de bienvenida: la barra no empieza en cero.
+    if (!this.progress.skins[skin].includes('pintura')) {
+      this.progress = grantSkin(this.progress, skin, 'pintura');
+      saveProgress(browserStorage(), this.progress);
+    }
+    this.shopFull = false;
+    this.refreshShop();
+    if (result?.piece) this.shopView.celebrate(isSlot(result.piece) ? result.piece : null);
+    this.shopResult = result;
+    this.shopPanel.show(this.shopScreen());
+  }
+
+  /** Pone en la vitrina tu robot con lo ganado y muestra la pantalla. */
+  private refreshShop(): void {
+    this.shopView.show(this.shopLook());
+    this.shopPanel.show(this.shopScreen());
+  }
+
+  private shopLook(): ShopLook {
+    const { skin, half } = weekOf(dayKey(new Date()));
+    const id = this.challengeRobot();
+    const owned = this.progress.skins[skin];
+    const week = weekPieces(half);
+    const build = { ...fighterBuild(this.progress, id) };
+    const slots = week.filter(isSlot);
+    for (const slot of SLOTS) if (owned.includes(slot) || (this.shopFull && slots.includes(slot))) build[slot] = skin;
+    const banner = owned.includes('estandarte') || (this.shopFull && week.includes('estandarte'));
+    return {
+      build,
+      paint: banner ? `${skin}-estandarte` : skin,
+      skin,
+      ghosts: this.shopFull ? [] : slots.filter((slot) => !owned.includes(slot)),
+      ghostFlag: !banner && week.includes('estandarte') ? PAINTS[`${skin}-estandarte`].flag! : null,
+    };
+  }
+
+  private pieceName(piece: SkinPiece): string {
+    if (piece === 'estandarte') return t('piece.estandarte');
+    if (piece === 'pintura') return t('piece.pintura');
+    return slotName(piece, true);
+  }
+
+  private goalText(w: WeeklyChallenge): string {
+    const sides = w.sides === null ? null : t(w.sides ? 'weekly.sidesOn' : 'weekly.sidesOff');
+    const where = t(`weekly.in.${w.fight.env as 'mar'}`);
+    const detail = sides ?? where;
+    if (w.kind === 'royale') return t('weekly.royale', { place: detail });
+    if (w.wins > 1) return t('weekly.wins', { n: w.wins, place: detail });
+    return t('weekly.duel', { rival: RIVALS.find((r) => r.id === w.fight.rivals[0])!.name, place: detail });
+  }
+
+  private shopScreen(): ShopScreenView {
+    const today = dayKey(new Date());
+    const week = weekOf(today);
+    const { skin, half } = week;
+    const owned = this.progress.skins[skin];
+    const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+    const art = (piece: SkinPiece): ShopArt => {
+      if (isSlot(piece)) return { img: this.thumbs(skin, piece) };
+      const id: PaintId = piece === 'estandarte' ? `${skin}-estandarte` : skin;
+      const paint = PAINTS[id];
+      return { main: hex(piece === 'estandarte' ? paint.flag! : paint.main!), accent: hex(paint.accent!) };
+    };
+    const slots = (['pintura', ...weekPieces(half)] as SkinPiece[]).map((piece) => ({ label: this.pieceName(piece), art: art(piece), on: owned.includes(piece) }));
+    const have = slots.filter((s) => s.on).length;
+    const left = slots.length - have;
+    let open = true; // los retos se abren en orden
+    const rows: ShopRow[] = challengesOf(skin, half).map((w) => {
+      const done = owned.includes(w.piece);
+      const state = done ? 'done' : open ? 'now' : 'lock';
+      if (!done) open = false;
+      const fx = isSlot(w.piece) ? (t(`fx.${skin}.${w.piece}`).split('|') as [string, string]) : null;
+      return {
+        state,
+        goal: this.goalText(w),
+        lead: t(`weekly.${done ? 'got' : 'need'}.${w.piece as Slot}`),
+        piece: this.pieceName(w.piece),
+        fx,
+        icon: w.kind === 'royale' ? 'var(--px-royale)' : `url("${this.thumbs(w.fight.rivals[0], 'carcasa')}")`,
+        gift: art(w.piece),
+        wins: done ? w.wins : winsOf(this.weekly, week.monday, w.piece),
+        total: w.wins,
+      };
+    });
+    const robot = this.challengeRobot();
+    const earned = SLOTS.filter((slot) => owned.includes(slot));
+    const paint: PaintId = owned.includes('estandarte') ? `${skin}-estandarte` : skin;
+    const wearing = earned.every((slot) => fighterBuild(this.progress, robot)[slot] === skin);
+    return {
+      skin: t(`skin.${skin}`),
+      next: t('shop.next', { skin: t(`skin.${SKIN_IDS[(SKIN_IDS.indexOf(skin) + 1) % SKIN_IDS.length]}`) }),
+      slots,
+      count: left === 0 ? t('shop.done') : t(left === 1 ? 'shop.countOne' : 'shop.count', { n: have, total: slots.length, left }),
+      ratio: have / slots.length,
+      rows,
+      banner: this.shopResult?.banner ?? null,
+      full: this.shopFull,
+      robot: fighterName(this.progress, robot),
+      wear: earned.length
+        ? wearing && fighterPaint(this.progress, robot) === paint
+          ? { label: t('shop.wearing'), disabled: true }
+          : { label: t('shop.wear'), disabled: false }
+        : null,
+      mood: moodAt(this.daily, today),
+    };
+  }
+
+  /** Monta en tu robot todo lo que ya ganaste de la skin. */
+  private wearSkin(): void {
+    const { skin } = weekOf(dayKey(new Date()));
+    const robot = this.challengeRobot();
+    const owned = this.progress.skins[skin];
+    let p = this.progress;
+    for (const slot of SLOTS) if (owned.includes(slot)) p = setPart(p, robot, slot, skin);
+    p = setPaint(p, robot, owned.includes('estandarte') ? `${skin}-estandarte` : skin);
+    this.progress = p;
+    saveProgress(browserStorage(), p);
+    this.sfx.saved();
+    this.shopResult = null;
+    this.refreshShop();
+  }
+
+  private pickShopRobot(step: number): void {
+    const mine = roster(this.progress, 'tour');
+    const at = mine.indexOf(this.challengeRobot());
+    this.picks[0] = mine[(at + step + mine.length) % mine.length];
+    this.sfx.ui();
+    this.shopResult = null;
+    this.refreshShop();
   }
 
   private shareChallenge(): void {
@@ -1387,9 +1620,10 @@ export class Game {
     const inGarage = this.screen === 'garage';
     // Qué lugar se ve: el ring (elegir robot y pelea), el taller-isla o las islitas del torneo.
     const inSnacks = this.screen === 'menu' && this.challengePanel.visible; // el reto del día
-    const inIsland = (this.screen === 'island' || this.screen === 'menu') && !inSnacks;
+    const inShop = this.screen === 'menu' && this.shopPanel.visible; // el reto de la semana
+    const inIsland = (this.screen === 'island' || this.screen === 'menu') && !inSnacks && !inShop;
     const inTour = this.screen === 'tour';
-    const inRing = !inIsland && !inTour && !inGarage && !inSnacks;
+    const inRing = !inIsland && !inTour && !inGarage && !inSnacks && !inShop;
     const inIntro = this.screen === 'intro';
     if (inIntro) {
       this.intro.update(animDt);
@@ -1403,6 +1637,11 @@ export class Game {
       const still = this.settings.reducedMotion;
       this.snacks.update(still ? 0 : performance.now() / 1000, !still && !!this.challengeResult?.fresh);
       this.snacks.applyCamera(this.camera);
+    }
+    this.shopView.group.visible = inShop;
+    if (inShop) {
+      this.shopView.update(dt, this.settings.reducedMotion);
+      this.shopView.applyCamera(this.camera);
     }
     this.arenaView.group.visible = inRing && !bigRing;
     this.bigArenaView.group.visible = inRing && bigRing;
@@ -1581,6 +1820,21 @@ export class Game {
       },
       setState: (name: string) => {
         // 'menu' | 'fight' | 'fight-pro' | 'fixed-start' | 'fixed-start-pro'
+        // Da por ganado (o perdido) el reto en curso y vuelve a su pantalla.
+        if (name === 'run-won' || name === 'run-lost') {
+          const run = this.run;
+          if (!run) return { state: 'sin reto' };
+          run.verdict = name === 'run-won' ? 'won' : 'out';
+          run.ticks = 300;
+          this.settleChallenge();
+          if (run.weekly) this.showShop();
+          else this.showChallenge(run.c.day);
+          return { state: name };
+        }
+        if (name === 'shop') {
+          this.showShop();
+          return { state: name };
+        }
         if (name === 'menu' || name === 'island') {
           this.showIsland();
           return { state: name };
