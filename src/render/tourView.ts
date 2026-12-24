@@ -8,6 +8,7 @@ import { makeTag } from './label';
 import { stockBuild } from '../data/parts';
 import { buildLook } from './models';
 import { WATER_Y } from './arenaView';
+import { t } from '../i18n';
 
 // Torneo como mapa del país hecho de bloques (una fase por país). Cada rival tiene su parada en el
 // lugar donde pelea, con una miniatura del paisaje: así se ve el lugar desde antes de entrar.
@@ -279,7 +280,7 @@ export class TourView {
       let fog: THREE.Group | null = null;
       const r = RIVALS[i];
       if (state === 'soon') {
-        tag = makeTag('Pronto', 0xd8d2c4, '#5d6474', 0.55);
+        tag = makeTag(t('tour.soon'), 0xd8d2c4, '#5d6474', 0.55);
       } else if (state === 'locked') {
         // Niebla sobre el ring: esconde al rival, pero deja ver el paisaje.
         fog = new THREE.Group();

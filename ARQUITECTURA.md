@@ -617,3 +617,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.5, idiomas (2026-12-24):** textos en `src/i18n/texts.ts`; el idioma se fija al cargar y cambiarlo recarga. Ajuste «Idioma / Language», oculto desde la pausa.
 - **1.5, textos de la página (2026-12-24):** `index.html` con `data-i18n`; una prueba avisa si queda un texto sin clave. Marco pide que su nombre no salga en la dirección nueva.
 - **1.5, nombres traducidos (2026-12-24):** lugares, avisos, países, piezas, pinturas, estaciones y rivales salen de `src/i18n/names.ts`; los datos ya no llevan texto (salvo nombres propios).
+- **1.5, mensajes (2026-12-24):** marcador, avisos, premios y taller salen de `texts.ts`; `tests/rules/i18nScan.test.ts` avisa si queda español en el código. La etiqueta J1 es P1 en inglés. La descripción del rival en celular pasa de 1 a 2 renglones porque se cortaba. Revisado a 667×320 en los dos idiomas.

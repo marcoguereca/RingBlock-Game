@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, type LanguageSetting, type Quality, type Settings } from '../save/settings';
+import { t } from '../i18n';
 
 // Panel de configuración: lo abre el menú o la pausa. Avisa cada cambio para aplicarlo y guardarlo.
 
@@ -118,7 +119,7 @@ export class SettingsPanel {
   private paintFullscreen(): void {
     const can = !!document.documentElement.requestFullscreen;
     this.el.fullscreen.hidden = !can;
-    this.el.fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    this.el.fullscreen.textContent = t(document.fullscreenElement ? 'settings.exitFullscreen' : 'settings.fullscreen');
   }
 
   private toggleFullscreen(): void {

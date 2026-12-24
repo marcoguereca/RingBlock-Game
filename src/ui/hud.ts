@@ -1,5 +1,6 @@
 import { TICK_RATE } from '../data/timing';
 import { timeLeftTicks, type BoutState } from '../rules/bout';
+import { t } from '../i18n';
 
 // HUD de la pelea: reloj, asalto, marcador, barras de carga, cuenta regresiva y avisos.
 // Solo lee el estado de la partida; no contiene reglas.
@@ -18,7 +19,7 @@ export class Hud {
   private readonly pips: HTMLElement[][];
   private readonly cards: HTMLElement[];
   private readonly names: HTMLElement[];
-  private spoken = ['el Jugador 1', 'el Jugador 2'];
+  private spoken: string[] = [];
   private readonly clock: HTMLElement;
   private readonly roundLabel: HTMLElement;
   private readonly modeLabel: HTMLElement;
@@ -96,8 +97,8 @@ export class Hud {
 
     this.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     this.clock.classList.toggle('low', bout.phase === 'fighting' && secs <= 10);
-    this.roundLabel.textContent = `Asalto ${bout.round}${bout.repeats ? ' · repetición' : ''}`;
-    this.modeLabel.textContent = mode.id === 'pro' ? 'Clásico' : 'Arcade';
+    this.roundLabel.textContent = t(bout.repeats ? 'hud.roundRepeat' : 'hud.round', { n: bout.round });
+    this.modeLabel.textContent = mode.id === 'pro' ? t('rules.classic') : 'Arcade';
     bout.wins.forEach((w, i) => this.pips[i]?.forEach((p, k) => p.classList.toggle('on', k < w)));
 
     this.alert.hidden = !alert;
@@ -114,7 +115,9 @@ export class Hud {
     const over = bout.phase === 'matchOver';
     this.matchOver.hidden = !over;
     if (over && bout.matchWinner !== null) {
-      this.matchTitle.textContent = `¡Gana ${this.spoken[bout.matchWinner]}!`;
+      const title = t('hud.wins', { who: this.spoken[bout.matchWinner] });
+      // En inglés el nombre va primero ("The computer wins!").
+      this.matchTitle.textContent = title.charAt(0).toUpperCase() + title.slice(1);
       this.matchTitle.dataset.who = String(bout.matchWinner);
       this.matchScore.textContent = bout.wins.join(' – ');
     }
@@ -122,13 +125,13 @@ export class Hud {
 
   /** [título, subtítulo, quién (para el color)] o null. */
   private calloutFor(bout: BoutState): [string, string, string] | null {
-    if (bout.phase === 'countdown') return [String(Math.ceil(bout.phaseTicks / TICK_RATE)), `Asalto ${bout.round}`, ''];
-    if (bout.phase === 'fighting' && bout.clock < GO_TICKS) return ['¡YA!', `Asalto ${bout.round}`, ''];
+    if (bout.phase === 'countdown') return [String(Math.ceil(bout.phaseTicks / TICK_RATE)), t('hud.round', { n: bout.round }), ''];
+    if (bout.phase === 'fighting' && bout.clock < GO_TICKS) return [t('hud.go'), t('hud.round', { n: bout.round }), ''];
     if (bout.phase === 'roundOver' && bout.lastResult) {
       const r = bout.lastResult;
-      if (r.reason === 'out') return [`Asalto para ${this.spoken[r.winner]}`, bout.wins.join(' – '), String(r.winner)];
-      if (r.reason === 'draw') return ['¡Empate!', 'Se repite el asalto', ''];
-      return ['¡Tiempo!', 'Se repite el asalto', ''];
+      if (r.reason === 'out') return [t('hud.roundFor', { who: this.spoken[r.winner] }), bout.wins.join(' – '), String(r.winner)];
+      if (r.reason === 'draw') return [t('hud.draw'), t('hud.replay'), ''];
+      return [t('hud.time'), t('hud.replay'), ''];
     }
     return null;
   }
@@ -137,8 +140,8 @@ export class Hud {
     const { mode } = bout;
     if (bout.phase === 'fighting' && this.tip && bout.hazard.def && bout.clock < 3 * TICK_RATE) return this.tip;
     if (bout.phase !== 'fighting' || !mode.shrink) return null;
-    if (bout.clock >= mode.roundTicks) return '¡Muerte súbita!';
-    if (bout.clock >= mode.shrinkStartTicks) return '¡El ring se encoge!';
+    if (bout.clock >= mode.roundTicks) return t('hud.sudden');
+    if (bout.clock >= mode.shrinkStartTicks) return t('hud.shrink');
     return null;
   }
 }

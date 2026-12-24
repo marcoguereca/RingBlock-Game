@@ -4,6 +4,11 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.5.0] — sin publicar
+
+- **Español e inglés:** el juego toma el idioma del aparato y se puede cambiar en Configuración.
+- **Torneo en celular:** la descripción de cada rival ya no sale cortada; ocupa dos renglones.
+
 ## [1.4.1] — 2026-12-23
 
 - **Sonido en iPhone:** si el motor de sonido se quedó bloqueado al cargar la página (o lo interrumpió

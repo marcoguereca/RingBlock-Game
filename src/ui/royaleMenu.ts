@@ -1,4 +1,5 @@
 import { AI_LEVELS, type AiLevelId } from '../data/ai';
+import { t } from '../i18n';
 
 // Panel de la estación "Battle Royale": cuántos robots, cuántas personas y qué tan bien juega la
 // computadora. Elegir la dificultad empieza.
@@ -60,7 +61,7 @@ export class RoyaleMenu {
   /** `touch`: en celular solo hay controles para una persona. */
   show(mode: string, touch: boolean): void {
     if (touch) this.setup.people = 1;
-    this.root.getElementById('royale-title')!.textContent = `Battle Royale · ${mode === 'pro' ? 'Clásico' : 'Arcade'}`;
+    this.root.getElementById('royale-title')!.textContent = `Battle Royale · ${mode === 'pro' ? t('rules.classic') : 'Arcade'}`;
     this.root.getElementById('royale-people')!.hidden = touch;
     this.menu.hidden = false;
     this.paint();

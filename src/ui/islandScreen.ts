@@ -1,14 +1,12 @@
 import type { ModeConfig } from '../rules/types';
+import { t } from '../i18n';
 
 // Pantalla del taller-isla (etapa 8): título, interruptor Arcade/Clásico y la tarjeta de la estación
 // donde está tu robot. Las flechas mueven al robot, Enter entra y M cambia las reglas.
 
 type ModeId = ModeConfig['id'];
 
-const RULES_DESC: Record<ModeId, string> = {
-  arcade: 'Perdona errores: tambaleo en la orilla y el ring se encoge.',
-  pro: 'Como una pelea real: cuenta de 5 s, sin tambaleo.',
-};
+const RULES_DESC = { arcade: 'rules.arcade.desc', pro: 'rules.classic.desc' } as const;
 
 /** Dirección pedida con el teclado, en el plano de la isla (x a la derecha, z hacia la cámara). */
 export interface MoveDir {
@@ -76,7 +74,7 @@ export class IslandScreen {
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-checked', String(on));
     });
-    this.root.getElementById('rules-desc')!.textContent = RULES_DESC[mode];
+    this.root.getElementById('rules-desc')!.textContent = t(RULES_DESC[mode]);
     if (notify) this.onMode(mode);
   }
 

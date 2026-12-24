@@ -4,13 +4,11 @@
 
 export interface ArenaMap {
   id: string;
-  name: string;
   rows: string[];
 }
 
 export const RING_CLASICO: ArenaMap = {
   id: 'ring-clasico',
-  name: 'Ring clásico',
   rows: [
     '..#####..',
     '.#######.',
@@ -27,7 +25,6 @@ export const RING_CLASICO: ArenaMap = {
 /** Battle Royale: 3 o 4 robots. Las salidas van en molinete para que nadie empiece en línea con otro. */
 export const RING_GRANDE: ArenaMap = {
   id: 'ring-grande',
-  name: 'Ring grande',
   rows: [
     '...#####...',
     '.#########.',

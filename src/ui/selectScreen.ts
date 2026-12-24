@@ -4,6 +4,7 @@ import { isOriginal, stockBuild, withSides, type Build } from '../data/parts';
 import type { FighterId } from '../save/progress';
 import { barLabels, barValues } from './robotBars';
 import { paintName } from '../i18n/names';
+import { t } from '../i18n';
 
 // Pantalla para elegir robot: cada jugador cambia con sus flechas y confirma con su botón de
 // embestida. También se puede usar el mouse o el dedo.
@@ -114,7 +115,7 @@ export class SelectScreen {
       card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
       const bars = card.querySelector('.bars')!;
       bars.innerHTML = barLabels().map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
-      bars.insertAdjacentHTML('beforebegin', '<p class="blade-note" hidden>★ Robot mejorado</p><button type="button" class="blades" aria-pressed="false"></button>');
+      bars.insertAdjacentHTML('beforebegin', `<p class="blade-note" hidden>${t('select.upgraded')}</p><button type="button" class="blades" aria-pressed="false"></button>`);
       card.querySelector('.blades')!.addEventListener('click', () => this.toggleBlades(p));
       const paints = card.querySelector('.paints')!;
       paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');
@@ -148,19 +149,19 @@ export class SelectScreen {
     card.hidden = this.solo;
     card.classList.toggle('cpu', this.cpu);
     card.classList.toggle('rival', !!this.rival);
-    card.querySelector('.who')!.textContent = opts.cpuLabel ?? 'Jugador 2';
+    card.querySelector('.who')!.textContent = opts.cpuLabel ?? t('seat.player', { n: 2 });
     card.querySelector('.hint-text')!.innerHTML = this.rival
-      ? 'tu rival del torneo'
+      ? t('select.rivalHint')
       : this.cpu
-        ? 'cambia su robot'
-        : 'robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura';
+        ? t('select.cpuHint')
+        : t('select.keys.2');
     this.root.getElementById('select-hint-text')!.textContent = opts.hint
       ? opts.hint
       : this.rival
-      ? 'Elige tu robot y tu pintura · F empieza'
+      ? t('select.hint.rival')
       : this.cpu
-        ? 'Elige tu robot y el de la computadora · F empieza'
-        : 'Cuando los dos estén listos empieza la pelea';
+        ? t('select.hint.cpu')
+        : t('select.hint');
     this.panel.hidden = false;
     this.paint();
   }
@@ -235,11 +236,11 @@ export class SelectScreen {
       card.querySelector<HTMLElement>('.blade-note')!.hidden = !boost;
       const toggle = card.querySelector<HTMLButtonElement>('.blades')!;
       const blades = !!build.laterales;
-      toggle.innerHTML = `⚔ Cuchillas laterales: ${blades ? 'Sí' : 'No'} <kbd>${p === 0 ? 'C' : 'K'}</kbd>`;
+      toggle.innerHTML = `${t(blades ? 'select.sidesOn' : 'select.sidesOff')} <kbd>${p === 0 ? 'C' : 'K'}</kbd>`;
       toggle.setAttribute('aria-pressed', String(blades));
       toggle.hidden = !!rival && !blades;
       toggle.disabled = !this.canBlades[p];
-      toggle.title = this.canBlades[p] ? '' : rival ? 'Las trae tu rival' : 'Se abren al vencer a Ryu';
+      toggle.title = this.canBlades[p] ? '' : t(rival ? 'select.sidesRival' : 'select.sidesLocked');
       const bars = barValues(build, boost);
       card.querySelectorAll<HTMLElement>('.bar b').forEach((el, i) => {
         el.style.transform = `scaleX(${bars[i].toFixed(3)})`;
@@ -253,18 +254,18 @@ export class SelectScreen {
         const open = this.unlocked.includes(id);
         const sw = paintSwatch(robot, id);
         b.disabled = !open;
-        b.title = open ? paintName(id) : 'Gánala en el torneo';
+        b.title = open ? paintName(id) : t('paint.locked');
         b.setAttribute('aria-label', b.title);
         b.setAttribute('aria-pressed', String(id === chosen));
         const i = b.querySelector<HTMLElement>('.sw')!;
         i.style.setProperty('--m', hex(sw.main));
         i.style.setProperty('--a', hex(sw.accent));
       });
-      card.querySelector('.paint-name')!.textContent = rival || !original ? '' : `Pintura: ${paintName(chosen)}`;
+      card.querySelector('.paint-name')!.textContent = rival || !original ? '' : t('paint.label', { paint: paintName(chosen) });
       const btn = card.querySelector<HTMLButtonElement>('.ready')!;
       card.classList.toggle('is-ready', this.ready[p]);
       btn.setAttribute('aria-pressed', String(this.ready[p]));
-      btn.firstChild!.textContent = this.ready[p] ? '¡Listo! ' : 'Listo ';
+      btn.firstChild!.textContent = `${t(this.ready[p] ? 'select.readyDone' : 'select.readyWord')} `;
     });
   }
 
