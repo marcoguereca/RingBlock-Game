@@ -209,7 +209,7 @@ it('cambia con el idioma, aunque el módulo ya esté cargado', () => {
 - [ ] **Step 1:** Confirmar en la documentación de Cloudflare el uso comercial del plan gratuito y los límites de Workers Builds; decirle a Marco lo que se encuentre.
 - [ ] **Step 2:** Poner la versión 1.5.0 y sus notas; `npm run build` → PASS; commit `Versión 1.5.0`.
 - [ ] **Step 3:** **Pedir permiso**, unir a `main`, etiquetar `v1.5.0`, `git push`; comprobar que GitHub Actions termina y la página vieja carga.
-- [ ] **Step 4:** Marco crea su cuenta (apodo de estudio), y en Workers conecta este repositorio, solo este: rama de producción `main`, construir `npm run build`, publicar `npx wrangler deploy`, sin publicar otras ramas. Claude lo guía; no escribe contraseñas ni acepta términos por él.
+- [ ] **Step 4:** La dirección nueva **no debe llevar el nombre ni el correo de Marco** (pedido suyo, 2026-12-24): al crear la cuenta, el subdominio `workers.dev` es un apodo de estudio y el Worker se llama `mini-rumble`. Marco crea su cuenta (apodo de estudio), y en Workers conecta este repositorio, solo este: rama de producción `main`, construir `npm run build`, publicar `npx wrangler deploy`, sin publicar otras ramas. Claude lo guía; no escribe contraseñas ni acepta términos por él.
 - [ ] **Step 5:** Comprobar la dirección nueva: carga, consola sin errores, `?admin=1` y `?pruebas=1` no hacen nada. Marco la prueba en su celular (sonido, avance al recargar, inglés).
 
 ### Task 8: Aviso en la dirección vieja (1.5.1)

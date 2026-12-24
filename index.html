@@ -16,9 +16,9 @@
   </head>
   <body>
     <main id="app">
-      <canvas id="game-canvas" aria-label="Ring de RingBlock"></canvas>
+      <canvas id="game-canvas" aria-label="Ring de RingBlock" data-i18n-attr="aria-label:page.canvas"></canvas>
       <header id="round-info" aria-live="polite">
-        <span id="round-label">Asalto 1</span>
+        <span id="round-label"></span>
         <strong id="clock">0:45</strong>
         <span id="mode-label">Arcade</span>
       </header>
@@ -27,11 +27,11 @@
 
       <p id="fps" hidden aria-hidden="true"></p>
 
-      <button id="pause-button" type="button" aria-label="Pausa" title="Pausa (Esc)">
+      <button id="pause-button" type="button" aria-label="Pausa" title="Pausa (Esc)" data-i18n-attr="aria-label:pause.title;title:hud.pauseTip">
         <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="7" width="8" height="26" rx="2" /><rect x="23" y="7" width="8" height="26" rx="2" /></svg>
       </button>
 
-      <button id="controls-button" type="button" aria-label="Ver controles" aria-expanded="false" aria-controls="controls-panel">
+      <button id="controls-button" type="button" aria-label="Ver controles" aria-expanded="false" aria-controls="controls-panel" data-i18n-attr="aria-label:controls.show">
         <svg viewBox="0 0 64 40" aria-hidden="true">
           <path d="M16 4h32c8 0 14 6 15 14l1 10c1 7-4 12-10 8l-8-6H18l-8 6c-6 4-11-1-10-8l1-10C2 10 8 4 16 4z" />
           <rect x="13" y="16" width="12" height="4" rx="1" class="cut" />
@@ -43,74 +43,74 @@
 
       <div id="controls-panel" role="dialog" aria-modal="true" aria-labelledby="controls-title" hidden>
         <div class="panel">
-          <h2 id="controls-title">Controles</h2>
+          <h2 id="controls-title" data-i18n="controls.title">Controles</h2>
           <div class="cols">
             <section class="p0">
-              <h3>Jugador 1</h3>
-              <p><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Moverse</p>
-              <p><span class="keys"><kbd>F</kbd></span> Mantén para cargar, suelta para embestir</p>
+              <h3 data-i18n="player.1">Jugador 1</h3>
+              <p><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> <span data-i18n="controls.move">Moverse</span></p>
+              <p><span class="keys"><kbd>F</kbd></span> <span data-i18n="controls.charge">Mantén para cargar, suelta para embestir</span></p>
             </section>
             <section class="p1">
-              <h3>Jugador 2</h3>
-              <p><span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span> Moverse</p>
-              <p><span class="keys"><kbd>L</kbd></span> Mantén para cargar, suelta para embestir</p>
+              <h3 data-i18n="player.2">Jugador 2</h3>
+              <p><span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span> <span data-i18n="controls.move">Moverse</span></p>
+              <p><span class="keys"><kbd>L</kbd></span> <span data-i18n="controls.charge">Mantén para cargar, suelta para embestir</span></p>
             </section>
           </div>
-          <p class="general"><kbd>Esc</kbd> o <kbd>P</kbd> Pausa · <kbd>R</kbd> Revancha (al terminar la partida)</p>
-          <button id="controls-close" type="button">Cerrar</button>
+          <p class="general" data-i18n="controls.general"><kbd>Esc</kbd> o <kbd>P</kbd> Pausa · <kbd>R</kbd> Revancha (al terminar la partida)</p>
+          <button id="controls-close" type="button" data-i18n="common.close">Cerrar</button>
         </div>
       </div>
 
-      <section class="player p0 left" aria-label="Robot 1">
-        <div class="row"><b id="hud-name-0">Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados"><i></i><i></i></span></div>
+      <section class="player p0 left" aria-label="Robot 1" data-i18n-attr="aria-label:hud.robot.1">
+        <div class="row"><b id="hud-name-0" data-i18n="player.1">Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span></div>
         <div class="charge"><div id="charge-0"></div></div>
-        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-0"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-0"></b></i></div>
       </section>
-      <section class="player p1 right" aria-label="Robot 2">
-        <div class="row"><span class="pips" id="pips-1" aria-label="Asaltos ganados"><i></i><i></i></span><b id="hud-name-1">Jugador 2</b></div>
+      <section class="player p1 right" aria-label="Robot 2" data-i18n-attr="aria-label:hud.robot.2">
+        <div class="row"><span class="pips" id="pips-1" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span><b id="hud-name-1" data-i18n="player.2">Jugador 2</b></div>
         <div class="charge"><div id="charge-1"></div></div>
-        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-1"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-1"></b></i></div>
       </section>
-      <section class="player p2 left" aria-label="Robot 3" hidden>
-        <div class="row"><b id="hud-name-2">Jugador 3</b><span class="pips" id="pips-2" aria-label="Asaltos ganados"><i></i><i></i></span></div>
+      <section class="player p2 left" aria-label="Robot 3" hidden data-i18n-attr="aria-label:hud.robot.3">
+        <div class="row"><b id="hud-name-2" data-i18n="player.3">Jugador 3</b><span class="pips" id="pips-2" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span></div>
         <div class="charge"><div id="charge-2"></div></div>
-        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-2"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-2"></b></i></div>
       </section>
-      <section class="player p3 right" aria-label="Robot 4" hidden>
-        <div class="row"><span class="pips" id="pips-3" aria-label="Asaltos ganados"><i></i><i></i></span><b id="hud-name-3">Jugador 4</b></div>
+      <section class="player p3 right" aria-label="Robot 4" hidden data-i18n-attr="aria-label:hud.robot.4">
+        <div class="row"><span class="pips" id="pips-3" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span><b id="hud-name-3" data-i18n="player.4">Jugador 4</b></div>
         <div class="charge"><div id="charge-3"></div></div>
-        <div class="heat" title="Calor"><span>🔥</span><i><b id="heat-3"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-3"></b></i></div>
       </section>
 
       <div id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
         <div class="panel small">
-          <h1 id="pause-title">Pausa</h1>
+          <h1 id="pause-title" data-i18n="pause.title">Pausa</h1>
           <div class="stack">
-            <button id="resume-button" type="button" class="primary">Continuar <kbd>Esc</kbd></button>
-            <button id="restart-button" type="button">Reiniciar partida</button>
-            <button id="pause-settings-button" type="button">Configuración</button>
-            <button id="quit-button" type="button">Salir al menú</button>
+            <button id="resume-button" type="button" class="primary" data-i18n="pause.resume">Continuar <kbd>Esc</kbd></button>
+            <button id="restart-button" type="button" data-i18n="pause.restart">Reiniciar partida</button>
+            <button id="pause-settings-button" type="button" data-i18n="settings.title">Configuración</button>
+            <button id="quit-button" type="button" data-i18n="pause.quit">Salir al menú</button>
           </div>
         </div>
       </div>
 
       <div id="settings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
         <div class="panel settings">
-          <h2 id="settings-title">Configuración</h2>
+          <h2 id="settings-title" data-i18n="settings.title">Configuración</h2>
           <fieldset>
-            <legend>Sonido</legend>
-            <label class="slider">Volumen general <input id="set-master" type="range" min="0" max="100" step="5" /><output for="set-master"></output></label>
-            <label class="slider">Efectos <input id="set-sfx" type="range" min="0" max="100" step="5" /><output for="set-sfx"></output></label>
-            <label class="slider">Música <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
-            <p class="note">La música y los efectos se fabrican con código dentro del juego.</p>
+            <legend data-i18n="settings.sound">Sonido</legend>
+            <label class="slider"><span data-i18n="settings.master">Volumen general</span> <input id="set-master" type="range" min="0" max="100" step="5" /><output for="set-master"></output></label>
+            <label class="slider"><span data-i18n="settings.sfx">Efectos</span> <input id="set-sfx" type="range" min="0" max="100" step="5" /><output for="set-sfx"></output></label>
+            <label class="slider"><span data-i18n="settings.music">Música</span> <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
+            <p class="note" data-i18n="settings.soundNote">La música y los efectos se fabrican con código dentro del juego.</p>
           </fieldset>
           <fieldset>
-            <legend>Imagen</legend>
-            <label class="select">Calidad gráfica
+            <legend data-i18n="settings.image">Imagen</legend>
+            <label class="select"><span data-i18n="settings.quality">Calidad gráfica</span>
               <select id="set-quality">
-                <option value="alta">Alta</option>
-                <option value="media">Media</option>
-                <option value="baja">Baja (más fluido)</option>
+                <option value="alta" data-i18n="settings.quality.high">Alta</option>
+                <option value="media" data-i18n="settings.quality.medium">Media</option>
+                <option value="baja" data-i18n="settings.quality.low">Baja (más fluido)</option>
               </select>
             </label>
             <label class="select">Idioma / Language
@@ -120,14 +120,14 @@
                 <option value="en">English</option>
               </select>
             </label>
-            <label class="check"><input id="set-motion" type="checkbox" /> Reducir movimiento <small>(mar quieto, menos parpadeo)</small></label>
-            <label class="check"><input id="set-fps" type="checkbox" /> Mostrar cuadros por segundo</label>
-            <button id="set-fullscreen" type="button">Pantalla completa</button>
+            <label class="check"><input id="set-motion" type="checkbox" /> <span data-i18n="settings.motion">Reducir movimiento</span> <small data-i18n="settings.motionHint">(mar quieto, menos parpadeo)</small></label>
+            <label class="check"><input id="set-fps" type="checkbox" /> <span data-i18n="settings.fps">Mostrar cuadros por segundo</span></label>
+            <button id="set-fullscreen" type="button" data-i18n="settings.fullscreen">Pantalla completa</button>
           </fieldset>
           <div class="actions">
-            <button id="settings-sound" type="button">Probar sonido</button>
-            <button id="settings-reset" type="button">Valores por defecto</button>
-            <button id="settings-close" type="button" class="primary">Listo</button>
+            <button id="settings-sound" type="button" data-i18n="settings.testSound">Probar sonido</button>
+            <button id="settings-reset" type="button" data-i18n="settings.defaults">Valores por defecto</button>
+            <button id="settings-close" type="button" class="primary" data-i18n="common.done">Listo</button>
           </div>
           <p id="settings-sound-status" class="sound-status" role="status" hidden></p>
         </div>
@@ -135,67 +135,67 @@
 
       <div id="select" hidden>
         <header class="select-head">
-          <h2>Elige tu robot</h2>
-          <button id="select-back" type="button">◀ Menú <kbd>Esc</kbd></button>
+          <h2 data-i18n="select.title">Elige tu robot</h2>
+          <button id="select-back" type="button" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
         </header>
         <div class="picks">
-          <section id="pick-0" class="pick p0" aria-label="Robot del Jugador 1">
-            <h3>Jugador 1</h3>
+          <section id="pick-0" class="pick p0" aria-label="Robot del Jugador 1" data-i18n-attr="aria-label:select.robotOf.1">
+            <h3 data-i18n="player.1">Jugador 1</h3>
             <div class="chooser">
-              <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+              <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
               <strong class="name" aria-live="polite"></strong>
-              <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+              <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
             </div>
             <p class="tagline"></p>
             <div class="bars"></div>
-            <div class="paints" role="group" aria-label="Pintura del Jugador 1"></div>
-            <button type="button" class="ready" aria-pressed="false">Listo <kbd>F</kbd></button>
-            <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> pintura</p>
+            <div class="paints" role="group" aria-label="Pintura del Jugador 1" data-i18n-attr="aria-label:select.paintOf.1"></div>
+            <button type="button" class="ready" aria-pressed="false" data-i18n="select.ready.1">Listo <kbd>F</kbd></button>
+            <p class="keys-hint" data-i18n="select.keys.1"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> pintura</p>
           </section>
-          <section id="pick-1" class="pick p1" aria-label="Robot del Jugador 2">
-            <h3 class="who">Jugador 2</h3>
+          <section id="pick-1" class="pick p1" aria-label="Robot del Jugador 2" data-i18n-attr="aria-label:select.robotOf.2">
+            <h3 class="who" data-i18n="player.2">Jugador 2</h3>
             <div class="chooser">
-              <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+              <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
               <strong class="name" aria-live="polite"></strong>
-              <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+              <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
             </div>
             <p class="tagline"></p>
             <div class="bars"></div>
-            <div class="paints" role="group" aria-label="Pintura del Jugador 2"></div>
-            <button type="button" class="ready" aria-pressed="false">Listo <kbd>L</kbd></button>
-            <p class="keys-hint"><kbd>←</kbd> <kbd>→</kbd> <span class="hint-text">robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura</span></p>
+            <div class="paints" role="group" aria-label="Pintura del Jugador 2" data-i18n-attr="aria-label:select.paintOf.2"></div>
+            <button type="button" class="ready" aria-pressed="false" data-i18n="select.ready.2">Listo <kbd>L</kbd></button>
+            <p class="keys-hint"><kbd>←</kbd> <kbd>→</kbd> <span class="hint-text" data-i18n="select.keys.2">robot · <kbd>↑</kbd> <kbd>↓</kbd> pintura</span></p>
           </section>
         </div>
-        <p class="select-hint"><span id="select-hint-text">Cuando los dos estén listos empieza la pelea</span> · <kbd>Enter</kbd> empieza ya</p>
+        <p class="select-hint"><span id="select-hint-text" data-i18n="select.hint">Cuando los dos estén listos empieza la pelea</span> · <kbd>Enter</kbd> <span data-i18n="select.startNow">empieza ya</span></p>
       </div>
 
       <div id="garage" hidden>
         <header class="select-head">
-          <h2>Taller</h2>
-          <button id="garage-back" type="button">◀ Menú <kbd>Esc</kbd></button>
+          <h2 data-i18n="workshop.title">Taller</h2>
+          <button id="garage-back" type="button" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
         </header>
-        <section class="pick p0 stats-card" aria-label="Características y pintura">
+        <section class="pick p0 stats-card" aria-label="Características y pintura" data-i18n-attr="aria-label:workshop.stats">
           <div class="bars"></div>
-          <div class="paints" role="group" aria-label="Pintura"></div>
+          <div class="paints" role="group" aria-label="Pintura" data-i18n-attr="aria-label:workshop.paint"></div>
           <span class="paint-name" aria-live="polite"></span>
         </section>
-        <section class="pick p0 garage-card" aria-label="Piezas de tu robot">
+        <section class="pick p0 garage-card" aria-label="Piezas de tu robot" data-i18n-attr="aria-label:workshop.yourParts">
           <div class="chooser">
-            <button type="button" class="prev" aria-label="Robot anterior">◀</button>
+            <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
             <strong class="name" aria-live="polite"></strong>
-            <button type="button" class="next" aria-label="Robot siguiente">▶</button>
+            <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
           </div>
           <p class="ws-status" aria-live="polite"></p>
           <form class="save-form" hidden>
-            <input type="text" maxlength="16" placeholder="Nombre de tu robot" aria-label="Nombre de la combinación" autocomplete="off" />
-            <button type="submit">Guardar</button>
-            <button type="button" class="cancel">Cancelar</button>
+            <input type="text" maxlength="16" placeholder="Nombre de tu robot" aria-label="Nombre de la combinación" autocomplete="off" data-i18n-attr="placeholder:workshop.namePlaceholder;aria-label:workshop.nameLabel" />
+            <button type="submit" data-i18n="workshop.save">Guardar</button>
+            <button type="button" class="cancel" data-i18n="common.cancel">Cancelar</button>
           </form>
-          <div class="slots" role="tablist" aria-label="Pieza que cambias"></div>
-          <div class="options" role="group" aria-label="Piezas"></div>
+          <div class="slots" role="tablist" aria-label="Pieza que cambias" data-i18n-attr="aria-label:workshop.slots"></div>
+          <div class="options" role="group" aria-label="Piezas" data-i18n-attr="aria-label:workshop.options"></div>
           <p class="part-info" aria-live="polite"></p>
-          <div class="ws-actions"><span class="count"></span><button type="button" class="save">Guardar robot <kbd>G</kbd></button><button type="button" class="reset">Como venía</button><button type="button" class="remove">Borrar</button></div>
-          <p class="keys-hint"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> casilla · <kbd>←</kbd> <kbd>→</kbd> pieza · <kbd>C</kbd> pintura</p>
+          <div class="ws-actions"><span class="count"></span><button type="button" class="save" data-i18n="workshop.saveRobot">Guardar robot <kbd>G</kbd></button><button type="button" class="reset" data-i18n="workshop.reset">Como venía</button><button type="button" class="remove" data-i18n="workshop.remove">Borrar</button></div>
+          <p class="keys-hint" data-i18n="workshop.keys"><kbd>A</kbd> <kbd>D</kbd> robot · <kbd>W</kbd> <kbd>S</kbd> casilla · <kbd>←</kbd> <kbd>→</kbd> pieza · <kbd>C</kbd> pintura</p>
         </section>
       </div>
 
@@ -205,8 +205,8 @@
           <p id="match-score" class="score"></p>
           <p id="match-reward" class="reward" hidden></p>
           <div class="actions">
-            <button id="rematch-button" type="button" class="primary">Revancha <kbd>R</kbd></button>
-            <button id="menu-button" type="button">Menú</button>
+            <button id="rematch-button" type="button" class="primary" data-i18n="result.rematch">Revancha <kbd>R</kbd></button>
+            <button id="menu-button" type="button" data-i18n="result.menu">Menú</button>
           </div>
         </div>
       </div>
@@ -214,50 +214,50 @@
       <div id="prize" class="overlay" role="dialog" aria-modal="true" aria-labelledby="prize-title" hidden>
         <div class="prize-box">
           <div class="prize-stage"><i class="rays"></i><i class="halo"></i><img alt="" /></div>
-          <p class="prize-kicker">¡Nueva pieza!</p>
+          <p class="prize-kicker" data-i18n="prize.kicker">¡Nueva pieza!</p>
           <h2 id="prize-title"></h2>
           <p class="prize-sub"></p>
-          <button type="button" class="primary">Continuar <kbd>Enter</kbd></button>
+          <button type="button" class="primary" data-i18n="common.continue">Continuar <kbd>Enter</kbd></button>
         </div>
       </div>
 
       <div id="island-ui" hidden>
         <header class="island-top">
           <h1 id="island-title">RingBlock</h1>
-          <div class="rules" role="radiogroup" aria-label="Reglas de la pelea">
+          <div class="rules" role="radiogroup" aria-label="Reglas de la pelea" data-i18n-attr="aria-label:island.rules">
             <button type="button" role="radio" data-rules="arcade">Arcade</button>
-            <button type="button" role="radio" data-rules="pro">Clásico</button>
+            <button type="button" role="radio" data-rules="pro" data-i18n="rules.classic">Clásico</button>
           </div>
           <p id="rules-desc" class="rules-desc"></p>
         </header>
         <div class="station-card" aria-live="polite">
           <div class="station-text">
-            <b id="station-name">Torneo</b>
+            <b id="station-name"></b>
             <span id="station-desc"></span>
           </div>
-          <button type="button" id="station-enter" class="big">Entrar <kbd>Enter</kbd></button>
+          <button type="button" id="station-enter" class="big" data-i18n="island.enter">Entrar <kbd>Enter</kbd></button>
         </div>
-        <p class="island-hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación</p>
-        <p id="install-tip" hidden>Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.</p>
+        <p class="island-hint" data-i18n="island.hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación</p>
+        <p id="install-tip" hidden data-i18n="island.install">Sin la barra de Safari: <b>Compartir</b> → <b>Agregar a inicio</b> y abre RingBlock desde su ícono.</p>
       </div>
 
       <div id="tournament" hidden>
         <header class="tour-top">
-          <button type="button" id="tour-back" class="back" aria-label="Volver al menú">◀ Menú <kbd>Esc</kbd></button>
-          <h2 id="tour-title">Torneo</h2>
+          <button type="button" id="tour-back" class="back" aria-label="Volver al menú" data-i18n-attr="aria-label:tour.back" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
+          <h2 id="tour-title"></h2>
           <span id="tour-progress" class="tour-progress"></span>
-          <div id="tour-phases" class="tour-phases" role="tablist" aria-label="País del torneo"></div>
+          <div id="tour-phases" class="tour-phases" role="tablist" aria-label="País del torneo" data-i18n-attr="aria-label:tour.countries"></div>
         </header>
         <div class="tour-card" aria-live="polite">
-          <button type="button" id="tour-prev" class="arrow-btn" aria-label="Rival anterior">◀</button>
+          <button type="button" id="tour-prev" class="arrow-btn" aria-label="Rival anterior" data-i18n-attr="aria-label:tour.prev">◀</button>
           <div class="tour-info">
-            <small id="tour-num">Rival 1 de 5</small>
-            <b id="tour-name">Koi</b>
+            <small id="tour-num"></small>
+            <b id="tour-name"></b>
             <span id="tour-desc"></span>
             <span id="tour-prize"></span>
           </div>
-          <button type="button" id="tour-next" class="arrow-btn" aria-label="Rival siguiente">▶</button>
-          <button type="button" id="tour-fight" class="big">¡Pelear! <kbd>Enter</kbd></button>
+          <button type="button" id="tour-next" class="arrow-btn" aria-label="Rival siguiente" data-i18n-attr="aria-label:tour.next">▶</button>
+          <button type="button" id="tour-fight" class="big" data-i18n="tour.fight">¡Pelear! <kbd>Enter</kbd></button>
         </div>
       </div>
 
@@ -265,14 +265,14 @@
         <div class="panel menu" data-step="level">
           <div class="menu-step" id="menu-level">
             <div class="step-head">
-              <button type="button" id="menu-level-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
-              <h2 id="menu-level-title">1 jugador</h2>
+              <button type="button" id="menu-level-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
+              <h2 id="menu-level-title"></h2>
             </div>
-            <p class="step-label">¿Qué tan bien juega la computadora?</p>
-            <div class="choice-row" role="group" aria-label="Dificultad">
-              <button type="button" class="choice" data-level="facil"><b>Fácil</b><span>Reacciona lento y se equivoca</span></button>
-              <button type="button" class="choice" data-level="normal"><b>Normal</b><span>Un buen reto</span></button>
-              <button type="button" class="choice" data-level="dificil"><b>Difícil</b><span>Casi no falla</span></button>
+            <p class="step-label" data-i18n="menu.question">¿Qué tan bien juega la computadora?</p>
+            <div class="choice-row" role="group" aria-label="Dificultad" data-i18n-attr="aria-label:menu.difficulty">
+              <button type="button" class="choice" data-level="facil"><b data-i18n="level.facil">Fácil</b><span data-i18n="level.facil.desc">Reacciona lento y se equivoca</span></button>
+              <button type="button" class="choice" data-level="normal"><b data-i18n="level.normal">Normal</b><span data-i18n="level.normal.desc">Un buen reto</span></button>
+              <button type="button" class="choice" data-level="dificil"><b data-i18n="level.dificil">Difícil</b><span data-i18n="level.dificil.desc">Casi no falla</span></button>
             </div>
           </div>
         </div>
@@ -280,51 +280,51 @@
       <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>
         <div class="panel menu">
           <div class="step-head">
-            <button type="button" id="royale-back" class="back" aria-label="Volver">◀ <kbd>Esc</kbd></button>
+            <button type="button" id="royale-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
             <h2 id="royale-title">Battle Royale</h2>
           </div>
-          <p class="step-label">Todos contra todos: gana el último que quede en el ring.</p>
+          <p class="step-label" data-i18n="royale.desc">Todos contra todos: gana el último que quede en el ring.</p>
           <div class="royale-opts">
-            <div class="seg" role="radiogroup" aria-label="Robots en el ring">
-              <button type="button" role="radio" data-count="3">3 robots</button>
-              <button type="button" role="radio" data-count="4">4 robots</button>
+            <div class="seg" role="radiogroup" aria-label="Robots en el ring" data-i18n-attr="aria-label:royale.robots">
+              <button type="button" role="radio" data-count="3" data-i18n="royale.count3">3 robots</button>
+              <button type="button" role="radio" data-count="4" data-i18n="royale.count4">4 robots</button>
             </div>
-            <div class="seg" id="royale-people" role="radiogroup" aria-label="Cuántas personas juegan">
-              <button type="button" role="radio" data-people="1">1 persona</button>
-              <button type="button" role="radio" data-people="2">2 personas</button>
+            <div class="seg" id="royale-people" role="radiogroup" aria-label="Cuántas personas juegan" data-i18n-attr="aria-label:royale.people">
+              <button type="button" role="radio" data-people="1" data-i18n="royale.people1">1 persona</button>
+              <button type="button" role="radio" data-people="2" data-i18n="royale.people2">2 personas</button>
             </div>
           </div>
-          <p class="step-label">¿Qué tan bien juega la computadora?</p>
-          <div class="choice-row" role="group" aria-label="Dificultad">
-            <button type="button" class="choice" data-royale-level="facil"><b>Fácil</b><span>Reacciona lento y se equivoca</span></button>
-            <button type="button" class="choice" data-royale-level="normal"><b>Normal</b><span>Un buen reto</span></button>
-            <button type="button" class="choice" data-royale-level="dificil"><b>Difícil</b><span>Casi no falla</span></button>
+          <p class="step-label" data-i18n="menu.question">¿Qué tan bien juega la computadora?</p>
+          <div class="choice-row" role="group" aria-label="Dificultad" data-i18n-attr="aria-label:menu.difficulty">
+            <button type="button" class="choice" data-royale-level="facil"><b data-i18n="level.facil">Fácil</b><span data-i18n="level.facil.desc">Reacciona lento y se equivoca</span></button>
+            <button type="button" class="choice" data-royale-level="normal"><b data-i18n="level.normal">Normal</b><span data-i18n="level.normal.desc">Un buen reto</span></button>
+            <button type="button" class="choice" data-royale-level="dificil"><b data-i18n="level.dificil">Difícil</b><span data-i18n="level.dificil.desc">Casi no falla</span></button>
           </div>
         </div>
       </div>
       <div id="intro" hidden>
         <div id="intro-title">
-          <p>¡Bienvenido!</p>
+          <p data-i18n="intro.welcome">¡Bienvenido!</p>
           <h1>RingBlock</h1>
-          <span>Robots de bloques. Un ring. Que no te saquen.</span>
+          <span data-i18n="intro.tagline">Robots de bloques. Un ring. Que no te saquen.</span>
         </div>
         <div id="intro-actions">
-          <button id="intro-play" type="button">Jugar <kbd>Enter</kbd></button>
+          <button id="intro-play" type="button" data-i18n="intro.play">Jugar <kbd>Enter</kbd></button>
         </div>
       </div>
 
       <div id="rotate" role="alert">
         <div class="phone" aria-hidden="true"><i></i></div>
-        <strong>Gira tu celular</strong>
-        <span>RingBlock se juega con el celular acostado.</span>
+        <strong data-i18n="rotate.title">Gira tu celular</strong>
+        <span data-i18n="rotate.text">RingBlock se juega con el celular acostado.</span>
       </div>
       <div id="touch-controls" hidden>
-        <div class="stick" role="group" aria-label="Mover: inclina la palanca" data-dir="">
+        <div class="stick" role="group" aria-label="Mover: inclina la palanca" data-dir="" data-i18n-attr="aria-label:touch.stick">
           <i class="arrow up"></i><i class="arrow left"></i><i class="arrow right"></i><i class="arrow down"></i>
           <span class="knob"></span>
         </div>
-        <button class="dash" type="button" aria-label="Embestida: mantén para cargar, suelta para embestir">
-          <span class="fill"></span><b>Embestir</b>
+        <button class="dash" type="button" aria-label="Embestida: mantén para cargar, suelta para embestir" data-i18n-attr="aria-label:touch.dashLabel">
+          <span class="fill"></span><b data-i18n="touch.dash">Embestir</b>
         </button>
       </div>
     </main>
