@@ -127,7 +127,9 @@ export function routeBetween(from: number, to: number): [number, number][] {
   const pts: [number, number][] = [];
   for (let i = from; i !== to; i = (i + step + n) % n) {
     const j = (i + step + n) % n;
-    pts.push(...pathBetween(STATIONS[i].at, STATIONS[j].at));
+    if (step === 1) pts.push(...pathBetween(STATIONS[i].at, STATIONS[j].at));
+    // El camino se pinta hacia adelante: de regreso se recorren las mismas casillas al revés.
+    else pts.push(...[STATIONS[j].at, ...pathBetween(STATIONS[j].at, STATIONS[i].at)].reverse().slice(1));
   }
   return pts;
 }
@@ -155,11 +157,12 @@ export function stationInDirection(from: number, dx: number, dz: number): number
 }
 
 /** Control de videojuego de bloques, parado y mirando a la cámara. */
-function gamepad(body: number, grip: number): THREE.Group {
+export function gamepad(body: number, grip: number): THREE.Group {
   const g = new THREE.Group();
   box(g, 0.78, 0.32, 0.16, body, 0, 0, 0); // cuerpo
-  box(g, 0.26, 0.36, 0.16, grip, -0.34, -0.18, 0); // agarraderas
-  box(g, 0.26, 0.36, 0.16, grip, 0.34, -0.18, 0);
+  // Agarraderas un poco más delgadas que el cuerpo: con la misma cara, los dos colores parpadeaban.
+  box(g, 0.26, 0.36, 0.14, grip, -0.34, -0.18, 0);
+  box(g, 0.26, 0.36, 0.14, grip, 0.34, -0.18, 0);
   box(g, 0.22, 0.07, 0.05, C.ink, -0.2, 0.02, 0.09); // cruceta
   box(g, 0.07, 0.22, 0.05, C.ink, -0.2, 0.02, 0.09);
   box(g, 0.09, 0.09, 0.05, C.red, 0.26, 0.05, 0.09); // botones
