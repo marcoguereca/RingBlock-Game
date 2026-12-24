@@ -1,6 +1,6 @@
 # Diseño: dudas y quejas (versión 1.11)
 
-Fecha: 2026-12-24 · Estado: por aprobar
+Fecha: 2026-12-24 · Estado: aprobado
 
 ## Para qué
 

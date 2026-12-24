@@ -642,3 +642,10 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   El marco de itch.io permite `web-share` pero no `clipboard-write`; si el portapapeles falla se usa `execCommand('copy')`.
   Probado en un marco que imita los permisos de itch.io (menú, carga, copia bloqueada) y en celular acostado en inglés;
   **sin probar en itch.io de verdad ni en un teléfono**. Pasos para subirlo en `docs/itchio.md`. 358 pruebas.
+- **1.11, dudas y quejas (2026-12-24):** `ui/helpPanel.ts` y `feedback/send.ts` en el juego. `server/juego.ts`
+  (Worker del juego, solo `POST /api/mensajes` y limpieza diaria) y `server/buzon.ts` (Worker aparte, solo lectura,
+  que vuelve a comprobar el pase de Access en `server/access.ts`). Los dos usan D1; en desarrollo y pruebas,
+  `node:sqlite` en memoria. Mientras el panel está abierto, sus teclas no llegan al juego. Probado en el navegador a
+  844×390 (es, en) y 1280×720 (es). **Sin probar: Cloudflare de verdad (base, limitador, Access, cron) ni un
+  teléfono (que el teclado no tape el texto).** La versión del mensaje sale de `package.json`: subirla al publicar.
+  Pasos en `docs/buzon.md`. 377 pruebas.

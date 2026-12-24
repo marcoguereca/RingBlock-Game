@@ -3,5 +3,12 @@
 {
   "name": "mini-rumble",
   "compatibility_date": "2026-12-23",
-  "assets": { "directory": "./dist" }
+  // Lo único que no es un archivo: POST /api/mensajes («Dudas y quejas»).
+  "main": "server/juego.ts",
+  "assets": { "directory": "./dist" },
+  // Una vez al día (9:00 UTC) se borran los mensajes de más de 6 meses.
+  "triggers": { "crons": ["0 9 * * *"] },
+  // Cada quien puede mandar 3 mensajes por minuto.
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }]
+  // La base de datos (d1_databases) se agrega al crearla: ver docs/buzon.md.
 }
