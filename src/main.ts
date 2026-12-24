@@ -2,6 +2,7 @@ import './styles.css';
 import { Game } from './game/Game';
 import { applyTexts, resolveLang, setLang } from './i18n';
 import { browserStorage, startSettings } from './save/settings';
+import { installPixelIcons } from './ui/pixelIcons';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
 if (!canvas) throw new Error('Falta el elemento #game-canvas.');
@@ -16,6 +17,7 @@ const lang = resolveLang(startSettings(browserStorage(), window.location.search)
 setLang(lang);
 document.documentElement.lang = lang;
 applyTexts(document);
+installPixelIcons(document.documentElement);
 const game = new Game(canvas);
 game.start();
 

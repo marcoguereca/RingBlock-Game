@@ -4,6 +4,12 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.6.0] — sin publicar
+
+- **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, racha, una pieza
+  cada 3 días, un dato de minisumo y botón para compartir.
+- **Sin emojis:** el fuego, el candado, las espadas y las flechas son dibujos en pixel art.
+
 ## [1.5.0] — 2026-12-24
 
 - **Nombre nuevo:** RingBlock ahora se llama **Mini Rumble**. El avance guardado se conserva.

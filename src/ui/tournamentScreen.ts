@@ -101,7 +101,8 @@ export class TournamentScreen {
     for (const ph of PHASES) {
       const b = this.tabs.get(ph.id)!;
       const open = isPhaseOpen(p, ph);
-      b.textContent = open ? phaseName(ph.id) : `🔒 ${phaseName(ph.id)}`;
+      b.textContent = phaseName(ph.id);
+      b.classList.toggle('ico-lock', !open);
       b.disabled = !open;
       b.title = open ? '' : t('tour.locked', { rival: RIVALS[ph.from - 1].name });
       b.setAttribute('aria-selected', String(ph === phase));

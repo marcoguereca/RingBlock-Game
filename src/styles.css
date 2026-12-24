@@ -717,3 +717,15 @@ body.prize-open #match-over { visibility: hidden; }
   color: var(--ink); font-size: 13px; font-weight: 800; text-align: center; pointer-events: none;
 }
 #rule-note[hidden] { display: none; }
+
+/* Iconos en pixel art (ui/pixelIcons.ts) */
+.ico-left::before, .ico-right::before, .ico-lock::before, .ico-swords::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.95em; vertical-align: -0.1em; background: currentColor;
+  -webkit-mask: var(--px) center / contain no-repeat; mask: var(--px) center / contain no-repeat;
+}
+.ico-left { --px: var(--px-left); }
+.ico-right { --px: var(--px-right); }
+.ico-lock { --px: var(--px-lock); }
+.ico-swords { --px: var(--px-swords); }
+.ico-left:not(:empty)::before, .ico-lock:not(:empty)::before, .ico-swords:not(:empty)::before { margin-right: 0.4em; }
+.ico-fire { width: 11px; height: 13px; flex: none; background: var(--px-fire) center / contain no-repeat; image-rendering: pixelated; }

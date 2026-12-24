@@ -65,22 +65,22 @@
       <section class="player p0 left" aria-label="Robot 1" data-i18n-attr="aria-label:hud.robot.1">
         <div class="row"><b id="hud-name-0" data-i18n="player.1">Jugador 1</b><span class="pips" id="pips-0" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span></div>
         <div class="charge"><div id="charge-0"></div></div>
-        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-0"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span class="ico-fire" aria-hidden="true"></span><i><b id="heat-0"></b></i></div>
       </section>
       <section class="player p1 right" aria-label="Robot 2" data-i18n-attr="aria-label:hud.robot.2">
         <div class="row"><span class="pips" id="pips-1" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span><b id="hud-name-1" data-i18n="player.2">Jugador 2</b></div>
         <div class="charge"><div id="charge-1"></div></div>
-        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-1"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span class="ico-fire" aria-hidden="true"></span><i><b id="heat-1"></b></i></div>
       </section>
       <section class="player p2 left" aria-label="Robot 3" hidden data-i18n-attr="aria-label:hud.robot.3">
         <div class="row"><b id="hud-name-2" data-i18n="player.3">Jugador 3</b><span class="pips" id="pips-2" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span></div>
         <div class="charge"><div id="charge-2"></div></div>
-        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-2"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span class="ico-fire" aria-hidden="true"></span><i><b id="heat-2"></b></i></div>
       </section>
       <section class="player p3 right" aria-label="Robot 4" hidden data-i18n-attr="aria-label:hud.robot.4">
         <div class="row"><span class="pips" id="pips-3" aria-label="Asaltos ganados" data-i18n-attr="aria-label:hud.rounds"><i></i><i></i></span><b id="hud-name-3" data-i18n="player.4">Jugador 4</b></div>
         <div class="charge"><div id="charge-3"></div></div>
-        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span>🔥</span><i><b id="heat-3"></b></i></div>
+        <div class="heat" title="Calor" data-i18n-attr="title:hud.heat"><span class="ico-fire" aria-hidden="true"></span><i><b id="heat-3"></b></i></div>
       </section>
 
       <div id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
@@ -137,15 +137,15 @@
       <div id="select" hidden>
         <header class="select-head">
           <h2 data-i18n="select.title">Elige tu robot</h2>
-          <button id="select-back" type="button" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
+          <button class="ico-left" id="select-back" type="button" data-i18n="common.backMenu">Menú <kbd>Esc</kbd></button>
         </header>
         <div class="picks">
           <section id="pick-0" class="pick p0" aria-label="Robot del Jugador 1" data-i18n-attr="aria-label:select.robotOf.1">
             <h3 data-i18n="player.1">Jugador 1</h3>
             <div class="chooser">
-              <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
+              <button type="button" class="ico-left prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot"></button>
               <strong class="name" aria-live="polite"></strong>
-              <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
+              <button type="button" class="ico-right next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot"></button>
             </div>
             <p class="tagline"></p>
             <div class="bars"></div>
@@ -156,9 +156,9 @@
           <section id="pick-1" class="pick p1" aria-label="Robot del Jugador 2" data-i18n-attr="aria-label:select.robotOf.2">
             <h3 class="who" data-i18n="player.2">Jugador 2</h3>
             <div class="chooser">
-              <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
+              <button type="button" class="ico-left prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot"></button>
               <strong class="name" aria-live="polite"></strong>
-              <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
+              <button type="button" class="ico-right next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot"></button>
             </div>
             <p class="tagline"></p>
             <div class="bars"></div>
@@ -173,7 +173,7 @@
       <div id="garage" hidden>
         <header class="select-head">
           <h2 data-i18n="workshop.title">Taller</h2>
-          <button id="garage-back" type="button" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
+          <button class="ico-left" id="garage-back" type="button" data-i18n="common.backMenu">Menú <kbd>Esc</kbd></button>
         </header>
         <section class="pick p0 stats-card" aria-label="Características y pintura" data-i18n-attr="aria-label:workshop.stats">
           <div class="bars"></div>
@@ -182,9 +182,9 @@
         </section>
         <section class="pick p0 garage-card" aria-label="Piezas de tu robot" data-i18n-attr="aria-label:workshop.yourParts">
           <div class="chooser">
-            <button type="button" class="prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot">◀</button>
+            <button type="button" class="ico-left prev" aria-label="Robot anterior" data-i18n-attr="aria-label:select.prevRobot"></button>
             <strong class="name" aria-live="polite"></strong>
-            <button type="button" class="next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot">▶</button>
+            <button type="button" class="ico-right next" aria-label="Robot siguiente" data-i18n-attr="aria-label:select.nextRobot"></button>
           </div>
           <p class="ws-status" aria-live="polite"></p>
           <form class="save-form" hidden>
@@ -245,20 +245,20 @@
 
       <div id="tournament" hidden>
         <header class="tour-top">
-          <button type="button" id="tour-back" class="back" aria-label="Volver al menú" data-i18n-attr="aria-label:tour.back" data-i18n="common.backMenu">◀ Menú <kbd>Esc</kbd></button>
+          <button type="button" id="tour-back" class="ico-left back" aria-label="Volver al menú" data-i18n-attr="aria-label:tour.back" data-i18n="common.backMenu">Menú <kbd>Esc</kbd></button>
           <h2 id="tour-title"></h2>
           <span id="tour-progress" class="tour-progress"></span>
           <div id="tour-phases" class="tour-phases" role="tablist" aria-label="País del torneo" data-i18n-attr="aria-label:tour.countries"></div>
         </header>
         <div class="tour-card" aria-live="polite">
-          <button type="button" id="tour-prev" class="arrow-btn" aria-label="Rival anterior" data-i18n-attr="aria-label:tour.prev">◀</button>
+          <button type="button" id="tour-prev" class="ico-left arrow-btn" aria-label="Rival anterior" data-i18n-attr="aria-label:tour.prev"></button>
           <div class="tour-info">
             <small id="tour-num"></small>
             <b id="tour-name"></b>
             <span id="tour-desc"></span>
             <span id="tour-prize"></span>
           </div>
-          <button type="button" id="tour-next" class="arrow-btn" aria-label="Rival siguiente" data-i18n-attr="aria-label:tour.next">▶</button>
+          <button type="button" id="tour-next" class="ico-right arrow-btn" aria-label="Rival siguiente" data-i18n-attr="aria-label:tour.next"></button>
           <button type="button" id="tour-fight" class="big" data-i18n="tour.fight">¡Pelear! <kbd>Enter</kbd></button>
         </div>
       </div>
@@ -267,7 +267,7 @@
         <div class="panel menu" data-step="level">
           <div class="menu-step" id="menu-level">
             <div class="step-head">
-              <button type="button" id="menu-level-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
+              <button type="button" id="menu-level-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
               <h2 id="menu-level-title"></h2>
             </div>
             <p class="step-label" data-i18n="menu.question">¿Qué tan bien juega la computadora?</p>
@@ -282,7 +282,7 @@
       <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
         <div class="panel menu challenge">
           <div class="step-head">
-            <button type="button" id="challenge-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
+            <button type="button" id="challenge-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
             <h2 id="challenge-title" data-i18n="challenge.title">Reto de hoy</h2>
           </div>
           <p class="challenge-rule"><b id="challenge-rule"></b> <span id="challenge-desc"></span></p>
@@ -292,9 +292,9 @@
           <p id="challenge-mark" class="challenge-mark"></p>
           <p id="challenge-fact" class="challenge-fact" hidden></p>
           <div class="challenge-robot">
-            <button type="button" id="challenge-prev" aria-label="Robot anterior" data-i18n-attr="aria-label:challenge.prevRobot">◀</button>
+            <button class="ico-left" type="button" id="challenge-prev" aria-label="Robot anterior" data-i18n-attr="aria-label:challenge.prevRobot"></button>
             <b id="challenge-robot"></b>
-            <button type="button" id="challenge-next" aria-label="Robot siguiente" data-i18n-attr="aria-label:challenge.nextRobot">▶</button>
+            <button class="ico-right" type="button" id="challenge-next" aria-label="Robot siguiente" data-i18n-attr="aria-label:challenge.nextRobot"></button>
           </div>
           <div class="actions">
             <button type="button" id="challenge-play" class="primary"></button>
@@ -306,7 +306,7 @@
       <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>
         <div class="panel menu">
           <div class="step-head">
-            <button type="button" id="royale-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
+            <button type="button" id="royale-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
             <h2 id="royale-title">Battle Royale</h2>
           </div>
           <p class="step-label" data-i18n="royale.desc">Todos contra todos: gana el último que quede en el ring.</p>
