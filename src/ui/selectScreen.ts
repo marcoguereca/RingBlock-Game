@@ -115,7 +115,7 @@ export class SelectScreen {
       card.querySelector('.ready')!.addEventListener('click', () => this.toggleReady(p));
       const bars = card.querySelector('.bars')!;
       bars.innerHTML = barLabels().map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
-      bars.insertAdjacentHTML('beforebegin', `<p class="blade-note" hidden>${t('select.upgraded')}</p><button type="button" class="blades" aria-pressed="false"></button>`);
+      bars.insertAdjacentHTML('beforebegin', `<p class="blade-note" hidden>${t('select.upgraded')}</p><button type="button" class="blades ico-swords" aria-pressed="false"></button>`);
       card.querySelector('.blades')!.addEventListener('click', () => this.toggleBlades(p));
       const paints = card.querySelector('.paints')!;
       paints.innerHTML = PAINT_ORDER.map((id) => `<button type="button" data-paint="${id}" aria-pressed="false"><i class="sw"></i></button>`).join('');

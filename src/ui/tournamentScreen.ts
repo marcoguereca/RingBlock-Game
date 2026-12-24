@@ -101,7 +101,8 @@ export class TournamentScreen {
     for (const ph of PHASES) {
       const b = this.tabs.get(ph.id)!;
       const open = isPhaseOpen(p, ph);
-      b.textContent = open ? phaseName(ph.id) : `🔒 ${phaseName(ph.id)}`;
+      b.textContent = phaseName(ph.id);
+      b.classList.toggle('ico-lock', !open);
       b.disabled = !open;
       b.title = open ? '' : t('tour.locked', { rival: RIVALS[ph.from - 1].name });
       b.setAttribute('aria-selected', String(ph === phase));
@@ -147,7 +148,9 @@ export class TournamentScreen {
         ? piece
           ? t('tour.again', { piece, count })
           : t('tour.haveAll', { n: drops.length })
-        : t('tour.prize', { piece: piece!, paint: paintName(r.paint) });
+        : piece
+          ? t('tour.prize', { piece, paint: paintName(r.paint) })
+          : t('tour.prizePaint', { paint: paintName(r.paint) });
     $('tour-prize').innerHTML = known ? `<i class="sw" style="--m:${hex(sw.main)};--a:${hex(sw.accent)}"></i>${prize}` : '';
     const fight = $('tour-fight') as HTMLButtonElement;
     fight.disabled = !known;

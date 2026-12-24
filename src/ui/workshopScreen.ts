@@ -37,6 +37,7 @@ export class WorkshopScreen {
   private slot: Slot = 'carcasa';
   /** Aviso sobre una pieza que todavía no se gana. */
   private note = '';
+  private noteLocked = false;
 
   private readonly onKey = (e: KeyboardEvent) => {
     if (this.panel.hidden || e.repeat || this.on.blocked()) return;
@@ -88,6 +89,7 @@ export class WorkshopScreen {
       e.preventDefault();
       const saved = this.on.save(this.robot, input.value);
       if (!saved.id) {
+        this.noteLocked = false;
         this.note = t(input.value.trim() ? 'workshop.full' : 'workshop.noName');
         this.progress = saved.progress;
         this.render();
@@ -96,6 +98,7 @@ export class WorkshopScreen {
       form.hidden = true;
       this.robot = saved.id;
       this.apply(saved.progress);
+      this.noteLocked = false;
       this.note = t('workshop.saved', { name: fighterName(saved.progress, saved.id) });
       this.render();
       this.on.robot(this.robot);
@@ -123,6 +126,7 @@ export class WorkshopScreen {
   show(robot: FighterId, progress: Progress): void {
     this.robot = robot;
     this.progress = progress;
+    this.noteLocked = false;
     this.note = '';
     this.el('.save-form').hidden = true;
     this.panel.hidden = false;
@@ -139,6 +143,7 @@ export class WorkshopScreen {
 
   private apply(progress: Progress): void {
     this.progress = progress;
+    this.noteLocked = false;
     this.note = '';
     this.render();
   }
@@ -155,6 +160,7 @@ export class WorkshopScreen {
   private cycleRobot(delta: number): void {
     const list = roster(this.progress, 'workshop');
     this.robot = list[(list.indexOf(this.robot) + delta + list.length) % list.length];
+    this.noteLocked = false;
     this.note = '';
     this.el('.save-form').hidden = true;
     this.render();
@@ -163,6 +169,7 @@ export class WorkshopScreen {
 
   private setSlot(slot: Slot): void {
     this.slot = slot;
+    this.noteLocked = false;
     this.note = '';
     this.render();
     this.el('.options').scrollTop = 0;
@@ -193,6 +200,7 @@ export class WorkshopScreen {
 
   private choose(source: PartSource | null): void {
     if (source !== null && !owns(this.progress, source, this.slot)) {
+      this.noteLocked = true;
       this.note = isOriginal(source)
         ? t('workshop.lockedSides')
         : t('workshop.lockedPart', { part: t('part.label', { slot: slotName(this.slot), name: partName(source, this.slot)! }), rival: sourceName(source) });
@@ -244,12 +252,14 @@ export class WorkshopScreen {
       : this.options()
           .map((s) => {
             const open = s === null || owns(progress, s, slot);
-            const owner = s === null ? '' : isOriginal(s) ? (open ? t('workshop.own') : '🔒 Ryu') : `${open ? '' : '🔒 '}${sourceName(s)}`;
-            return `<button type="button" data-source="${s ?? ''}" aria-pressed="${s === build[slot]}"${open ? '' : ' aria-disabled="true" class="locked"'}>${img(s, slot)}<b>${name(s, slot)}</b><small>${owner}</small></button>`;
+            const owner = s === null ? '' : isOriginal(s) ? (open ? t('workshop.own') : 'Ryu') : sourceName(s);
+            return `<button type="button" data-source="${s ?? ''}" aria-pressed="${s === build[slot]}"${open ? '' : ' aria-disabled="true" class="locked"'}>${img(s, slot)}<b>${name(s, slot)}</b><small${open ? '' : ' class="ico-lock"'}>${owner}</small></button>`;
           })
           .join('');
 
     const equipped = build[slot];
+    // El aviso de pieza bloqueada lleva su candado.
+    this.el('.part-info').classList.toggle('ico-lock', this.noteLocked && !!this.note);
     this.el('.part-info').textContent =
       this.note || (!usable ? '' : equipped === null ? t('workshop.noSides') : `${name(equipped, slot)}: ${describePart(equipped, slot)}.`);
 

@@ -1,15 +1,15 @@
 # Mini Rumble en línea: plan
 
-Actualizado el 2026-12-23 con las respuestas de la entrevista. **El orden de las fases y el diseño de la
-primera todavía no están aprobados y no hay nada construido.** Precios y condiciones salen de una
+Actualizado el 2026-12-24. La fase 1 (versión 1.5) ya está publicada. **Orden aprobado: los retos antes
+que las peleas en línea.** El diseño de los retos está en conversación y no se ha construido. Precios y condiciones salen de una
 búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 ## Dónde estamos
 
-- La versión 1.4.1 está publicada en <https://marcoguereca.github.io/RingBlock-Game/>. Cualquiera con el
-  enlace puede jugar.
+- La versión 1.5.0 está publicada en <https://mini-rumble.gema-studio.workers.dev> (Cloudflare).
+  La página de GitHub Pages se queda como **página de pruebas**; hoy las dos publican `main`.
 - Todo corre en el navegador de cada persona: no hay servidor, ni cuentas, ni récords compartidos.
-- El avance se guarda en el navegador y está atado al dominio (`marcoguereca.github.io`).
+- El avance se guarda en el navegador y está atado a la dirección: cada página tiene el suyo.
 
 ## Lo que Marco decidió (entrevista del 2026-12-23)
 
@@ -27,6 +27,12 @@ búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 | Videos | Sí, cuando ya haya retos. Dentro del juego no se usa la imagen del canal |
 | Ritmo | Una cosa pequeña al mes |
 
+**Peleas en línea (2026-12-24):** la prioridad es que **siga siendo gratis** y que se pueda jugar en
+línea. No hace falta usar Colyseus: se prefiere resolverlo en Cloudflare, con salas en
+[Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) y récords en
+[D1](https://developers.cloudflare.com/d1/platform/pricing/). El plan gratis tiene límites diarios; al
+pasarlos, las salas dejan de responder hasta el día siguiente.
+
 **Precauciones por los niños:** sin chat, sin apodos escritos a mano y sin pedir datos para jugar. Las
 cuentas guardan datos personales (como el correo): antes de abrirlas hace falta aviso de privacidad y
 resolver el permiso de los padres. Los requisitos legales se revisan en esa fase.
@@ -38,7 +44,7 @@ sumo y Battle Royale; después retos, seguidor de línea y laberinto. El taller 
 tu robot y las piezas cambian cómo se porta en cada una. Así el juego crece sumando estaciones, sin
 rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos frases.
 
-## Orden propuesto (por aprobar)
+## Orden de las fases
 
 | Fase | Versión | Qué incluye | Listo cuando |
 |---|---|---|---|
@@ -78,8 +84,8 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 
 | Para | Qué | Cuesta |
 |---|---|---|
-| Cuentas y récords | Base de datos con inicio de sesión (por ejemplo [Supabase gratis](https://supabase.com/docs/guides/platform/free-project-pausing), que se pausa tras una semana sin uso) | 0 para empezar |
-| Peleas en vivo | Servidor que decida las jugadas (Colyseus) | 0 en [Render gratis](https://render.com/docs/free) (se duerme tras 15 min y tarda ~1 min en despertar) o desde 15 USD al mes en [Colyseus Cloud](https://colyseus.io/pricing) |
+| Cuentas y récords | Cloudflare D1; el inicio de sesión se diseña en su fase | 0 dentro de los límites diarios |
+| Peleas en vivo | Salas en Cloudflare Durable Objects que decidan las jugadas, con las reglas de `src/rules` | 0 dentro de los límites diarios |
 
 ## Retos y modos nuevos (ideas)
 
@@ -93,6 +99,6 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 ## Lo que necesito de Marco
 
 - **Cuentas que creas tú** (yo no manejo contraseñas ni pagos): Cloudflare en la fase 1; itch.io en la
-  fase 2; la base de datos en la fase 4.
+  fase 2; en las fases 4 y 5 se usa la misma cuenta de Cloudflare.
 - **Pruebas en aparatos reales:** tu iPhone y, si puedes, un Android.
 - **Alguien más que juegue**, para saber qué no se entiende.

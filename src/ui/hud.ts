@@ -27,6 +27,7 @@ export class Hud {
   private readonly roundLabel: HTMLElement;
   private readonly modeLabel: HTMLElement;
   private readonly alert: HTMLElement;
+  private readonly note: HTMLElement;
   private readonly callout: HTMLElement;
   private readonly calloutTitle: HTMLElement;
   private readonly calloutSub: HTMLElement;
@@ -49,6 +50,7 @@ export class Hud {
     this.roundLabel = el('round-label');
     this.modeLabel = el('mode-label');
     this.alert = el('alert');
+    this.note = el('rule-note');
     this.callout = el('callout');
     this.calloutTitle = el('callout-title');
     this.calloutSub = el('callout-sub');
@@ -68,6 +70,12 @@ export class Hud {
       if (seats[i]) this.names[i].textContent = seats[i].label;
     });
     this.last = '';
+  }
+
+  /** La regla del reto del día, fija durante la pelea. null = sin aviso. */
+  setNote(note: string | null): void {
+    this.note.textContent = note ?? '';
+    this.note.hidden = !note;
   }
 
   setTip(tip: string | null): void {
@@ -104,6 +112,8 @@ export class Hud {
     this.roundLabel.textContent = t(bout.repeats ? 'hud.roundRepeat' : 'hud.round', { n: bout.round });
     this.modeLabel.textContent = mode.id === 'pro' ? t('rules.classic') : 'Arcade';
     bout.wins.forEach((w, i) => this.pips[i]?.forEach((p, k) => p.classList.toggle('on', k < w)));
+    // En el reto del día basta un asalto: sobra el segundo marcador.
+    this.pips.forEach((list) => list.forEach((p, k) => (p.hidden = k >= bout.winsNeeded)));
 
     this.alert.hidden = !alert;
     this.alert.textContent = alert ?? '';
@@ -132,8 +142,10 @@ export class Hud {
     if (bout.phase === 'roundOver' && bout.lastResult) {
       const r = bout.lastResult;
       if (r.reason === 'out') return [t('hud.roundFor', { who: this.spoken[r.winner] }), bout.wins.join(' – '), String(r.winner)];
-      if (r.reason === 'draw') return [t('hud.draw'), t('hud.replay'), ''];
-      return [t('hud.time'), t('hud.replay'), ''];
+      // En el reto del día no se repite: ahí se acaba el intento.
+      const again = bout.winsNeeded > 1 ? t('hud.replay') : '';
+      if (r.reason === 'draw') return [t('hud.draw'), again, ''];
+      return [t('hud.time'), again, ''];
     }
     return null;
   }
