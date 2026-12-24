@@ -4,6 +4,11 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.10.1] — sin publicar
+
+- **Compartir:** manda siempre la dirección publicada, también desde itch.io o la página de pruebas. Si el
+  aparato o la página no dejan abrir el menú o usar el portapapeles, copia el texto de otra forma.
+
 ## [1.10.0] — 2026-12-24
 
 - **Tarjeta del enlace:** al pegar la dirección del juego en un chat sale una imagen con los robots en el dojo, el

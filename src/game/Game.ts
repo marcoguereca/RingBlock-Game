@@ -7,6 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
+import { oldCopy, PUBLIC_URL, shareResult } from '../ui/share';
 import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
@@ -1464,16 +1465,15 @@ export class Game {
       streak: streakAt(this.daily, today),
       robot: t(this.daily.stock ? 'challenge.stock' : 'challenge.upgraded'),
     });
-    const url = window.location.origin + window.location.pathname;
-    if (this.isTouch && navigator.share) {
-      void navigator.share({ text, url }).catch(() => {});
-      return;
-    }
-    const full = `${text} ${url}`;
-    // Sin https (por ejemplo, por la red de la casa) no hay portapapeles: se muestra para copiarlo.
-    const show = () => this.challengePanel.note(full);
-    if (navigator.clipboard) navigator.clipboard.writeText(full).then(() => this.challengePanel.note(t('challenge.copied')), show);
-    else show();
+    void shareResult(text, {
+      menu: this.isTouch && navigator.share ? (data) => navigator.share(data) : undefined,
+      // Sin https (por ejemplo, por la red de la casa) no hay portapapeles.
+      clipboard: navigator.clipboard ? (full) => navigator.clipboard.writeText(full) : undefined,
+      oldCopy: (full) => oldCopy(document, full),
+    }).then((result) => {
+      if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
+      else if (result === 'manual') this.challengePanel.note(`${text} ${PUBLIC_URL}`);
+    });
   }
 
   /** Lo que pasó en las reglas se convierte en chispas y sonidos. */
