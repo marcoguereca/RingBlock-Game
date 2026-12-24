@@ -104,6 +104,8 @@ export class Hud {
     this.roundLabel.textContent = t(bout.repeats ? 'hud.roundRepeat' : 'hud.round', { n: bout.round });
     this.modeLabel.textContent = mode.id === 'pro' ? t('rules.classic') : 'Arcade';
     bout.wins.forEach((w, i) => this.pips[i]?.forEach((p, k) => p.classList.toggle('on', k < w)));
+    // En el reto del día basta un asalto: sobra el segundo marcador.
+    this.pips.forEach((list) => list.forEach((p, k) => (p.hidden = k >= bout.winsNeeded)));
 
     this.alert.hidden = !alert;
     this.alert.textContent = alert ?? '';

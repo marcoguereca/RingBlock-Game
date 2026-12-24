@@ -35,7 +35,7 @@ import { AI_LEVELS } from '../data/ai';
 import { paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, stockBuild, withSides, type Build, type RivalId } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress, partsOf } from '../save/progress';
+import { isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress, partsOf, giveGift } from '../save/progress';
 import { fighterBuild, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -48,6 +48,10 @@ import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
 import { adminAllowed, AdminPanel, hooksAllowed } from '../ui/adminPanel';
+import { ChallengePanel, type ChallengeView } from '../ui/challengePanel';
+import { factFor } from '../i18n/facts';
+import { challengeBout, challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
+import { bestFor, dayKey, loadDaily, recordChallenge, saveDaily, streakAt, type Daily } from '../save/daily';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
@@ -61,6 +65,12 @@ const TICK = 1 / TICK_RATE;
 /** island = taller-isla · menu = dificultad o Battle Royale (sobre la isla) · tour = islitas del torneo. */
 type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
+
+/** Segundos con un decimal (30 pasos = 1 s). */
+const seconds = (ticks: number) => (ticks / TICK_RATE).toFixed(1);
+
+/** ¿Es un robot inicial tal como viene? */
+const isStarterRobot = (b: Build) => isOriginal(b.carcasa as RobotId) && b.laterales === null && [b.motores, b.llantas, b.cuchilla].every((s) => s === b.carcasa);
 
 export class Game {
   private readonly renderer: THREE.WebGLRenderer;
@@ -80,6 +90,14 @@ export class Game {
   private readonly royaleMenu: RoyaleMenu;
   /** Battle Royale en curso (o por empezar), o null en las peleas de 2. */
   private royale: RoyaleSetup | null = null;
+  /** Reto del día en curso, o null en las demás peleas. */
+  private run: { c: Challenge; dashes: number; verdict: Verdict | null; ticks: number; after: number } | null = null;
+  private daily: Daily = loadDaily(browserStorage());
+  private readonly challengePanel: ChallengePanel;
+  /** Robot con el que se juega el reto (uno de los tuyos). */
+  private challengeRobot: FighterId = 'brick';
+  /** Lo que muestra el panel del reto sobre la última pelea. */
+  private challengeResult: { outcome: string; won: boolean; gift: string | null } | null = null;
   /** Robots de la computadora en Battle Royale, en los lugares que no son de personas. */
   private rivals: FighterId[] = [];
   private readonly sea: SeaView;
@@ -251,6 +269,16 @@ export class Game {
       () => this.backFromMatch(),
       () => this.showIsland(),
     );
+    this.challengePanel = new ChallengePanel(document, {
+      back: () => this.showIsland(),
+      play: () => this.startChallenge(),
+      pick: (step) => this.pickChallengeRobot(step),
+      share: () => this.shareChallenge(),
+    });
+    document.getElementById('challenge-open')!.addEventListener('click', () => {
+      this.sfx.ui();
+      this.showChallenge();
+    });
     this.royaleMenu = new RoyaleMenu(
       document,
       (setup) => this.startRoyale(setup),
@@ -280,7 +308,7 @@ export class Game {
         this.pendingMode = mode;
         this.sfx.ui();
       },
-      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible,
+      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.challengePanel.visible,
     );
     if (this.isTouch) this.island.setDisabled(STATIONS.findIndex((s) => s.id === 'dos'), true);
     this.select = new SelectScreen(
@@ -439,6 +467,7 @@ export class Game {
 
   /** Qué robot ocupa cada lugar. */
   private idAt(seat: number): FighterId {
+    if (this.run && seat > 0) return this.run.c.rivals[seat - 1];
     return this.royale && seat >= this.royale.people ? this.rivals[seat - this.royale.people] : this.picks[seat];
   }
 
@@ -454,6 +483,10 @@ export class Game {
    * haya pedido en el botón de cuchillas laterales.
    */
   private buildFor(player: number, id: FighterId = this.idAt(player)): Build {
+    if (this.run && player > 0) {
+      const r = RIVALS.find((x) => x.id === id)!;
+      return stockBuild(r.id, !!r.blades);
+    }
     if (this.royale && this.isCpu(player)) return this.baseBuild(player, id);
     const rival = player === 1 && this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) return stockBuild(rival.id, !!rival.blades);
@@ -483,6 +516,7 @@ export class Game {
   }
 
   private showGarage(): void {
+    this.leaveChallenge();
     this.prize.close();
     this.screen = 'garage';
     this.select.hide();
@@ -525,6 +559,7 @@ export class Game {
   }
 
   private showSelect(mode: ModeId): void {
+    this.leaveChallenge();
     this.garage.hide(); // se puede llegar desde el taller con el panel de admin
     this.prize.close();
     this.pendingMode = mode;
@@ -651,6 +686,7 @@ export class Game {
   }
 
   private showIsland(): void {
+    this.leaveChallenge();
     this.royale = null;
     this.royaleMenu.hide();
     this.prize.close();
@@ -767,6 +803,7 @@ export class Game {
 
   /** Lista de rivales del torneo, en el modo elegido (Arcade o Clásico). */
   private showTournament(mode: ModeId): void {
+    this.leaveChallenge();
     this.garage.hide(); // se puede llegar desde el taller con el panel de admin
     this.prize.close();
     const focus = this.tourIndex ?? this.progress.beaten;
@@ -815,12 +852,14 @@ export class Game {
 
   /** Botón "Menú" / "Torneo" o "Salir al menú" de la pausa. */
   private backFromMatch(): void {
-    if (this.tourIndex !== null) this.showTournament(this.pendingMode);
+    if (this.run) this.showChallenge();
+    else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
     else this.showIsland();
   }
 
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
   private onMatchOver(): void {
+    if (this.run) return; // el reto muestra su propio resultado
     const reward = document.getElementById('match-reward')!;
     const rematchBtn = document.getElementById('rematch-button')!;
     const menuBtn = document.getElementById('menu-button')!;
@@ -881,6 +920,10 @@ export class Game {
   }
 
   private startRematch(): void {
+    if (this.run) {
+      this.startChallenge(this.run.c.day);
+      return;
+    }
     this.prize.close();
     this.bout = rematch(this.bout, this.takeSeed());
     this.makeBrain();
@@ -907,7 +950,13 @@ export class Game {
     this.shownMatch = null; // etiquetas J2 / CPU
     const level = this.royale?.level ?? (this.opponent.kind === 'cpu' ? this.opponent.level : 'normal');
     const knobs = rival ? rivalKnobs(rival, this.progress.wins[rival.id]) : AI_LEVELS[level].knobs;
-    this.brains = this.seats().map((i) => (this.isCpu(i) ? createBrain(i, knobs, Math.floor(Math.random() * 2 ** 31)) : null));
+    const run = this.run;
+    this.brains = this.seats().map((i) => {
+      if (!this.isCpu(i)) return null;
+      // En el reto, el mismo rival para todos: sus perillas y la semilla del día.
+      if (run) return createBrain(i, RIVALS.find((r) => r.id === run.c.rivals[i - 1])!.knobs, run.c.seed + i);
+      return createBrain(i, knobs, Math.floor(Math.random() * 2 ** 31));
+    });
     this.hud.setSeats(this.seats().map((i) => this.seatName(i)));
   }
 
@@ -917,6 +966,7 @@ export class Game {
     if (!this.isCpu(i)) return seat(t('seat.player', { n: i + 1 }), t('seat.playerSpoken', { n: i + 1 }));
     const rival = this.tourIndex !== null ? RIVALS[this.tourIndex] : null;
     if (rival) return seat(rival.name);
+    if (this.run) return seat(fighterName(this.progress, this.idAt(i)));
     if (!this.royale) return { label: t('seat.cpu'), spoken: t('seat.cpuSpoken'), wins: winTitle('', true) };
     return seat(fighterName(this.progress, this.idAt(i)));
   }
@@ -968,12 +1018,156 @@ export class Game {
     this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
-      for (const e of stepBout(this.bout, this.sampleIntents())) this.onEvent(e);
+      const intents = this.sampleIntents();
+      if (this.run) intents[0] = ruleIntent(this.run.c, this.run.dashes, intents[0]);
+      const events = stepBout(this.bout, intents);
+      for (const e of events) this.onEvent(e);
+      if (this.run && this.stepChallenge(events)) return;
     }
     // Cuenta regresiva de Clásico: un pitido por segundo.
     const count = this.bout.phase === 'countdown' ? Math.ceil(this.bout.phaseTicks / TICK_RATE) : -1;
     if (count !== this.lastCount && count > 0) this.sfx.countdown();
     this.lastCount = count;
+  }
+
+  private showChallenge(day = dayKey(new Date())): void {
+    const result = this.challengeResult;
+    this.showIsland();
+    this.screen = 'menu';
+    this.challengeResult = result;
+    this.challengePanel.show(this.challengeView(challengeFor(day)));
+  }
+
+  private challengeView(c: Challenge): ChallengeView {
+    const names = c.rivals.map((id) => RIVALS.find((r) => r.id === id)!.name).join(' + ');
+    const best = bestFor(this.daily, c.day);
+    const result = this.challengeResult;
+    const streak = t('challenge.streak', { n: streakAt(this.daily, c.day) });
+    if (!roster(this.progress, 'tour').includes(this.challengeRobot)) this.challengeRobot = 'brick';
+    return {
+      rule: t(`challenge.kind.${c.kind}`),
+      desc: t(`challenge.desc.${c.kind}`),
+      foe: t('challenge.foe', { rivals: names, place: envName(c.env) }),
+      mark: `${best === null ? t('challenge.none') : t('challenge.best', { time: seconds(best) })} · ${streak}`,
+      robot: fighterName(this.progress, this.challengeRobot),
+      play: t(result ? 'challenge.again' : 'challenge.play'),
+      outcome: result?.outcome ?? null,
+      won: !!result?.won,
+      gift: result?.gift ?? null,
+      fact: result?.won ? factFor(c.day, getLang()) : null,
+      canShare: best !== null,
+    };
+  }
+
+  private pickChallengeRobot(step: number): void {
+    const mine = roster(this.progress, 'tour');
+    const at = Math.max(0, mine.indexOf(this.challengeRobot));
+    this.challengeRobot = mine[(at + step + mine.length) % mine.length];
+    this.picks[0] = this.challengeRobot;
+    this.showIslandRobot();
+    this.sfx.ui();
+    this.challengePanel.show(this.challengeView(challengeFor(dayKey(new Date()))));
+  }
+
+  private startChallenge(day = dayKey(new Date())): void {
+    const c = challengeFor(day);
+    this.challengePanel.hide();
+    this.prize.close();
+    this.challengeResult = null;
+    this.tourIndex = null;
+    this.blades = [null, null];
+    this.opponent = { kind: 'cpu', level: 'normal' };
+    this.royale = c.kind === 'royale' ? { count: 3, people: 1, level: 'normal' } : null;
+    this.run = { c, dashes: 0, verdict: null, ticks: 0, after: 0 };
+    this.picks[0] = this.challengeRobot;
+    this.setEnvironment(c.env);
+    this.setPicks(this.seats().map((i) => this.idAt(i)), this.seats().map((i) => this.paintFor(i, this.idAt(i))));
+    // El aviso de arriba dice la regla (o el peligro del lugar).
+    this.hud.setTip(c.kind === 'hazard' ? (envTip(c.env) ?? null) : c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`));
+    const player = deriveStats(buildParts(this.buildFor(0)));
+    this.bout = challengeBout(c, this.royale ? this.bigArena : this.arena, player);
+    this.makeBrain();
+    this.input.clear();
+    this.accumulator = 0;
+    this.screen = 'playing';
+    this.menu.hide();
+    this.select.hide();
+    this.islandUi.hide();
+    this.tournament.hide();
+    this.shownMatch = null;
+    this.canvas.focus();
+  }
+
+  /** Lleva la cuenta del reto. Devuelve true cuando ya terminó y se cambió de pantalla. */
+  private stepChallenge(events: readonly BoutEvent[]): boolean {
+    const run = this.run!;
+    const dashes = events.filter((e) => e.type === 'dash' && e.robot === 0).length;
+    run.dashes += dashes;
+    if (dashes && run.c.kind === 'three') this.hud.setTip(t('challenge.dashes', { n: Math.max(0, DASHES - run.dashes) }));
+    if (run.verdict === null) {
+      run.verdict = judge(run.c, events);
+      if (run.verdict) run.ticks = this.bout.clock;
+      return false;
+    }
+    // Un momento para ver la caída antes de volver al panel.
+    if (++run.after < 60) return false;
+    this.finishChallenge();
+    return true;
+  }
+
+  private finishChallenge(): void {
+    const { c, verdict, ticks } = this.run!;
+    let gift: string | null = null;
+    let outcome: string;
+    if (verdict === 'won') {
+      const recorded = recordChallenge(this.daily, c.day, ticks, isStarterRobot(this.buildFor(0)));
+      this.daily = recorded.daily;
+      saveDaily(browserStorage(), this.daily);
+      outcome = t(recorded.improved ? 'challenge.record' : 'challenge.won', { time: seconds(ticks) });
+      const given = recorded.gift ? giveGift(this.progress) : null;
+      if (given) {
+        this.progress = given.progress;
+        saveProgress(browserStorage(), this.progress);
+        const part = t('part.label', { slot: slotName(given.part), name: partName(given.rival, given.part)! });
+        gift = t('challenge.gift', { n: this.daily.streak, part });
+        this.sfx.saved();
+      }
+    } else outcome = t(`challenge.lost.${verdict!}`);
+    this.challengeResult = { outcome, won: verdict === 'won', gift };
+    this.showChallenge(c.day);
+  }
+
+  /** Deja todo como en una pelea normal. */
+  private leaveChallenge(): void {
+    if (this.run) this.royale = null;
+    this.run = null;
+    this.challengeResult = null;
+    this.challengePanel?.hide();
+  }
+
+  private shareChallenge(): void {
+    const today = dayKey(new Date());
+    const c = challengeFor(this.daily.day || today);
+    const best = bestFor(this.daily, c.day);
+    if (best === null) return;
+    const [, month, date] = c.day.split('-');
+    const text = t('challenge.shareText', {
+      date: `${date}/${month}`,
+      rule: t(`challenge.kind.${c.kind}`),
+      time: seconds(best),
+      streak: streakAt(this.daily, today),
+      robot: t(this.daily.stock ? 'challenge.stock' : 'challenge.upgraded'),
+    });
+    const url = window.location.origin + window.location.pathname;
+    if (this.isTouch && navigator.share) {
+      void navigator.share({ text, url }).catch(() => {});
+      return;
+    }
+    const full = `${text} ${url}`;
+    // Sin https (por ejemplo, por la red de la casa) no hay portapapeles: se muestra para copiarlo.
+    const show = () => this.challengePanel.note(full);
+    if (navigator.clipboard) navigator.clipboard.writeText(full).then(() => this.challengePanel.note(t('challenge.copied')), show);
+    else show();
   }
 
   /** Lo que pasó en las reglas se convierte en chispas y sonidos. */
@@ -1381,6 +1575,10 @@ export class Game {
         this.tourIndex = null;
         this.royale = null;
         return { opponent: this.opponent };
+      },
+      startChallenge: (day?: string) => {
+        this.startChallenge(day);
+        return { day: this.run!.c.day, kind: this.run!.c.kind };
       },
       startRoyale: (count = 4, people = 1, level = 'normal') => {
         // Para pruebas: abre la elección de robot de Battle Royale.

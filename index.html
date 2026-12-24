@@ -229,6 +229,7 @@
             <button type="button" role="radio" data-rules="pro" data-i18n="rules.classic">Clásico</button>
           </div>
           <p id="rules-desc" class="rules-desc"></p>
+          <button type="button" id="challenge-open" data-i18n="challenge.title">Reto de hoy</button>
         </header>
         <div class="station-card" aria-live="polite">
           <div class="station-text">
@@ -275,6 +276,30 @@
               <button type="button" class="choice" data-level="dificil"><b data-i18n="level.dificil">Difícil</b><span data-i18n="level.dificil.desc">Casi no falla</span></button>
             </div>
           </div>
+        </div>
+      </div>
+      <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
+        <div class="panel menu challenge">
+          <div class="step-head">
+            <button type="button" id="challenge-back" class="back" aria-label="Volver" data-i18n-attr="aria-label:common.back">◀ <kbd>Esc</kbd></button>
+            <h2 id="challenge-title" data-i18n="challenge.title">Reto de hoy</h2>
+          </div>
+          <p class="challenge-rule"><b id="challenge-rule"></b> <span id="challenge-desc"></span></p>
+          <p id="challenge-foe" class="step-label"></p>
+          <p id="challenge-outcome" class="challenge-outcome" hidden></p>
+          <p id="challenge-gift" class="reward" hidden></p>
+          <p id="challenge-mark" class="challenge-mark"></p>
+          <p id="challenge-fact" class="challenge-fact" hidden></p>
+          <div class="challenge-robot">
+            <button type="button" id="challenge-prev" aria-label="Robot anterior" data-i18n-attr="aria-label:challenge.prevRobot">◀</button>
+            <b id="challenge-robot"></b>
+            <button type="button" id="challenge-next" aria-label="Robot siguiente" data-i18n-attr="aria-label:challenge.nextRobot">▶</button>
+          </div>
+          <div class="actions">
+            <button type="button" id="challenge-play" class="primary"></button>
+            <button type="button" id="challenge-share" data-i18n="challenge.share">Compartir</button>
+          </div>
+          <p id="challenge-note" class="challenge-note" hidden></p>
         </div>
       </div>
       <div id="royale" class="overlay" role="dialog" aria-modal="true" aria-labelledby="royale-title" hidden>

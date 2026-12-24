@@ -688,3 +688,24 @@ body.prize-open #match-over { visibility: hidden; }
 }
 
 .sound-status { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.85rem; font-weight: 700; text-align: center; }
+
+/* Reto del día */
+#island-ui #challenge-open { background: #ffd23f; font-weight: 800; }
+.challenge { text-align: center; }
+.challenge p { margin: 6px 0; }
+.challenge-rule b { display: block; font-size: 22px; }
+.challenge-outcome { font-size: 20px; font-weight: 800; color: #b3261e; }
+.challenge-outcome.won { color: #1f6f3f; }
+.challenge-mark { font-weight: 700; }
+.challenge-fact { font-size: 13px; opacity: 0.85; }
+.challenge-note { font-size: 13px; user-select: text; overflow-wrap: anywhere; }
+.challenge-robot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0; }
+.challenge-robot b { min-width: 9ch; }
+.challenge .actions { justify-content: center; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .challenge p { margin: 2px 0; }
+  .challenge-rule b { display: inline; font-size: 18px; }
+  .challenge-outcome { font-size: 17px; }
+  .challenge-fact { font-size: 12px; }
+  .challenge-robot { margin: 4px 0; }
+}

@@ -39,6 +39,8 @@ interface ThreeGameTestHooks {
   /** Todas las piezas de rival ganadas (o solo las de la escalera). */
   setAllParts(all: boolean): unknown;
   startRival(index: number): unknown;
+  /** Abre el reto de ese día (AAAA-MM-DD; sin día = hoy). */
+  startChallenge(day?: string): unknown;
   startRoyale(count?: number, people?: number, level?: string): unknown;
   /** Lugar de la pelea en 1 y 2 jugadores ('mar' | 'bambu' | 'volcan'); null = el normal. */
   setEnvironment(id: string | null): { environment: string };
