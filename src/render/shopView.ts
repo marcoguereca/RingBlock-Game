@@ -19,6 +19,8 @@ const GROUP: Record<Exclude<Slot, 'laterales'>, string> = { carcasa: 'cuerpo', m
 /** Alto de la vitrina donde se para el robot. */
 const PEDESTAL = 0.44;
 const DROP_SECONDS = 0.7;
+/** Las laterales se enseñan a medio abrir: se ven bien sin salirse de la vitrina. */
+const WINGS = 0.65;
 
 export interface ShopLook {
   build: Build;
@@ -82,8 +84,10 @@ export class ShopView {
   show(look: ShopLook): void {
     this.clear();
     this.model = buildLook(look.build, look.paint);
-    if (look.build.laterales) this.model.addSideBlades();
+    if (look.build.laterales) this.model.addSideBlades().update(true, [], WINGS);
     this.holder.add(this.model.root);
+    // Con las laterales abiertas el robot es mucho más ancho: se achica para que quepa.
+    this.holder.scale.setScalar(look.build.laterales || look.ghosts.includes('laterales') ? 1.45 : 1.8);
     this.ghosts = new THREE.Group();
     for (const slot of look.ghosts) this.ghosts.add(this.ghost(this.skinPart(look.skin, slot)));
     if (look.ghostFlag !== null) this.ghosts.add(this.ghost(banner(look.ghostFlag)));
@@ -148,7 +152,12 @@ export class ShopView {
 
   private skinPart(skin: SkinId, slot: Slot): THREE.Object3D {
     const whole = buildLook(stockBuild(skin, true));
-    const part = slot === 'laterales' ? whole.addSideBlades().root : whole.root.getObjectByName(GROUP[slot])!;
+    let part: THREE.Object3D;
+    if (slot === 'laterales') {
+      const side = whole.addSideBlades();
+      side.update(true, [], WINGS);
+      part = side.root;
+    } else part = whole.root.getObjectByName(GROUP[slot])!;
     part.removeFromParent();
     disposeObject3D(whole.root);
     return part;

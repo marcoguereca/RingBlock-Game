@@ -4,6 +4,17 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.7.0] — sin publicar
+
+- **Reto semanal:** tres peleas por semana; cada una da una pieza de la skin, en orden.
+- **Skins:** explorador polar, pirata y astronauta, de dos semanas cada una. Sus piezas cambian la pelea, con
+  ventaja y desventaja. Lo que no ganes vuelve cuando regresa la skin.
+- **Tienda del torneo:** estación nueva del estadio, con tu robot en una vitrina y las piezas que faltan
+  transparentes. Con retos pendientes, el puesto tiene una llama y focos.
+- **Protector de racha:** al completar la semana. Perdona un día sin jugar; máximo dos.
+- **Estadio más grande,** con banderas de diez países. En celular la cámara sigue a tu robot.
+- **Iconos en bloques** en lugar de pixel art.
+
 ## [1.6.0] — 2026-12-24
 
 - **Reto del día:** una pelea distinta cada día, igual para todos, con tu mejor tiempo, un dato de minisumo y

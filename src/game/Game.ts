@@ -115,6 +115,8 @@ export class Game {
   private readonly shopView = new ShopView();
   /** La vitrina enseña la skin completa en vez de lo que ya tienes. */
   private shopFull = false;
+  /** Hacia dónde mira la cámara que sigue al robot en el menú (celular). */
+  private readonly follow = { x: 0, z: 0 };
   /** Lo que la tienda dice sobre la última pelea, y la pieza que cae si se ganó. */
   private shopResult: { banner: string; piece: SkinPiece | null } | null = null;
   private daily: Daily = loadDaily(browserStorage());
@@ -231,7 +233,7 @@ export class Game {
     sun.position.set(-6, 12, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
+    Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
     this.scene.add(sun);
     this.arenaView = new ArenaView(this.arena);
     this.scene.add(this.arenaView.group);
@@ -771,6 +773,7 @@ export class Game {
         ? t('card.champion')
         : t('card.next', { rival: RIVALS[b].name, country: phaseName(next.id), n: b - next.from + 1, total: next.planned }),
       solo: t('card.solo'),
+      retos: t('card.shop'),
       royale: t('card.royale'),
       dos: t(this.isTouch ? 'card.twoTouch' : 'card.two'),
       garaje: t('card.workshop'),
@@ -790,6 +793,9 @@ export class Game {
         break;
       case 'solo':
         this.showLevel();
+        break;
+      case 'retos':
+        this.showShop();
         break;
       case 'royale':
         this.showRoyale();
@@ -1098,12 +1104,33 @@ export class Game {
     this.garagePreview.setRobot(fighterBuild(this.progress, id), fighterPaint(this.progress, id));
   }
 
+  /** En celular la arena se ve de cerca y la cámara acompaña a tu robot. */
+  private followCamera(dt: number): void {
+    const [x, z] = this.island.robotAt;
+    const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+    const k = Math.min(1, dt * 4);
+    this.follow.x += (clamp(x * 0.7, 2.4) - this.follow.x) * k;
+    this.follow.z += (clamp(z * 0.8 + 0.6, 3.4) - this.follow.z) * k;
+    const aspect = this.camera.aspect;
+    const dist = aspect >= 1.25 ? 17 : (17 * 1.25) / Math.max(0.5, aspect);
+    const tilt = THREE.MathUtils.degToRad(46);
+    this.camera.position.set(this.follow.x, Math.sin(tilt) * dist, this.follow.z + Math.cos(tilt) * dist);
+    this.camera.lookAt(this.follow.x, 0, this.follow.z);
+    this.camera.userData.zoom = undefined; // al salir del menú se vuelve a calcular
+  }
+
   /** El botón del menú lleva el fuego y los días de racha. */
   private showStreakButton(): void {
     const today = dayKey(new Date());
     const n = streakAt(this.daily, today);
-    document.getElementById('challenge-open')!.dataset.mood = moodAt(this.daily, today);
+    const button = document.getElementById('challenge-open')!;
+    button.dataset.mood = moodAt(this.daily, today);
     document.getElementById('challenge-open-streak')!.textContent = n ? String(n) : '';
+    // Mientras falte el reto de hoy o alguno de la semana, la tienda y este botón llaman.
+    const week = weekOf(today);
+    const pending = bestFor(this.daily, today) === null || weekPieces(week.half).some((p) => !this.progress.skins[week.skin].includes(p));
+    button.toggleAttribute('data-pending', pending);
+    this.island.setPending(pending);
   }
 
   private challengeView(c: Challenge): ChallengeView {
@@ -1581,7 +1608,7 @@ export class Game {
     // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
     const bigRing = this.bout.baseArena === this.bigArena;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 0.98 : 1.28) : bigRing ? (wide ? 1.1 : 1.24) : 1;
+    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 1.2 : 1.55) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
     resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
@@ -1648,6 +1675,7 @@ export class Game {
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
     this.island.group.visible = inIsland;
+    if (inIsland && this.isTouch) this.followCamera(dt);
     this.tourView.group.visible = inTour;
     if (inIsland) this.island.update(animDt);
     if (inTour) this.tourView.update(animDt);

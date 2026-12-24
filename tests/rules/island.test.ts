@@ -11,6 +11,12 @@ const DIRS = [
 ] as const;
 
 describe('taller-isla', () => {
+  it('la tienda del torneo es una estación más, dentro de la arena', () => {
+    const shop = STATIONS.find((s) => s.id === 'retos')!;
+    expect(shop).toBeTruthy();
+    expect(Math.abs(shop.prop[0]) <= 8 && Math.abs(shop.prop[1]) <= 6).toBe(true);
+  });
+
   it('con las flechas se llega a cualquier estación en 1 o 2 pasos', () => {
     for (let from = 0; from < STATIONS.length; from++) {
       const one = new Set(DIRS.map(([dx, dz]) => stationInDirection(from, dx, dz)));
@@ -40,7 +46,7 @@ describe('taller-isla', () => {
         let prev = STATIONS[a].at;
         for (const cell of route) {
           expect(Math.abs(cell[0] - prev[0]) + Math.abs(cell[1] - prev[1])).toBe(1);
-          expect(Math.hypot(cell[0], cell[1])).toBeLessThanOrEqual(4.6);
+          expect(Math.abs(cell[0]) <= 8 && Math.abs(cell[1]) <= 6, `fuera de la arena: ${cell}`).toBe(true);
           prev = cell;
         }
         expect(route[route.length - 1]).toEqual(STATIONS[b].at);

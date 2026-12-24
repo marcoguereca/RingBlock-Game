@@ -886,3 +886,10 @@ body.prize-open #match-over { visibility: hidden; }
   .shop-tools { bottom: calc(46dvh + 18px); }
   #shop-banner { bottom: calc(46dvh + 100px); max-width: calc(100vw - 28px); }
 }
+
+/* Falta algún reto: el botón de arriba late. */
+#island-ui #challenge-open[data-pending] { animation: shop-call 0.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { #island-ui #challenge-open[data-pending] { animation: none; } }
+body:has(#shop:not([hidden])) #controls-button { display: none; }
+#challenge .step-head h2 { white-space: nowrap; font-size: 18px; }
+#challenge #challenge-tab-skin { flex: none; white-space: nowrap; font-size: 12px; padding: 4px 8px; }
