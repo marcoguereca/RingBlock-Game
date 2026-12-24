@@ -35,6 +35,9 @@ import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type Bout
 import { boostStats, deriveStats } from '../rules/stats';
 import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
+import { messagesUrl, sendMessage } from '../feedback/send';
+import { HelpPanel } from '../ui/helpPanel';
+import { version } from '../../package.json';
 import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
@@ -168,6 +171,7 @@ export class Game {
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
+  private readonly help: HelpPanel;
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
@@ -436,6 +440,11 @@ export class Game {
         },
       },
       () => (this.userPaused ? this.resume() : this.pause()),
+    );
+    this.help = new HelpPanel(
+      document,
+      (kind, text) => sendMessage({ kind, text, lang: getLang(), version, touch: this.isTouch }, messagesUrl(import.meta.env.DEV)),
+      () => this.input.clear(),
     );
     this.scene.add(this.intro.group);
     this.introUi = new IntroScreen(document, () => {
@@ -1975,6 +1984,7 @@ export class Game {
     this.input.dispose();
     this.touch.dispose();
     this.controls.dispose();
+    this.help.dispose();
     this.menu.dispose();
     this.royaleMenu.dispose();
     this.tournament.dispose();

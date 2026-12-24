@@ -144,6 +144,51 @@
         </div>
       </div>
 
+      <div id="help" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+        <div class="panel help">
+          <header>
+            <button type="button" id="help-close" data-i18n="common.back">Volver</button>
+            <h2 id="help-title" data-i18n="help.title">Dudas y quejas</h2>
+          </header>
+          <div class="help-cols">
+            <section>
+              <h3 data-i18n="help.faq">Preguntas frecuentes</h3>
+              <details name="faq" open>
+                <summary data-i18n="help.q.dash"></summary>
+                <p class="keys-only" data-i18n="help.a.dashKeys"></p>
+                <p class="touch-only" data-i18n="help.a.dashTouch"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.parts"></summary>
+                <p data-i18n="help.a.parts"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.save"></summary>
+                <p data-i18n="help.a.save"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.sound"></summary>
+                <p data-i18n="help.a.sound"></p>
+              </details>
+            </section>
+            <section>
+              <h3 data-i18n="help.write">Mándanos un mensaje</h3>
+              <div class="help-kinds" role="group" aria-label="Tipo de mensaje" data-i18n-attr="aria-label:help.kind">
+                <button type="button" data-kind="duda" aria-pressed="true" data-i18n="help.duda">Duda</button>
+                <button type="button" data-kind="queja" aria-pressed="false" data-i18n="help.queja">Queja</button>
+              </div>
+              <textarea id="help-text" aria-label="Escribe tu mensaje" placeholder="Escribe tu mensaje" data-i18n-attr="aria-label:help.placeholder;placeholder:help.placeholder"></textarea>
+              <p class="help-privacy" data-i18n="help.privacy">No escribas tu nombre, teléfono ni correo. Solo lo lee quien hace el juego. Se guarda 6 meses.</p>
+              <div class="help-foot">
+                <span id="help-count"></span>
+                <span id="help-status" role="status"></span>
+                <button type="button" id="help-send" class="primary" data-i18n="help.send">Enviar</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
       <div id="select" hidden>
         <header class="select-head">
           <h2 data-i18n="select.title">Elige tu robot</h2>
@@ -233,6 +278,13 @@
       </div>
 
       <div id="island-ui" hidden>
+        <button type="button" id="help-button" aria-label="Dudas y quejas" title="Dudas y quejas" data-i18n-attr="aria-label:help.title;title:help.title">
+          <svg viewBox="0 0 64 40" aria-hidden="true">
+            <path d="M18 2h28c7 0 12 5 12 12v5c0 7-5 12-12 12H30l-12 8v-8c-7 0-12-5-12-12v-5C6 7 11 2 18 2z" />
+            <path class="cut" d="M26.5 12c0-3 2.5-5 5.5-5s5.5 2 5.5 5c0 4-5.5 4-5.5 8.5" />
+            <path class="cut" d="M32 26v.2" />
+          </svg>
+        </button>
         <header class="island-top">
           <h1 id="island-title">Mini Rumble</h1>
           <div class="rules" role="radiogroup" aria-label="Reglas de la pelea" data-i18n-attr="aria-label:island.rules">
