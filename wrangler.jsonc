@@ -3,13 +3,17 @@
 {
   "name": "mini-rumble",
   "compatibility_date": "2026-12-23",
-  // Lo único que no es un archivo: POST /api/mensajes («Dudas y quejas»).
+  // Lo único que no es un archivo: /api/mensajes («Dudas y quejas») y /api/cuenta (cuentas y copia).
   "main": "server/juego.ts",
   "assets": { "directory": "./dist" },
   // Una vez al día (9:00 UTC) se borran los mensajes de más de 6 meses.
   "triggers": { "crons": ["0 9 * * *"] },
-  // Cada quien puede mandar 3 mensajes por minuto.
-  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }]
+  // Por minuto: 3 mensajes; 5 cuentas nuevas o códigos probados; 30 escrituras en la propia cuenta.
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "LIMITE_CUENTA", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_COPIA", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
+  ]
   ,
   // Donde se guardan los mensajes. El ID no es una contraseña.
   "d1_databases": [{ "binding": "DB", "database_name": "mini-rumble", "database_id": "a4068e4b-4022-474c-a5b3-8b1036759b1d" }]

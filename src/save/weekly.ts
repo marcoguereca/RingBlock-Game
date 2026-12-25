@@ -1,4 +1,4 @@
-import { SKIN_IDS, type SkinId, type SkinPiece } from '../data/skins';
+import { SKIN_IDS, SKIN_PIECES, type SkinId, type SkinPiece } from '../data/skins';
 
 // Victorias de la semana en curso en este navegador (versión 1.7). Las piezas ya ganadas van en el
 // progreso; aquí solo se cuenta lo que falta. Si falta o está dañado, se empieza de cero.
@@ -38,19 +38,27 @@ export function addWin(w: Weekly, week: string, piece: SkinPiece): Weekly {
   return { week, wins: { ...(w.week === week ? w.wins : {}), [piece]: winsOf(w, week, piece) + 1 } };
 }
 
-export function loadWeekly(storage: StorageLike | null): Weekly {
+/** Limpia cualquier objeto y devuelve un guardado válido, con las piezas siempre en el mismo orden. */
+export function sanitizeWeekly(raw: unknown): Weekly {
   const out = newWeekly();
-  try {
-    const data = JSON.parse(storage?.getItem(WEEKLY_KEY) ?? '') as { weekly?: Partial<Weekly> };
-    const w = data?.weekly ?? {};
-    if (typeof w.week === 'string' && w.wins && typeof w.wins === 'object') {
-      out.week = w.week;
-      for (const [piece, n] of Object.entries(w.wins)) if (Number.isInteger(n) && (n as number) > 0) out.wins[piece as SkinPiece] = n as number;
+  const w = (raw && typeof raw === 'object' ? raw : {}) as Partial<Weekly>;
+  if (typeof w.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.week) && w.wins && typeof w.wins === 'object') {
+    out.week = w.week;
+    for (const piece of SKIN_PIECES) {
+      const n = w.wins[piece];
+      if (typeof n === 'number' && Number.isInteger(n) && n > 0) out.wins[piece] = n;
     }
-  } catch {
-    // Sin guardado o dañado.
   }
   return out;
+}
+
+export function loadWeekly(storage: StorageLike | null): Weekly {
+  try {
+    return sanitizeWeekly((JSON.parse(storage?.getItem(WEEKLY_KEY) ?? '') as { weekly?: unknown })?.weekly);
+  } catch {
+    // Sin guardado o dañado.
+    return newWeekly();
+  }
 }
 
 export function saveWeekly(storage: StorageLike | null, weekly: Weekly): void {

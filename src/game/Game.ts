@@ -37,6 +37,10 @@ import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../r
 import { ControlsPanel } from '../ui/controlsPanel';
 import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
+import { createCloud, type Cloud } from '../account/cloud';
+import { AccountPanel } from '../ui/accountPanel';
+import { robotPhoto } from '../render/robotPhoto';
+import type { SaveData } from '../save/merge';
 import { version } from '../../package.json';
 import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
@@ -45,7 +49,7 @@ import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { grantSkin, isChampion, loadProgress, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { grantSkin, isChampion, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -172,6 +176,14 @@ export class Game {
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
   private readonly help: HelpPanel;
+  private account: AccountPanel | null = null;
+  private cloud: Cloud | null = null;
+  private cloudTimer = 0;
+  /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
+  private readonly onVisibility = () => {
+    if (document.visibilityState === 'hidden') this.syncCloud(true);
+    else void this.cloud?.start().then(() => this.account?.paint());
+  };
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
@@ -446,6 +458,7 @@ export class Game {
       (kind, text) => sendMessage({ kind, text, lang: getLang(), version, touch: this.isTouch }, messagesUrl(import.meta.env.DEV)),
       () => this.input.clear(),
     );
+    this.startCloud();
     this.scene.add(this.intro.group);
     this.introUi = new IntroScreen(document, () => {
       this.showIsland();
@@ -736,6 +749,57 @@ export class Game {
     } else if (kind === 'land') this.sfx.thud();
     else if (kind === 'dash') this.sfx.dash();
     else this.sfx.splash();
+  }
+
+  /** La cuenta opcional. Sin dónde guardar (modo privado de algunos navegadores) no se ofrece. */
+  private startCloud(): void {
+    const storage = browserStorage() ? window.localStorage : null;
+    if (!storage) return;
+    const dev = import.meta.env.DEV;
+    this.cloud = createCloud({
+      url: `${dev ? '/' : PUBLIC_URL}api/cuenta`,
+      keepPass: !dev && location.origin !== new URL(PUBLIC_URL).origin,
+      storage,
+      read: () => ({ progress: this.progress, daily: this.daily, weekly: this.weekly }),
+      apply: (save) => this.applySave(save),
+      // Ni a media pelea ni con el taller abierto.
+      canApply: () => this.screen === 'island' || this.screen === 'intro',
+    });
+    this.account = new AccountPanel(
+      document,
+      this.cloud,
+      () => ({
+        photo: robotPhoto(fighterBuild(this.progress, this.picks[0]), fighterPaint(this.progress, this.picks[0])),
+        parts: partCount(this.progress).owned,
+        streak: streakAt(this.daily, dayKey(new Date())),
+      }),
+      () => this.input.clear(),
+    );
+    this.cloudTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') this.syncCloud(false);
+    }, 4000);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    void this.cloud.start().then(() => this.account?.paint());
+  }
+
+  /** Sube lo que cambió. `leaving`: la página se está ocultando. */
+  private syncCloud(leaving: boolean): void {
+    if (!this.cloud) return;
+    void this.cloud.tick(leaving).then(() => this.account?.paint());
+  }
+
+  /** La partida que llegó de la copia. */
+  private applySave(save: SaveData): void {
+    this.progress = save.progress;
+    this.daily = save.daily;
+    this.weekly = save.weekly;
+    saveProgress(browserStorage(), this.progress);
+    saveDaily(browserStorage(), this.daily);
+    saveWeekly(browserStorage(), this.weekly);
+    if (this.screen !== 'island') return;
+    this.showIslandRobot();
+    this.showStreakButton();
+    this.updateStationCard();
   }
 
   private showIsland(): void {
@@ -1985,6 +2049,9 @@ export class Game {
     this.touch.dispose();
     this.controls.dispose();
     this.help.dispose();
+    this.account?.dispose();
+    clearInterval(this.cloudTimer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
     this.menu.dispose();
     this.royaleMenu.dispose();
     this.tournament.dispose();

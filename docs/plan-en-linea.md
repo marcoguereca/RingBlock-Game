@@ -8,6 +8,7 @@ búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 - La versión 1.5.0 está publicada en <https://mini-rumble.gema-studio.workers.dev> (Cloudflare).
   La página de GitHub Pages se queda como **página de pruebas**; hoy las dos publican `main`.
+- Desde el 2026-12-24 también está en itch.io: <https://gema-studio.itch.io/mini-rumble> (versión 1.11.0).
 - Todo corre en el navegador de cada persona: no hay servidor, ni cuentas, ni récords compartidos.
 - El avance se guarda en el navegador y está atado a la dirección: cada página tiene el suyo.
 
@@ -37,6 +38,26 @@ pasarlos, las salas dejan de responder hasta el día siguiente.
 cuentas guardan datos personales (como el correo): antes de abrirlas hace falta aviso de privacidad y
 resolver el permiso de los padres. Los requisitos legales se revisan en esa fase.
 
+**Fase de cuentas, en diseño (2026-12-24):** se entra con **Google o con una cuenta de correo**; jugar sigue sin cuenta y en
+público solo se ve el apodo de lista. Mandar códigos al correo pide un dominio propio
+([Cloudflare](https://developers.cloudflare.com/email-service/platform/pricing/) además pide plan de pago;
+[Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) pide dominio verificado): **decidido: Google primero**, y el
+correo cuando haya un dominio propio (el juego puede quedarse en su dirección). En Google, pedir solo el identificador (`openid`) y usar un correo de soporte sin nombre, porque
+se muestra a la gente.
+
+**Lo más importante para las cuentas (2026-12-24):** que quien juegue **no pierda su partida**. La cuenta debe guardar el avance
+completo, no solo récords. También se pidió la opción de entrar con GitHub. Ojo: Safari en iPhone puede borrar lo guardado tras
+[7 días de uso sin abrir la página](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/).
+
+**Decidido: Google y código de respaldo** (GitHub y correo después). Medido el 2026-12-24 en la computadora: volver a jugar cada
+uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el peor. Un Worker gratis permite
+[10 ms](https://developers.cloudflare.com/workers/platform/limits/) de cálculo y un Durable Object
+[30 s](https://developers.cloudflare.com/durable-objects/platform/limits/): la comprobación iría en un Durable Object.
+**Forma elegida: copia de la partida** (el celular manda y sube una copia; los récords se comprueban en el servidor).
+En la tabla de récords entra **cualquier robot** (se acepta que alguien podría regalarse piezas).
+
+Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) está construida en la rama `version-1.12`, sin publicar (`docs/cuentas.md`).
+
 ## La idea
 
 **Una liga de robótica de bloques.** El estadio es el centro y cada estación es una disciplina: hoy
@@ -54,6 +75,9 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 4. Cuentas y récords | — | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
 | 5. En vivo | — | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
+
+**Por ahora (decidido el 2026-12-24):** se hacen la fase 2 (lo que falta: itch.io y primer video), la 4
+(cuentas y récords) y la 5 (en vivo). El seguidor de línea (3) y los portales (6) quedan en espera.
 
 El ritmo es una versión pequeña al mes; una fase grande puede partirse en dos.
 
@@ -90,8 +114,8 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 - **Aviso de instalación en iPhone:** se quitó del menú (2026-12-24). Cuando el juego esté en línea, se puede mostrar en una
   pantalla de carga: «Compartir → Agregar a inicio» para jugar sin la barra de Safari.
 
-- **Dudas y quejas (pedido el 2026-12-24, sin diseñar):** un lugar para preguntar y quejarse. Sin chat entre jugadores
-  ni datos personales, como se decidió por si entran niños; falta elegir cómo llegan los mensajes.
+- **Dudas y quejas (publicado en la 1.11.0):** preguntas frecuentes y mensaje privado. Falta crear la página para
+  leerlos (`docs/buzon.md`, pasos 4 a 7).
 
 ## Retos y modos nuevos (ideas)
 

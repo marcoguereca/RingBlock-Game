@@ -2,9 +2,12 @@
 
 La cuenta se crea con un apodo de estudio, sin nombre real (se ve en la dirección: `apodo.itch.io`).
 
+**Publicada el 2026-12-24:** <https://gema-studio.itch.io/mini-rumble>. Para actualizarla, subir el zip nuevo
+en la misma página y marcarlo para jugar en el navegador.
+
 ## El archivo
 
-`artifacts/itchio/mini-rumble-itch-1.10.1.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
+`artifacts/itchio/mini-rumble-itch-1.11.0.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
 comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
 
 ## Pasos
@@ -30,7 +33,7 @@ comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
 | Tags | sumo, robots, voxel, local-multiplayer, 3d |
 | AI generation disclosure | Sí: Code, Graphics, Sound y Text (el juego se hizo con ayuda de IA) |
 | Community | Disabled (sin comentarios, por los niños) |
-| Cover image | 630 × 500, pendiente |
+| Cover image | 630 × 500: `artifacts/itchio/portada.png` (un robot saca a otro del ring), ya subida al borrador |
 
 ## Descripción de la página
 

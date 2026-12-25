@@ -1,0 +1,33 @@
+# Cuentas y copia de la partida (desde la 1.12)
+
+## Cómo funciona
+
+- Quien juega sin cuenta no cambia en nada.
+- El muñeco de arriba abre «Guarda tu partida»: crea un código de respaldo o recupera con uno.
+- Con cuenta, el juego sube una copia cuando algo cambia (revisa cada 4 segundos y al salir de la página) y
+  trae la copia al abrirlo o al volver a él.
+- En la página principal la sesión va en una galleta que el juego no puede leer. En itch.io y en la página
+  de pruebas se guarda un pase en el navegador.
+
+## Qué hay que hacer al publicar
+
+Nada en Cloudflare: usa la misma base `mini-rumble`, las tablas `cuentas` y `sesiones` se crean solas y los
+límites vienen en `wrangler.jsonc`.
+
+## Ver las cuentas
+
+En Cloudflare: **Storage & Databases > D1 SQL Database > mini-rumble > Explore Data**. No hay nombres ni
+correos, y los códigos no se pueden leer. Ahí también se puede borrar o cambiar, así que solo mira.
+Si algo sale mal, la base se puede devolver a cualquier momento de los últimos 7 días (Time Travel).
+
+## Si alguien pide ayuda
+
+- **Perdió su código y no tiene la sesión abierta en ningún aparato:** no hay forma de recuperar la cuenta.
+  Si todavía ve su partida en algún aparato, puede crear una cuenta nueva ahí y se guarda lo que ve.
+- **Quiere borrar sus datos:** «Tu partida» > «Borrar mi cuenta».
+
+## Sin probar todavía
+
+- En Cloudflare de verdad (límites, base).
+- En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
+- En itch.io de verdad.
