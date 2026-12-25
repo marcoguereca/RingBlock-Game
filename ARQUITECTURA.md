@@ -638,3 +638,14 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.9, puesto y festejo de la racha (2026-12-24):** `render/refereeView.ts` dibuja el puesto sin techo y la llama (`blockFlame` feliz o triste); `render/celebration.ts` es el festejo (vive en y=40 y se cambia la cámara). `ui/haptics.ts` vibra con `navigator.vibrate`; en iPhone solo intenta un truco con un interruptor nativo, sin confirmar (y la vibración sale al volver de la pelea, no de un toque). La clase `calm` en `body` detiene las animaciones de estilos con «reducir movimiento». El aviso de Safari queda anotado en `docs/plan-en-linea.md`.
 - **1.9.1, estadio (2026-12-24):** `routeBetween` recorre el camino de regreso por las mismas casillas pintadas (antes calculaba otra esquina). Las agarraderas de `gamepad` son más delgadas que el cuerpo para que no parpadeen. Cada arreglo tiene prueba en `tests/rules/island.test.ts`.
 - **1.10, tarjeta y nombre (2026-12-24):** `public/tarjeta.jpg` (1200×630, en español para todos) y `public/nombre.png` salen de una maqueta local con los modelos del juego (`.superpowers/inspiracion/tarjeta.js`, no está en el repositorio). Las etiquetas `og:` de `index.html` llevan la dirección completa de Cloudflare; si cambia la dirección, hay que cambiarlas. `tests/rules/compartir.test.ts` lo vigila.
+- **1.10.1, preparar itch.io (2026-12-24):** «Compartir» pasa a `ui/share.ts` y manda siempre la dirección de Cloudflare.
+  El marco de itch.io permite `web-share` pero no `clipboard-write`; si el portapapeles falla se usa `execCommand('copy')`.
+  Probado en un marco que imita los permisos de itch.io (menú, carga, copia bloqueada) y en celular acostado en inglés;
+  **sin probar en itch.io de verdad ni en un teléfono**. Pasos para subirlo en `docs/itchio.md`. 358 pruebas.
+- **1.11, dudas y quejas (2026-12-24):** `ui/helpPanel.ts` y `feedback/send.ts` en el juego. `server/juego.ts`
+  (Worker del juego, solo `POST /api/mensajes` y limpieza diaria) y `server/buzon.ts` (Worker aparte, solo lectura,
+  que vuelve a comprobar el pase de Access en `server/access.ts`). Los dos usan D1; en desarrollo y pruebas,
+  `node:sqlite` en memoria. Mientras el panel está abierto, sus teclas no llegan al juego. Probado en el navegador a
+  844×390 (es, en) y 1280×720 (es). **Sin probar: Cloudflare de verdad (base, limitador, Access, cron) ni un
+  teléfono (que el teclado no tape el texto).** La versión del mensaje sale de `package.json`: subirla al publicar.
+  Pasos en `docs/buzon.md`. 377 pruebas.

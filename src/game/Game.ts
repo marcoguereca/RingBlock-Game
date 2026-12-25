@@ -7,6 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
+import { oldCopy, PUBLIC_URL, shareResult } from '../ui/share';
 import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
@@ -34,6 +35,9 @@ import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type Bout
 import { boostStats, deriveStats } from '../rules/stats';
 import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
+import { messagesUrl, sendMessage } from '../feedback/send';
+import { HelpPanel } from '../ui/helpPanel';
+import { version } from '../../package.json';
 import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
@@ -167,6 +171,7 @@ export class Game {
   private lastCount = -1;
   private readonly pauseMenu: PauseMenu;
   private readonly settingsPanel: SettingsPanel;
+  private readonly help: HelpPanel;
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
@@ -435,6 +440,11 @@ export class Game {
         },
       },
       () => (this.userPaused ? this.resume() : this.pause()),
+    );
+    this.help = new HelpPanel(
+      document,
+      (kind, text) => sendMessage({ kind, text, lang: getLang(), version, touch: this.isTouch }, messagesUrl(import.meta.env.DEV)),
+      () => this.input.clear(),
     );
     this.scene.add(this.intro.group);
     this.introUi = new IntroScreen(document, () => {
@@ -1464,16 +1474,15 @@ export class Game {
       streak: streakAt(this.daily, today),
       robot: t(this.daily.stock ? 'challenge.stock' : 'challenge.upgraded'),
     });
-    const url = window.location.origin + window.location.pathname;
-    if (this.isTouch && navigator.share) {
-      void navigator.share({ text, url }).catch(() => {});
-      return;
-    }
-    const full = `${text} ${url}`;
-    // Sin https (por ejemplo, por la red de la casa) no hay portapapeles: se muestra para copiarlo.
-    const show = () => this.challengePanel.note(full);
-    if (navigator.clipboard) navigator.clipboard.writeText(full).then(() => this.challengePanel.note(t('challenge.copied')), show);
-    else show();
+    void shareResult(text, {
+      menu: this.isTouch && navigator.share ? (data) => navigator.share(data) : undefined,
+      // Sin https (por ejemplo, por la red de la casa) no hay portapapeles.
+      clipboard: navigator.clipboard ? (full) => navigator.clipboard.writeText(full) : undefined,
+      oldCopy: (full) => oldCopy(document, full),
+    }).then((result) => {
+      if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
+      else if (result === 'manual') this.challengePanel.note(`${text} ${PUBLIC_URL}`);
+    });
   }
 
   /** Lo que pasó en las reglas se convierte en chispas y sonidos. */
@@ -1975,6 +1984,7 @@ export class Game {
     this.input.dispose();
     this.touch.dispose();
     this.controls.dispose();
+    this.help.dispose();
     this.menu.dispose();
     this.royaleMenu.dispose();
     this.tournament.dispose();

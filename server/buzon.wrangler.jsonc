@@ -1,0 +1,11 @@
+// La página para leer los mensajes: un Worker aparte del juego, protegido con Cloudflare Access.
+// Los pasos para crearlo están en docs/buzon.md.
+{
+  "name": "mini-rumble-buzon",
+  "main": "buzon.ts",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  // Sin direcciones de vista previa: cada una sería otra puerta.
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "mini-rumble", "database_id": "a4068e4b-4022-474c-a5b3-8b1036759b1d" }]
+}

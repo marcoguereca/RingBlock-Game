@@ -130,3 +130,9 @@ Al programar (`npm run dev`) o agregando `?admin=1` a la dirección en tu comput
 `npm run celular` (en la página publicada no sale) aparece un botón **Admin** abajo a
 la izquierda del taller. Sirve para desbloquear todo el torneo (y todas las pinturas), reiniciar el
 progreso, elegir el lugar de 1 y 2 jugadores y pelear de inmediato contra cualquier rival.
+
+## Dudas y quejas
+
+El botón con un globo y un «?», arriba a la derecha del estadio, abre las preguntas frecuentes y un mensaje
+privado. Solo lo lee quien hace el juego; no hay respuestas dentro del juego. Los pasos para leerlos están en
+[buzon.md](buzon.md).

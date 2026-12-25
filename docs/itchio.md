@@ -1,0 +1,48 @@
+# Subir Mini Rumble a itch.io
+
+La cuenta se crea con un apodo de estudio, sin nombre real (se ve en la dirección: `apodo.itch.io`).
+
+## El archivo
+
+`artifacts/itchio/mini-rumble-itch-1.10.1.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
+comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
+
+## Pasos
+
+1. Crear la cuenta en <https://itch.io/register>.
+2. Menú de la cuenta → **Upload new project**.
+3. Llenar la página con la tabla de abajo.
+4. En **Uploads**, subir el zip y marcar **This file will be played in the browser**.
+5. Guardar como **Draft**, abrir la vista previa y probar en computadora y celular.
+6. Si todo va bien, cambiar **Visibility** a **Public**.
+
+| Campo | Qué poner |
+|---|---|
+| Title | Mini Rumble |
+| Project URL | `mini-rumble` |
+| Short description | Block mini-sumo: push your rival out of the ring. |
+| Kind of project | HTML |
+| Pricing | No payments (recibir donativos pide datos de cobro) |
+| Embed options | Embed in page, 960 × 600 |
+| Mobile friendly | Sí, orientación Landscape |
+| Fullscreen button | Sí |
+| Genre | Fighting |
+| Tags | sumo, robots, voxel, local-multiplayer, 3d |
+| AI generation disclosure | Sí: Code, Graphics, Sound y Text (el juego se hizo con ayuda de IA) |
+| Community | Disabled (sin comentarios, por los niños) |
+| Cover image | 630 × 500, pendiente |
+
+## Descripción de la página
+
+> **Block mini-sumo.** Roll, ram and push your rival out of the ring. Tournament, daily challenge, battle royale
+> for up to 4 robots and 2 players on the same screen. Free, in English and Spanish.
+>
+> **Mini-sumo de bloques.** Rueda, embiste y saca al rival del ring. Torneo, reto del día, battle royale de hasta
+> 4 robots y 2 jugadores en la misma pantalla. Gratis, en español e inglés.
+
+## Cómo se porta dentro de itch.io
+
+- El juego va en un marco de otra dirección. Todo lo que carga usa rutas relativas.
+- **Compartir** siempre manda la dirección de Cloudflare (`src/ui/share.ts`).
+- El marco no deja usar el portapapeles moderno; en computadora se copia con la forma anterior.
+- El avance es aparte: quien juega en itch.io empieza de cero.
