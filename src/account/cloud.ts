@@ -1,6 +1,6 @@
 // La cuenta en este aparato: crearla, entrar con el código y tener la copia al día. El aparato manda;
 // el servidor junta lo que llega con lo que tenía (save/merge.ts) y aquí solo se aplica si sobra algo.
-import type { Nickname } from '../data/nicknames';
+import type { Nickname } from '../i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../save/merge';
 
 export type CloudResult = 'ok' | 'offline' | 'wait' | 'unknown';

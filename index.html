@@ -189,6 +189,63 @@
         </div>
       </div>
 
+      <div id="account" class="overlay" role="dialog" aria-modal="true" aria-labelledby="account-title" hidden>
+        <div class="panel account">
+          <header>
+            <button type="button" id="account-back" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
+            <h2 id="account-title"></h2>
+          </header>
+          <div id="account-anon" class="account-two">
+            <section class="account-card coral">
+              <img class="account-robot" alt="" />
+              <h3 data-i18n="account.onlyHere">Solo está en este aparato</h3>
+              <p class="account-chips"><span id="account-parts"></span><span id="account-streak"></span></p>
+              <p data-i18n="account.risk">Si borras los datos o cambias de teléfono, se pierde.</p>
+            </section>
+            <section class="account-card blue">
+              <h3 data-i18n="account.online">Guárdala en internet</h3>
+              <button type="button" id="account-create" class="yellow" data-i18n="account.create">Crear código de respaldo</button>
+              <button type="button" id="account-have" class="account-link" data-i18n="account.have">Ya tengo un código</button>
+              <p data-i18n="account.noData">No pide tu nombre ni tu correo.</p>
+            </section>
+          </div>
+          <form id="account-enter" class="account-card blue" hidden>
+            <label for="account-code-input" data-i18n="account.type">Escribe tu código</label>
+            <input id="account-code-input" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button type="submit" class="yellow" data-i18n="account.enter">Recuperar mi partida</button>
+          </form>
+          <div id="account-in" hidden>
+            <div class="account-two">
+              <section class="account-card purple">
+                <img class="account-robot" alt="" />
+                <p id="account-nick"></p>
+                <button type="button" id="account-nick-new" class="yellow" data-i18n="account.newNick">Cambiar apodo</button>
+                <p data-i18n="account.nickNote">Con él saldrás en los récords, cuando lleguen.</p>
+              </section>
+              <section class="account-card green">
+                <h3 id="account-saved"></h3>
+                <p id="account-when"></p>
+                <p id="account-ticket"><small data-i18n="account.code">Tu código de respaldo</small><b id="account-code"></b></p>
+                <p data-i18n="account.keepCode">Anótalo: es la única forma de entrar en otro aparato.</p>
+                <p id="account-nocode" data-i18n="account.noCode">El código solo se ve donde se creó.</p>
+                <div class="account-row">
+                  <button type="button" id="account-code-copy" class="yellow" data-i18n="account.copy">Copiar código</button>
+                  <button type="button" id="account-code-new" class="yellow" data-i18n="account.newCode">Crear código nuevo</button>
+                </div>
+              </section>
+            </div>
+            <div class="account-foot">
+              <button type="button" id="account-leave" class="yellow" data-i18n="account.leave">Cerrar sesión</button>
+              <button type="button" id="account-remove" class="account-link" data-i18n="account.remove">Borrar mi cuenta</button>
+            </div>
+          </div>
+          <p class="account-bottom">
+            <span id="account-status" role="status"></span>
+            <a href="privacidad.html" target="_blank" rel="noopener" data-i18n="account.privacy">Privacidad</a>
+          </p>
+        </div>
+      </div>
+
       <div id="select" hidden>
         <header class="select-head">
           <h2 data-i18n="select.title">Elige tu robot</h2>
@@ -278,6 +335,12 @@
       </div>
 
       <div id="island-ui" hidden>
+        <button type="button" id="account-button" aria-label="Guarda tu partida" title="Guarda tu partida" data-i18n-attr="aria-label:account.save;title:account.save" hidden>
+          <svg viewBox="0 0 64 40" aria-hidden="true">
+            <rect x="24" y="1" width="16" height="15" rx="3" />
+            <path d="M15 39V27c0-4 3-7 7-7h20c4 0 7 3 7 7v12z" />
+          </svg>
+        </button>
         <button type="button" id="help-button" aria-label="Dudas y quejas" title="Dudas y quejas" data-i18n-attr="aria-label:help.title;title:help.title">
           <svg viewBox="0 0 64 40" aria-hidden="true">
             <path d="M18 2h28c7 0 12 5 12 12v5c0 7-5 12-12 12H30l-12 8v-8c-7 0-12-5-12-12v-5C6 7 11 2 18 2z" />

@@ -1,6 +1,6 @@
 // Cuentas sin datos personales y la copia de la partida (versión 1.12). La cuenta tiene un apodo de
 // lista, un código de respaldo y la partida. Del código y del pase solo se guarda la huella.
-import { randomNickname, type Nickname } from '../src/data/nicknames';
+import { randomNickname, type Nickname } from '../src/i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../src/save/merge';
 import type { GameEnv } from './juego';
 import type { Db } from './mensajes';

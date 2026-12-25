@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nicknameText, NOUNS, ADJECTIVES } from '../../src/data/nicknames';
+import { nicknameText, NOUNS, ADJECTIVES } from '../../src/i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../../src/save/merge';
 import { saveCombo } from '../../src/save/progress';
 
