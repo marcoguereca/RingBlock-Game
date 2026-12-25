@@ -30,7 +30,7 @@ comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
 | Tags | sumo, robots, voxel, local-multiplayer, 3d |
 | AI generation disclosure | Sí: Code, Graphics, Sound y Text (el juego se hizo con ayuda de IA) |
 | Community | Disabled (sin comentarios, por los niños) |
-| Cover image | 630 × 500, pendiente |
+| Cover image | 630 × 500: `artifacts/itchio/portada.png` (un robot saca a otro del ring), ya subida al borrador |
 
 ## Descripción de la página
 
