@@ -13,6 +13,22 @@ export function mensajesDev(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const db = memoryDb();
+      server.middlewares.use('/api/cuenta', async (req: IncomingMessage, res: ServerResponse) => {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        const headers = new Headers();
+        for (const name of ['authorization', 'cookie', 'origin', 'content-type']) {
+          const value = req.headers[name];
+          if (typeof value === 'string') headers.set(name, value);
+        }
+        // La dirección completa: la galleta se compara con el `origin` de la petición.
+        const url = `http://${req.headers.host}${(req as IncomingMessage & { originalUrl?: string }).originalUrl}`;
+        const sends = req.method === 'POST' || req.method === 'PUT';
+        const out = await handle(new Request(url, { method: req.method, headers, body: sends ? body : undefined }), { DB: await db }, new Date());
+        res.statusCode = out.status;
+        out.headers.forEach((value, name) => res.setHeader(name, value));
+        res.end(await out.text());
+      });
       server.middlewares.use('/api/mensajes', async (req: IncomingMessage, res: ServerResponse) => {
         let body = '';
         for await (const chunk of req) body += chunk;
