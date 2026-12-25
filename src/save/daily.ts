@@ -104,19 +104,24 @@ export function recordChallenge(d: Daily, day: string, ticks: number, stock = fa
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null);
 
-export function loadDaily(storage: StorageLike | null): Daily {
+/** Limpia cualquier objeto y devuelve un guardado válido. */
+export function sanitizeDaily(raw: unknown): Daily {
   const out = newDaily();
+  const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<Daily>;
+  if (isDay(d.day) && count(d.best)) Object.assign(out, { day: d.day, best: d.best, stock: d.stock === true });
+  if (isDay(d.last) && count(d.streak)) Object.assign(out, { last: d.last, streak: d.streak });
+  if (Array.isArray(d.days)) out.days = d.days.filter(isDay).slice(-KEPT_DAYS);
+  out.shields = Math.min(MAX_SHIELDS, count(d.shields) ?? 0);
+  return out;
+}
+
+export function loadDaily(storage: StorageLike | null): Daily {
   try {
-    const data = JSON.parse(storage?.getItem(DAILY_KEY) ?? '') as { daily?: Partial<Daily> };
-    const d = data?.daily ?? {};
-    if (isDay(d.day) && count(d.best)) Object.assign(out, { day: d.day, best: d.best, stock: d.stock === true });
-    if (isDay(d.last) && count(d.streak)) Object.assign(out, { last: d.last, streak: d.streak });
-    if (Array.isArray(d.days)) out.days = d.days.filter(isDay).slice(-KEPT_DAYS);
-    out.shields = Math.min(MAX_SHIELDS, count(d.shields) ?? 0);
+    return sanitizeDaily((JSON.parse(storage?.getItem(DAILY_KEY) ?? '') as { daily?: unknown })?.daily);
   } catch {
     // Sin guardado o dañado.
+    return newDaily();
   }
-  return out;
 }
 
 export function saveDaily(storage: StorageLike | null, daily: Daily): void {
