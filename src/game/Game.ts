@@ -179,7 +179,11 @@ export class Game {
   private account: AccountPanel | null = null;
   private cloud: Cloud | null = null;
   private cloudTimer = 0;
-  private readonly onVisibility = () => this.syncCloud(document.visibilityState === 'hidden');
+  /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
+  private readonly onVisibility = () => {
+    if (document.visibilityState === 'hidden') this.syncCloud(true);
+    else void this.cloud?.start().then(() => this.account?.paint());
+  };
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
   private readonly fpsEl = document.getElementById('fps')!;
@@ -778,7 +782,7 @@ export class Game {
     void this.cloud.start().then(() => this.account?.paint());
   }
 
-  /** Sube lo que cambió; al volver al juego también trae lo de otros aparatos. */
+  /** Sube lo que cambió. `leaving`: la página se está ocultando. */
   private syncCloud(leaving: boolean): void {
     if (!this.cloud) return;
     void this.cloud.tick(leaving).then(() => this.account?.paint());

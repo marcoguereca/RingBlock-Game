@@ -998,7 +998,7 @@ body.touch #island-ui #account-button { right: calc(max(14px, env(safe-area-inse
 #account { z-index: 25; padding: 8px; }
 .panel.account { width: min(720px, 100%); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 12px 14px; background: #26347a; color: #fff; border: 3px solid var(--ink); }
 .panel.account button { font-size: 14px; padding: 8px 14px; }
-.panel.account.busy button { pointer-events: none; opacity: 0.6; }
+#account.busy button { pointer-events: none; opacity: 0.6; }
 .panel.account header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; text-align: left; }
 .panel.account h2 { margin: 0; font-size: 22px; font-weight: 900; color: #ffd23f; text-shadow: 0 3px 0 var(--ink); }
 .panel.account h3 { margin: 0 0 6px; font-size: 16px; font-weight: 900; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }

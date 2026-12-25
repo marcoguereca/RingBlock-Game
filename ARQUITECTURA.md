@@ -649,3 +649,11 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   844×390 (es, en) y 1280×720 (es). **Sin probar: Cloudflare de verdad (base, limitador, Access, cron) ni un
   teléfono (que el teclado no tape el texto).** La versión del mensaje sale de `package.json`: subirla al publicar.
   Pasos en `docs/buzon.md`. 377 pruebas.
+- **1.12, cuentas y copia (2026-12-25):** `save/merge.ts` junta dos partidas (lo ganado nunca baja) y lo usan
+  el juego y el servidor. `server/cuentas.ts` (`/api/cuenta`, D1, sin datos personales; del código y del pase solo
+  la huella). `account/cloud.ts` sube cuando algo cambia y aplica lo que llega solo en el estadio o la intro.
+  `ui/accountPanel.ts`, `render/robotPhoto.ts`, `public/privacidad.html`. Decisiones al construir: crear una cuenta
+  siempre guarda lo que se ve en pantalla; entrar a otra cuenta aparta la partida anterior; si un aparato siguió la
+  racha del otro, se suman los días. Probado con dos aparatos simulados (computadora 1280×720 en español, celular
+  844×390 en inglés). **Sin probar: Cloudflare de verdad, iPhone ni itch.io.** Google, GitHub y récords quedan para
+  la 1.13 y 1.14. Detalle en `docs/cuentas.md`.

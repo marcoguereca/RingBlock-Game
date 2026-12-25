@@ -1,6 +1,6 @@
 # Cuentas opcionales y récords (fase 3)
 
-Estado: **por aprobar**. Nada de esto está construido.
+Estado: **aprobado** el 2026-12-25. Entrega 1 construida, sin publicar.
 
 ## Para qué
 
