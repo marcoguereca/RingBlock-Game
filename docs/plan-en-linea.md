@@ -38,6 +38,13 @@ pasarlos, las salas dejan de responder hasta el día siguiente.
 cuentas guardan datos personales (como el correo): antes de abrirlas hace falta aviso de privacidad y
 resolver el permiso de los padres. Los requisitos legales se revisan en esa fase.
 
+**Fase de cuentas, en diseño (2026-12-24):** se entra con **Google o con una cuenta de correo**; jugar sigue sin cuenta y en
+público solo se ve el apodo de lista. Mandar códigos al correo pide un dominio propio
+([Cloudflare](https://developers.cloudflare.com/email-service/platform/pricing/) además pide plan de pago;
+[Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) pide dominio verificado): falta decidir si se compra o si
+el correo se agrega después. En Google, pedir solo el identificador (`openid`) y usar un correo de soporte sin nombre, porque
+se muestra a la gente.
+
 ## La idea
 
 **Una liga de robótica de bloques.** El estadio es el centro y cada estación es una disciplina: hoy
