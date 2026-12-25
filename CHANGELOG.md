@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.12.0] — sin publicar
+## [1.12.0] — 2026-12-25
 
 - **Guarda tu partida:** botón en el estadio para guardar el avance en internet con un código de respaldo y
   recuperarlo en otro aparato. No pide nombre ni correo. Lo ganado nunca baja al juntar dos aparatos.
