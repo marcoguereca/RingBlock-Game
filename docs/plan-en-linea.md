@@ -49,6 +49,11 @@ se muestra a la gente.
 completo, no solo récords. También se pidió la opción de entrar con GitHub. Ojo: Safari en iPhone puede borrar lo guardado tras
 [7 días de uso sin abrir la página](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/).
 
+**Decidido: Google y código de respaldo** (GitHub y correo después). Medido el 2026-12-24 en la computadora: volver a jugar cada
+uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el peor. Un Worker gratis permite
+[10 ms](https://developers.cloudflare.com/workers/platform/limits/) de cálculo y un Durable Object
+[30 s](https://developers.cloudflare.com/durable-objects/platform/limits/): la comprobación iría en un Durable Object.
+
 ## La idea
 
 **Una liga de robótica de bloques.** El estadio es el centro y cada estación es una disciplina: hoy
