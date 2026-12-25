@@ -10,5 +10,7 @@
   "triggers": { "crons": ["0 9 * * *"] },
   // Cada quien puede mandar 3 mensajes por minuto.
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }]
-  // La base de datos (d1_databases) se agrega al crearla: ver docs/buzon.md.
+  ,
+  // Donde se guardan los mensajes. El ID no es una contraseña.
+  "d1_databases": [{ "binding": "DB", "database_name": "mini-rumble", "database_id": "a4068e4b-4022-474c-a5b3-8b1036759b1d" }]
 }

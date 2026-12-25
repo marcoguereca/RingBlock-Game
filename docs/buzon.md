@@ -14,12 +14,7 @@ cambiar un poco. No escribas contraseñas, datos de tarjeta ni tu correo en este
 
 ## Al publicar (lo hago yo, con tu permiso)
 
-Con el ID agrego esto a `wrangler.jsonc` y a `server/buzon.wrangler.jsonc`, y uno la versión a `main`:
-
-```jsonc
-"d1_databases": [{ "binding": "DB", "database_name": "mini-rumble", "database_id": "EL-ID" }]
-```
-
+La base ya está anotada en `wrangler.jsonc` y en `server/buzon.wrangler.jsonc`; falta unir la versión a `main`.
 Si la publicación falla por `ratelimits`, se quita ese bloque: queda el tope de 200 al día.
 
 ## Después de publicar: la página para leer
