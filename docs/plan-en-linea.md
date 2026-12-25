@@ -54,6 +54,7 @@ uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el pe
 [10 ms](https://developers.cloudflare.com/workers/platform/limits/) de cálculo y un Durable Object
 [30 s](https://developers.cloudflare.com/durable-objects/platform/limits/): la comprobación iría en un Durable Object.
 **Forma elegida: copia de la partida** (el celular manda y sube una copia; los récords se comprueban en el servidor).
+En la tabla de récords entra **cualquier robot** (se acepta que alguien podría regalarse piezas).
 
 ## La idea
 
