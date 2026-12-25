@@ -7,7 +7,7 @@ en la misma página y marcarlo para jugar en el navegador.
 
 ## El archivo
 
-`artifacts/itchio/mini-rumble-itch-1.11.0.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
+`artifacts/itchio/mini-rumble-itch-1.12.0.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
 comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
 
 ## Pasos

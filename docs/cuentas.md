@@ -35,4 +35,5 @@ galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volve
 
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
-- En itch.io de verdad.
+- En itch.io: crear y recuperar una cuenta. La 1.12 ya está subida (2026-12-25) y, como visitante, el juego carga,
+  abre «Guarda tu partida» y el aviso de privacidad; no se creó ninguna cuenta desde ahí.
