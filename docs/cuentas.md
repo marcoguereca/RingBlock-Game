@@ -26,8 +26,13 @@ Si algo sale mal, la base se puede devolver a cualquier momento de los últimos 
   Si todavía ve su partida en algún aparato, puede crear una cuenta nueva ahí y se guarda lo que ve.
 - **Quiere borrar sus datos:** «Tu partida» > «Borrar mi cuenta».
 
+## Probado al publicar (2026-12-25)
+
+En la página publicada, con una cuenta de prueba que se borró al terminar: crear, guardar en la base, la
+galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volver sola tras borrar lo guardado.
+
 ## Sin probar todavía
 
-- En Cloudflare de verdad (límites, base).
+- Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
 - En itch.io de verdad.
