@@ -4,7 +4,7 @@ La cuenta se crea con un apodo de estudio, sin nombre real (se ve en la direcci�
 
 ## El archivo
 
-`artifacts/itchio/mini-rumble-itch-1.10.1.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
+`artifacts/itchio/mini-rumble-itch-1.11.0.zip` (no se sube al repositorio). Para otra versión: `npm run build` y
 comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
 
 ## Pasos

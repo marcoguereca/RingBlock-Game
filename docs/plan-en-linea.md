@@ -55,6 +55,9 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 5. En vivo | — | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
 
+**Por ahora (decidido el 2026-12-24):** se hacen la fase 2 (lo que falta: itch.io y primer video), la 4
+(cuentas y récords) y la 5 (en vivo). El seguidor de línea (3) y los portales (6) quedan en espera.
+
 El ritmo es una versión pequeña al mes; una fase grande puede partirse en dos.
 
 La mudanza va en la primera fase porque el avance guardado está atado a la dirección: conviene cambiarla
@@ -90,8 +93,8 @@ el avance guardado en el navegador, salvo que ya existan las cuentas.
 - **Aviso de instalación en iPhone:** se quitó del menú (2026-12-24). Cuando el juego esté en línea, se puede mostrar en una
   pantalla de carga: «Compartir → Agregar a inicio» para jugar sin la barra de Safari.
 
-- **Dudas y quejas (pedido el 2026-12-24, sin diseñar):** un lugar para preguntar y quejarse. Sin chat entre jugadores
-  ni datos personales, como se decidió por si entran niños; falta elegir cómo llegan los mensajes.
+- **Dudas y quejas (publicado en la 1.11.0):** preguntas frecuentes y mensaje privado. Falta crear la página para
+  leerlos (`docs/buzon.md`, pasos 4 a 7).
 
 ## Retos y modos nuevos (ideas)
 
