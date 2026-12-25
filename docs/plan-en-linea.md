@@ -45,6 +45,10 @@ público solo se ve el apodo de lista. Mandar códigos al correo pide un dominio
 correo cuando haya un dominio propio (el juego puede quedarse en su dirección). En Google, pedir solo el identificador (`openid`) y usar un correo de soporte sin nombre, porque
 se muestra a la gente.
 
+**Lo más importante para las cuentas (2026-12-24):** que quien juegue **no pierda su partida**. La cuenta debe guardar el avance
+completo, no solo récords. También se pidió la opción de entrar con GitHub. Ojo: Safari en iPhone puede borrar lo guardado tras
+[7 días de uso sin abrir la página](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/).
+
 ## La idea
 
 **Una liga de robótica de bloques.** El estadio es el centro y cada estación es una disciplina: hoy
