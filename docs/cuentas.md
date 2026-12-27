@@ -20,7 +20,8 @@ Cada botón aparece solo cuando su aplicación está configurada, así que publi
 
 **Estado (2026-12-27):** GitHub está listo: la aplicación «Mini Rumble» está en la organización `GEMA-Studio` y
 `GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
-Falta Google.
+En Google Cloud (proyecto «Mini Rumble», `mini-rumble-519007`) la aplicación está publicada, sin logo y con el
+dominio `gema-studio.workers.dev`. Faltan el cliente web y sus dos claves; al ponerlas, el botón sale solo.
 
 Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
 todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
