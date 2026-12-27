@@ -5,6 +5,12 @@ import { TEST_KEYS, testNet } from '../../server/proveedorDePrueba';
 import { inAppBrowser } from '../../src/account/providers';
 import { createCloud } from '../../src/account/cloud';
 import { sanitizeSave, type SaveData } from '../../src/save/merge';
+import { stockBuild } from '../../src/data/parts';
+import { ROBOT_ORDER } from '../../src/data/robots';
+import { challengeFor } from '../../src/rules/challenge';
+import { encodeInputs, RULES_VERSION } from '../../src/rules/replay';
+import { loadReplay } from '../../src/save/replay';
+import { winning } from './replayBot';
 import { saveCombo } from '../../src/save/progress';
 
 // El cliente de verdad contra el servidor de verdad (con la base en memoria).
@@ -24,6 +30,11 @@ function device(keepPass = false) {
     online: true,
     free: true,
     uploads: 0,
+    /** La hora del aparato y del servidor (0 = la de verdad). */
+    clock: 0,
+    /** Veces que se mandó una jugada a los récords, y una respuesta forzada del servidor. */
+    posts: 0,
+    status: 0,
     /** Algo que pasa en el juego mientras la petición va en camino. */
     during: null as null | (() => void),
     store,
@@ -40,13 +51,18 @@ function device(keepPass = false) {
         read: () => d.game,
         apply: (save) => void (d.game = save),
         canApply: () => d.free,
+        now: () => d.clock || Date.now(),
         fetcher: async (url, init) => {
           if (!d.online) throw new TypeError('sin conexión');
           const headers = new Headers(init?.headers);
           if (d.cookie) headers.set('cookie', d.cookie);
           if (init?.method !== 'GET') headers.set('origin', keepPass ? 'https://otra.test' : SITE);
           if (init?.method === 'PUT') d.uploads++;
-          const res = await handle(new Request(SITE + String(url), { method: init?.method, headers, body: init?.body as string | undefined }), env, new Date());
+          if (init?.method === 'POST' && String(url) === '/api/records') {
+            d.posts++;
+            if (d.status) return new Response(null, { status: d.status });
+          }
+          const res = await handle(new Request(SITE + String(url), { method: init?.method, headers, body: init?.body as string | undefined }), env, new Date(d.clock || Date.now()));
           const set = res.headers.get('set-cookie');
           if (set && !keepPass) d.cookie = set.includes('Max-Age=0') ? '' : set.split(';')[0];
           d.during?.();
@@ -284,5 +300,101 @@ describe('entrar con Google o GitHub', () => {
     expect(inAppBrowser('Mozilla/5.0 (Linux; Android 14) musical_ly_32 BytedanceWebview')).toBe(true);
     expect(inAppBrowser('Mozilla/5.0 (Linux; Android 14) [FB_IAB/FB4A;FBAV/450.0]')).toBe(true);
     expect(inAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1')).toBe(false);
+  });
+});
+
+describe('récords: la jugada se guarda y se manda sola', () => {
+  const NOW = Date.parse('2027-01-06T10:00:00Z');
+  const TODAY = '2027-01-06';
+  const won = winning(challengeFor(TODAY));
+  const jugada = { dia: TODAY, ticks: won.ticks, reglas: RULES_VERSION, robot: stockBuild(ROBOT_ORDER[won.robot]), pintura: 'original' as const, jugadas: encodeInputs(won.steps) };
+  function ready() {
+    const d = device();
+    d.clock = NOW;
+    d.open();
+    return d;
+  }
+
+  it('sin cuenta se queda en el aparato y entra al crear la cuenta', async () => {
+    const d = ready();
+    d.cloud.keepRecord(jugada);
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([0, 'pending']);
+    await d.cloud.create();
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'sent']);
+    const table = await d.cloud.records(TODAY);
+    expect(table !== 'offline' && table.yo?.ticks).toBe(won.ticks);
+  });
+
+  it('si el servidor no responde se reintenta, pero no antes de un minuto', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.cloud.keepRecord(jugada);
+    d.status = 503;
+    await d.cloud.tick();
+    d.status = 0;
+    d.clock += 10_000;
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'pending']);
+    d.clock += 60_000;
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([2, 'sent']);
+  });
+
+  it('sin conexión la tabla lo dice y la jugada espera', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.cloud.keepRecord(jugada);
+    d.online = false;
+    await d.cloud.tick();
+    expect(await d.cloud.records(TODAY)).toBe('offline');
+    expect(d.cloud.recordStatus()).toBe('pending');
+  });
+
+  it('una rechazada no se reintenta, y una nueva la reemplaza aunque sea más lenta', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.cloud.keepRecord({ ...jugada, ticks: 1, jugadas: 'a100' });
+    await d.cloud.tick();
+    d.clock += 120_000;
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'none']);
+    d.cloud.keepRecord(jugada);
+    await d.cloud.tick();
+    expect([d.posts, d.cloud.recordStatus()]).toEqual([2, 'sent']);
+  });
+
+  it('con reglas viejas avisa que hay que actualizar', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.cloud.keepRecord({ ...jugada, reglas: RULES_VERSION - 1 });
+    await d.cloud.tick();
+    expect(d.cloud.recordStatus()).toBe('old');
+  });
+
+  it('la jugada de una cuenta no se manda con otra', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.status = 503;
+    d.cloud.keepRecord(jugada);
+    await d.cloud.tick();
+    d.status = 0;
+    await d.cloud.leave();
+    await d.cloud.create();
+    d.clock += 120_000;
+    await d.cloud.tick();
+    expect(d.posts).toBe(1);
+    const table = await d.cloud.records(TODAY);
+    expect(table !== 'offline' && table.filas).toEqual([]);
+  });
+
+  it('del día solo queda la mejor', () => {
+    const d = ready();
+    for (const ticks of [200, 150, 180]) d.cloud.keepRecord({ ...jugada, ticks });
+    const storage = { getItem: (k: string) => d.store.get(k) ?? null };
+    expect(loadReplay(storage)?.ticks).toBe(150);
+    d.cloud.keepRecord({ ...jugada, dia: '2027-01-07', ticks: 300 });
+    expect(loadReplay(storage)).toMatchObject({ dia: '2027-01-07', ticks: 300 });
   });
 });
