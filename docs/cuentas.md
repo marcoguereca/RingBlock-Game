@@ -14,6 +14,24 @@
 Nada en Cloudflare: usa la misma base `mini-rumble`, las tablas `cuentas` y `sesiones` se crean solas y los
 límites vienen en `wrangler.jsonc`.
 
+## Entrar con Google y GitHub (1.13)
+
+Cada botón aparece solo cuando su aplicación está configurada, así que publicar antes no rompe nada.
+
+Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
+todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
+
+| Nombre | De dónde sale |
+|---|---|
+| `GITHUB_ID`, `GITHUB_SECRETO` | La aplicación OAuth creada en la organización `gema-studio` de GitHub |
+| `GOOGLE_ID`, `GOOGLE_SECRETO` | El cliente web creado en Google Cloud con el correo del estudio |
+| `CLAVE_HUELLAS` | Un texto largo al azar. No cambiarlo: habría que volver a unir las cuentas |
+
+Direcciones de vuelta que piden al crear las aplicaciones:
+
+- GitHub: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/github/vuelta`
+- Google: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/google/vuelta`
+
 ## Ver las cuentas
 
 En Cloudflare: **Storage & Databases > D1 SQL Database > mini-rumble > Explore Data**. No hay nombres ni
