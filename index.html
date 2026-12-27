@@ -230,7 +230,7 @@
                 <img class="account-robot" alt="" />
                 <p id="account-nick"></p>
                 <button type="button" id="account-nick-new" class="yellow" data-i18n="account.newNick">Cambiar apodo</button>
-                <p data-i18n="account.nickNote">Con él saldrás en los récords, cuando lleguen.</p>
+                <p data-i18n="account.nickNote">Con él sales en los récords.</p>
               </section>
               <section class="account-card green">
                 <h3 id="account-saved"></h3>
@@ -452,8 +452,28 @@
           <ol id="shop-rows"></ol>
         </div>
       </div>
+      <div id="records" class="overlay" role="dialog" aria-modal="true" aria-labelledby="records-title" hidden>
+        <div class="panel records">
+          <header>
+            <button type="button" id="records-back" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
+            <div>
+              <h2 id="records-title" data-i18n="records.title">Récords de hoy</h2>
+              <p id="records-goal"></p>
+            </div>
+          </header>
+          <div class="records-table">
+            <ol id="records-podium"></ol>
+            <div>
+              <ol id="records-rows"></ol>
+              <p id="records-note" role="status" hidden></p>
+              <button type="button" id="records-join" data-i18n="records.join" hidden>Crea tu cuenta para entrar</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div id="challenge" class="overlay" role="dialog" aria-modal="true" aria-label="Reto del día" data-i18n-attr="aria-label:challenge.title" data-mood="off" hidden>
         <button type="button" id="challenge-back" class="ico-left ref-round" aria-label="Volver" data-i18n-attr="aria-label:common.back"></button>
+        <button type="button" id="challenge-records" class="ref-records" data-i18n="records.button" hidden>Récords</button>
         <p id="challenge-say" class="ref-say"></p>
         <button type="button" id="challenge-robot" class="ref-me" data-i18n="challenge.tapRobot">Toca tu robot para cambiarlo</button>
         <div class="ref-card">

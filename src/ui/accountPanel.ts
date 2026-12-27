@@ -27,6 +27,8 @@ export class AccountPanel {
   private busy = false;
   private info: AccountInfo = { photo: '', parts: 0, streak: 0 };
   private armed: { button: HTMLButtonElement; label: string; timer: number } | null = null;
+  /** Qué hacer al cerrarlo, cuando se abrió desde otra pantalla. */
+  private closed: (() => void) | null = null;
   private readonly inApp = inAppBrowser(navigator.userAgent);
 
   /** Mientras está abierto, el teclado es de la pantalla: se corta antes de que lo oiga el juego. */
@@ -90,7 +92,8 @@ export class AccountPanel {
     this.disarm();
   }
 
-  open(back?: Return): void {
+  open(back?: Return, closed?: () => void): void {
+    this.closed = closed ?? null;
     this.entering = false;
     this.panel.hidden = false;
     this.info = this.read();
@@ -104,6 +107,9 @@ export class AccountPanel {
     this.disarm();
     this.panel.hidden = true;
     this.el('account-button').focus();
+    const done = this.closed;
+    this.closed = null;
+    done?.();
   }
 
   private back(): void {

@@ -39,6 +39,7 @@ import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
 import { createCloud, type Cloud } from '../account/cloud';
 import { AccountPanel, RETURNS, type Return } from '../ui/accountPanel';
+import { RecordsPanel } from '../ui/recordsPanel';
 import { robotPhoto } from '../render/robotPhoto';
 import type { SaveData } from '../save/merge';
 import { version } from '../../package.json';
@@ -184,6 +185,7 @@ export class Game {
   private cloudTimer = 0;
   /** Se volvió de Google o GitHub: se cuenta cómo fue al llegar al estadio. */
   private accountReturn: Return | null = null;
+  private records: RecordsPanel | null = null;
   /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') this.syncCloud(true);
@@ -321,6 +323,10 @@ export class Game {
       play: () => this.startChallenge(this.panelDay),
       pick: (step) => this.pickChallengeRobot(step),
       share: () => this.shareChallenge(),
+      records: () => {
+        this.sfx.ui();
+        this.openRecords();
+      },
       next: () => {
         this.sfx.ui();
         this.challengeResult = null;
@@ -787,6 +793,21 @@ export class Game {
       }),
       () => this.input.clear(),
     );
+    this.records = new RecordsPanel(document, {
+      load: (day) => this.loadRecords(day),
+      status: () => this.cloud!.recordStatus(),
+      signedIn: () => this.cloud!.state().signedIn,
+      join: () => {
+        // La cuenta se crea en el estadio (ahí se puede traer otra partida) y al cerrar se vuelve.
+        const day = this.panelDay;
+        this.showIsland();
+        this.account?.open(undefined, () => {
+          this.showChallenge(day);
+          this.openRecords();
+        });
+      },
+    });
+    document.getElementById('challenge-records')!.hidden = false;
     this.cloudTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') this.syncCloud(false);
     }, 4000);
@@ -1246,9 +1267,13 @@ export class Game {
     this.island.setPending({ daily, weekly: weekPieces(week.half).some((p) => !this.progress.skins[week.skin].includes(p)) });
   }
 
-  private challengeView(c: Challenge): ChallengeView {
+  /** «Gana a … sin embestir», como lo dice el referee. */
+  private goalSentence(c: Challenge): string {
     const [a, b] = c.rivals.map((id) => RIVALS.find((r) => r.id === id)!.name);
-    const rivals = b ? t('challenge.pair', { a, b }) : a;
+    return t(`challenge.goal.${c.kind}`, { rivals: b ? t('challenge.pair', { a, b }) : a });
+  }
+
+  private challengeView(c: Challenge): ChallengeView {
     const best = bestFor(this.daily, c.day);
     const result = this.challengeResult;
     const stage = stageOf(best !== null, result);
@@ -1259,7 +1284,7 @@ export class Game {
     const lost = mood === 'sad' && stage !== 'done';
     return {
       stage,
-      say: result?.outcome ?? (stage === 'done' ? t('challenge.doneSay') : t(`challenge.goal.${c.kind}`, { rivals })),
+      say: result?.outcome ?? (stage === 'done' ? t('challenge.doneSay') : this.goalSentence(c)),
       robot: fighterName(this.progress, this.challengeRobot()),
       mood,
       count: streak,
@@ -1390,6 +1415,23 @@ export class Game {
     this.challengeResult = { outcome, won: verdict === 'won', fresh, milestone };
   }
 
+  private openRecords(): void {
+    const c = challengeFor(this.panelDay);
+    this.records?.open(c.day, this.goalSentence(c));
+  }
+
+  /** La tabla de ese día; antes manda la jugada que falte, para que ya salga. */
+  private async loadRecords(day: string) {
+    const cloud = this.cloud!;
+    await cloud.tick();
+    const table = await cloud.records(day);
+    // Si otra subida iba en camino, la jugada puede llegar un momento después.
+    if (table === 'offline' || table.yo || !cloud.state().signedIn || cloud.recordStatus() !== 'pending') return table;
+    await new Promise((done) => setTimeout(done, 1500));
+    await cloud.tick();
+    return cloud.records(day);
+  }
+
   /** Guarda la jugada ganada; con cuenta se manda sola y el servidor la repite. */
   private sendToRecords(ticks: number): void {
     const { c, daily } = this.run!;
@@ -1405,6 +1447,7 @@ export class Game {
     this.hud?.setNote(null);
     this.challengeResult = null;
     this.challengePanel?.hide();
+    this.records?.close();
     this.shopResult = null;
     this.shopPanel?.hide();
   }
@@ -2096,6 +2139,7 @@ export class Game {
     this.controls.dispose();
     this.help.dispose();
     this.account?.dispose();
+    this.records?.dispose();
     clearInterval(this.cloudTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.menu.dispose();
