@@ -38,6 +38,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.10.0`: tarjeta al compartir el enlace, nombre nuevo en la bienvenida y arreglos del estadio (2026-12-24).
 - `v1.11.0`: dudas y quejas con su página para leerlas, y «Compartir» funciona desde itch.io (2026-12-24).
 - `v1.12.0`: guardar la partida en internet con un código de respaldo, y aviso de privacidad (2026-12-25).
+- `v1.13.0`: entrar con GitHub para guardar la partida; Google queda preparado (2026-12-27).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

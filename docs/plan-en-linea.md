@@ -56,7 +56,7 @@ uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el pe
 **Forma elegida: copia de la partida** (el celular manda y sube una copia; los récords se comprueban en el servidor).
 En la tabla de récords entra **cualquier robot** (se acepta que alguien podría regalarse piezas).
 
-Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) se publicó el 2026-12-25. La 1.13 (Google y GitHub) está construida en la rama `version-1.13`, sin publicar; faltan las dos aplicaciones (`docs/cuentas.md`).
+Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) se publicó el 2026-12-25. La 1.13 (entrar con GitHub) se publicó el 2026-12-27; Google está construido y falta crear su aplicación (`docs/cuentas.md`).
 
 ## La idea
 

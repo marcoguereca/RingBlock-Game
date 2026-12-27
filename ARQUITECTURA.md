@@ -663,3 +663,6 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   construir: una cuenta nueva sin partida se queda con lo que se ve y aparta la anterior del aparato. En
   desarrollo, `server/proveedorDePrueba.ts` hace de Google y GitHub. **Sin probar contra Google ni GitHub de
   verdad.** Falta incluir la letra Roboto del botón de Google (hoy usa la del aparato). 430 pruebas.
+- **1.13 publicada solo con GitHub (2026-12-27):** aplicación OAuth en la organización `GEMA-Studio` y claves
+  como Secret en Cloudflare. El enlace para otras direcciones ya no nombra proveedores. Probado con Google
+  quitado en 1280×720, 844×390 y 667×375, español e inglés. Google queda pendiente.

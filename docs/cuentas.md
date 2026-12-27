@@ -19,7 +19,8 @@ límites vienen en `wrangler.jsonc`.
 Cada botón aparece solo cuando su aplicación está configurada, así que publicar antes no rompe nada.
 
 **Estado (2026-12-27):** GitHub está listo: la aplicación «Mini Rumble» está en la organización `GEMA-Studio` y
-`GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. Falta Google.
+`GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
+Falta Google.
 
 Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
 todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
