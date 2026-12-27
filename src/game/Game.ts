@@ -38,7 +38,7 @@ import { ControlsPanel } from '../ui/controlsPanel';
 import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
 import { createCloud, type Cloud } from '../account/cloud';
-import { AccountPanel } from '../ui/accountPanel';
+import { AccountPanel, RETURNS, type Return } from '../ui/accountPanel';
 import { robotPhoto } from '../render/robotPhoto';
 import type { SaveData } from '../save/merge';
 import { version } from '../../package.json';
@@ -179,6 +179,8 @@ export class Game {
   private account: AccountPanel | null = null;
   private cloud: Cloud | null = null;
   private cloudTimer = 0;
+  /** Se volvió de Google o GitHub: se cuenta cómo fue al llegar al estadio. */
+  private accountReturn: Return | null = null;
   /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') this.syncCloud(true);
@@ -756,6 +758,13 @@ export class Game {
     const storage = browserStorage() ? window.localStorage : null;
     if (!storage) return;
     const dev = import.meta.env.DEV;
+    const address = new URL(location.href);
+    this.accountReturn = RETURNS.find((r) => r === address.searchParams.get('cuenta')) ?? null;
+    if (address.searchParams.has('cuenta')) {
+      // Que al recargar no vuelva a salir el aviso.
+      address.searchParams.delete('cuenta');
+      history.replaceState(history.state, '', address);
+    }
     this.cloud = createCloud({
       url: `${dev ? '/' : PUBLIC_URL}api/cuenta`,
       keepPass: !dev && location.origin !== new URL(PUBLIC_URL).origin,
@@ -823,6 +832,10 @@ export class Game {
     this.islandUi.show();
     this.updateStationCard();
     this.input.clear();
+    if (this.accountReturn && this.account) {
+      this.account.open(this.accountReturn);
+      this.accountReturn = null;
+    }
   }
 
   /** Dificultad de "1 jugador", encima del taller. */

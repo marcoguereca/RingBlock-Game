@@ -1005,6 +1005,15 @@ body.touch #island-ui #account-button { right: calc(max(14px, env(safe-area-inse
 .panel.account p { display: block; margin: 6px 0 0; font-size: 13px; font-weight: 700; }
 .panel.account #account-back { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #ffd23f; position: relative; flex: none; }
 #account-back::after { content: ''; position: absolute; left: 13px; top: 12px; border: 8px solid transparent; border-right: 11px solid var(--ink); border-left: 0; }
+.panel.account button.prov { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 22px; font: 500 14px/20px Roboto, system-ui, sans-serif; }
+.panel.account button.prov[hidden] { display: none; }
+.prov svg { width: 20px; height: 20px; flex: none; }
+.panel.account button.google { background: #fff; color: #1f1f1f; border: 1px solid #747775; }
+.panel.account button.github { background: #24292f; color: #fff; border: 1px solid #000; }
+.account-card.blue > button.prov { align-self: stretch; }
+#account-inapp[hidden], #account-elsewhere[hidden], #account-keep[hidden], #account-linked[hidden] { display: none; }
+#account-elsewhere { color: #fff; font-size: 13px; font-weight: 800; }
+#account-linked { align-self: center; font-size: 13px; font-weight: 800; }
 .account-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .account-two[hidden], .account-card[hidden] { display: none; }
 .account-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 12px; text-align: center; border-radius: 14px; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
