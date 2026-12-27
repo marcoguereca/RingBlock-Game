@@ -20,7 +20,8 @@ Cada botón aparece solo cuando su aplicación está configurada, así que publi
 
 **Estado (2026-12-27):** GitHub está listo: la aplicación «Mini Rumble» está en la organización `GEMA-Studio` y
 `GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
-Falta Google.
+En Google Cloud (proyecto «Mini Rumble», `mini-rumble-519007`) la aplicación está publicada, sin logo y con el
+dominio `gema-studio.workers.dev`. Faltan el cliente web y sus dos claves; al ponerlas, el botón sale solo.
 
 Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
 todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
@@ -52,6 +53,11 @@ Si algo sale mal, la base se puede devolver a cualquier momento de los últimos 
 
 En la página publicada, con una cuenta de prueba que se borró al terminar: crear, guardar en la base, la
 galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volver sola tras borrar lo guardado.
+
+## Probado con GitHub de verdad (2026-12-27)
+
+En la página publicada (1.13.0): entrar con «Continuar con GitHub», volver al juego, ver «Entras con: GitHub» y que
+la copia se guarde sola.
 
 ## Sin probar todavía
 

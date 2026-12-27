@@ -4,6 +4,10 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.13.1] — 2026-12-27
+
+- El botón de Google usa la letra Roboto, que va dentro del juego.
+
 ## [1.13.0] — 2026-12-27
 
 - **Entrar con GitHub**, además del código de respaldo. No pide nombre ni correo, y se puede unir a una

@@ -666,3 +666,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
 - **1.13 publicada solo con GitHub (2026-12-27):** aplicación OAuth en la organización `GEMA-Studio` y claves
   como Secret en Cloudflare. El enlace para otras direcciones ya no nombra proveedores. Probado con Google
   quitado en 1280×720, 844×390 y 667×375, español e inglés. Google queda pendiente.
+- **Letra del botón de Google (2026-12-27):** `src/fonts/roboto-latin-500-normal.woff2` (22 KB, `@fontsource/roboto`
+  5, licencia OFL; aviso en `public/licencia-roboto.txt`), declarada como «Roboto Boton» en `styles.css`. Probada
+  con los dos botones en 1280×720, 844×390 y 667×375, español e inglés. En Google Cloud: aplicación publicada,
+  dominio `gema-studio.workers.dev` aceptado y sin logo (subirlo obligaría a pedir revisión).

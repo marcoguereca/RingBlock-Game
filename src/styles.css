@@ -1005,7 +1005,9 @@ body.touch #island-ui #account-button { right: calc(max(14px, env(safe-area-inse
 .panel.account p { display: block; margin: 6px 0 0; font-size: 13px; font-weight: 700; }
 .panel.account #account-back { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: #ffd23f; position: relative; flex: none; }
 #account-back::after { content: ''; position: absolute; left: 13px; top: 12px; border: 8px solid transparent; border-right: 11px solid var(--ink); border-left: 0; }
-.panel.account button.prov { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 22px; font: 500 14px/20px Roboto, system-ui, sans-serif; }
+/* Letra del botón de Google (Google pide Roboto). Va dentro del juego: no se pide a nadie de fuera. */
+@font-face { font-family: 'Roboto Boton'; font-weight: 500; font-display: swap; src: url('./fonts/roboto-latin-500-normal.woff2') format('woff2'); }
+.panel.account button.prov { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 22px; font: 500 14px/20px 'Roboto Boton', Roboto, system-ui, sans-serif; }
 .panel.account button.prov[hidden] { display: none; }
 .prov svg { width: 20px; height: 20px; flex: none; }
 .panel.account button.google { background: #fff; color: #1f1f1f; border: 1px solid #747775; }

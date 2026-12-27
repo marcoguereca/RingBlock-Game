@@ -1,0 +1,3 @@
+Letra Roboto Medium, usada en los botones para entrar.
+Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+Licencia SIL Open Font License 1.1: https://openfontlicense.org
