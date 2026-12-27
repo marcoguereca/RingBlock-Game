@@ -3,6 +3,7 @@
 // donde cada quien solo alcanza la suya.
 import { handleAccount } from './cuentas';
 import { parseMessage, purgeOld, saveMessage, type Db } from './mensajes';
+import type { Net } from './proveedores';
 
 export interface GameEnv {
   DB?: Db;
@@ -11,6 +12,13 @@ export interface GameEnv {
   /** Crear cuentas y probar códigos (por dirección) y escribir en la cuenta (por cuenta). */
   LIMITE_CUENTA?: Limit;
   LIMITE_COPIA?: Limit;
+  /** Las aplicaciones de Google y GitHub. Los ID van en wrangler.jsonc; los secretos, solo en Cloudflare. */
+  GOOGLE_ID?: string;
+  GOOGLE_SECRETO?: string;
+  GITHUB_ID?: string;
+  GITHUB_SECRETO?: string;
+  /** Texto largo al azar con el que se hacen las huellas de los usuarios. Si cambia, hay que volver a unir. */
+  CLAVE_HUELLAS?: string;
 }
 
 interface Limit {
@@ -21,11 +29,13 @@ interface Limit {
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' };
 const reply = (status: number) => new Response(null, { status, headers: CORS });
 
-export async function handle(request: Request, env: GameEnv, now: Date): Promise<Response> {
+const internet: Net = { fetch: (input, init) => fetch(input, init) };
+
+export async function handle(request: Request, env: GameEnv, now: Date, net: Net = internet): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/cuenta' || pathname.startsWith('/api/cuenta/')) {
     try {
-      return await handleAccount(request, env, now);
+      return await handleAccount(request, env, now, net);
     } catch (error) {
       console.error(error);
       return new Response(null, { status: 503, headers: CORS });
