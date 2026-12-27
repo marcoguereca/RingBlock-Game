@@ -6,6 +6,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 ## [1.13.1] — 2026-12-27
 
+- **Entrar con Google**, igual que con GitHub: no pide nombre ni correo.
 - El botón de Google usa la letra Roboto, que va dentro del juego.
 
 ## [1.13.0] — 2026-12-27

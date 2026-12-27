@@ -22,7 +22,7 @@ Cada botón aparece solo cuando su aplicación está configurada, así que publi
 `GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
 En Google Cloud (proyecto «Mini Rumble», `mini-rumble-519007`) la aplicación está publicada, sin logo y con el
 dominio `gema-studio.workers.dev`. El cliente web y sus dos claves ya están puestos (las cinco claves como
-Secret) y el juego ofrece Google. Falta probar el inicio de sesión con una cuenta real.
+Secret) y el juego ofrece Google. Probado con una cuenta real el 2026-12-27.
 
 Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
 todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
