@@ -18,7 +18,14 @@ const TABLES = [
     partida TEXT, revision INTEGER NOT NULL, creada TEXT NOT NULL, guardada INTEGER)`,
   'CREATE TABLE IF NOT EXISTS sesiones (huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL, creada TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS identidades (huella TEXT PRIMARY KEY, cuenta TEXT NOT NULL, proveedor TEXT NOT NULL)',
+  // Récords del reto del día (server/records.ts): una fila por cuenta y día.
+  `CREATE TABLE IF NOT EXISTS records (dia TEXT NOT NULL, cuenta TEXT NOT NULL, ticks INTEGER NOT NULL,
+    robot TEXT NOT NULL, pintura TEXT NOT NULL, llego INTEGER NOT NULL, PRIMARY KEY (dia, cuenta))`,
 ];
+
+export async function ensureTables(db: Db): Promise<void> {
+  for (const table of TABLES) await db.prepare(table).run();
+}
 /** La galleta del viaje de ida y vuelta al proveedor: estado, PKCE y si es para unir. */
 const STEP = 'mr_paso';
 
@@ -41,7 +48,7 @@ const CORS = {
   'access-control-allow-headers': 'content-type, authorization',
 };
 
-function reply(status: number, body?: unknown, cookie?: string): Response {
+export function reply(status: number, body?: unknown, cookie?: string): Response {
   const headers: Record<string, string> = { ...CORS, 'cache-control': 'no-store' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (cookie !== undefined) headers['set-cookie'] = cookie;
@@ -73,14 +80,14 @@ function cookieFor(request: Request, pass: string, seconds = COOKIE_SECONDS): st
 }
 
 /** El pase de la petición. La galleta, para escribir, solo vale desde la propia página. */
-function passOf(request: Request): string | null {
+export function passOf(request: Request): string | null {
   const header = request.headers.get('authorization');
   if (header?.startsWith('Bearer ')) return header.slice(7);
   if (request.method !== 'GET' && request.headers.get('origin') !== new URL(request.url).origin) return null;
   return new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]+)`).exec(request.headers.get('cookie') ?? '')?.[1] ?? null;
 }
 
-async function accountOf(db: Db, pass: string | null): Promise<Account | null> {
+export async function accountOf(db: Db, pass: string | null): Promise<Account | null> {
   if (!pass) return null;
   return db
     .prepare('SELECT c.* FROM sesiones s JOIN cuentas c ON c.id = s.cuenta WHERE s.huella = ?')
@@ -106,7 +113,7 @@ async function view(env: GameEnv, db: Db, a: Account) {
   };
 }
 
-async function readBody(request: Request): Promise<Record<string, unknown> | Response> {
+export async function readBody(request: Request): Promise<Record<string, unknown> | Response> {
   const raw = await request.text();
   if (raw.length > MAX_BODY) return reply(413);
   try {
@@ -231,7 +238,7 @@ export async function handleAccount(request: Request, env: GameEnv, now: Date, n
   if (request.method === 'OPTIONS') return reply(204);
   const db = env.DB;
   if (!db) return reply(503);
-  for (const table of TABLES) await db.prepare(table).run();
+  await ensureTables(db);
 
   const way = /^GET (google|github)(\/vuelta)?$/.exec(action);
   if (way) {
@@ -262,6 +269,7 @@ export async function handleAccount(request: Request, env: GameEnv, now: Date, n
   if (action === 'DELETE') {
     await db.prepare('DELETE FROM sesiones WHERE cuenta = ?').bind(account.id).run();
     await db.prepare('DELETE FROM identidades WHERE cuenta = ?').bind(account.id).run();
+    await db.prepare('DELETE FROM records WHERE cuenta = ?').bind(account.id).run();
     await db.prepare('DELETE FROM cuentas WHERE id = ?').bind(account.id).run();
     return reply(204, undefined, cookieFor(request, '', 0));
   }

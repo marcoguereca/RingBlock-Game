@@ -1,9 +1,12 @@
 // Worker del juego (mini-rumble). Los archivos los sirve Cloudflare solo; aquí llega únicamente lo que
-// no es un archivo: mandar un mensaje (no tiene forma de leer lo que otros mandaron) y las cuentas,
-// donde cada quien solo alcanza la suya.
+// no es un archivo: mandar un mensaje (no tiene forma de leer lo que otros mandaron), las cuentas,
+// donde cada quien solo alcanza la suya, y los récords del reto del día.
 import { handleAccount } from './cuentas';
 import { parseMessage, purgeOld, saveMessage, type Db } from './mensajes';
 import type { Net } from './proveedores';
+import { handleRecords, purgeRecords } from './records';
+
+export { Repetidor } from './repetidor';
 
 export interface GameEnv {
   DB?: Db;
@@ -19,6 +22,13 @@ export interface GameEnv {
   GITHUB_SECRETO?: string;
   /** Texto largo al azar con el que se hacen las huellas de los usuarios. Si cambia, hay que volver a unir. */
   CLAVE_HUELLAS?: string;
+  /** El Durable Object que repite las peleas. Sin él (pruebas y desarrollo) se repiten aquí mismo. */
+  REPETIDOR?: ReplayRooms;
+}
+
+export interface ReplayRooms {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(url: string, init: RequestInit): Promise<Response> };
 }
 
 interface Limit {
@@ -33,9 +43,10 @@ const internet: Net = { fetch: (input, init) => fetch(input, init) };
 
 export async function handle(request: Request, env: GameEnv, now: Date, net: Net = internet): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname === '/api/cuenta' || pathname.startsWith('/api/cuenta/')) {
+  const account = pathname === '/api/cuenta' || pathname.startsWith('/api/cuenta/');
+  if (account || pathname === '/api/records') {
     try {
-      return await handleAccount(request, env, now, net);
+      return await (account ? handleAccount(request, env, now, net) : handleRecords(request, env, now));
     } catch (error) {
       console.error(error);
       return new Response(null, { status: 503, headers: CORS });
@@ -61,6 +72,8 @@ export default {
   fetch: (request: Request, env: GameEnv) => handle(request, env, new Date()),
   /** Una vez al día: borra lo viejo. */
   async scheduled(_event: unknown, env: GameEnv): Promise<void> {
-    if (env.DB) await purgeOld(env.DB, new Date());
+    if (!env.DB) return;
+    await purgeOld(env.DB, new Date());
+    await purgeRecords(env.DB, new Date());
   },
 };

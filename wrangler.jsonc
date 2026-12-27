@@ -3,9 +3,13 @@
 {
   "name": "mini-rumble",
   "compatibility_date": "2026-12-23",
-  // Lo único que no es un archivo: /api/mensajes («Dudas y quejas») y /api/cuenta (cuentas y copia).
+  // Lo único que no es un archivo: /api/mensajes («Dudas y quejas»), /api/cuenta (cuentas y copia)
+  // y /api/records (récords del reto).
   "main": "server/juego.ts",
   "assets": { "directory": "./dist" },
+  // Repite las peleas de los récords (server/repetidor.ts). No guarda datos.
+  "durable_objects": { "bindings": [{ "name": "REPETIDOR", "class_name": "Repetidor" }] },
+  "exports": { "Repetidor": { "type": "durable-object", "storage": "sqlite" } },
   // Una vez al día (9:00 UTC) se borran los mensajes de más de 6 meses.
   "triggers": { "crons": ["0 9 * * *"] },
   // Por minuto: 3 mensajes; 5 cuentas nuevas o códigos probados; 30 escrituras en la propia cuenta.
