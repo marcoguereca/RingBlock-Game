@@ -38,6 +38,19 @@ Direcciones de vuelta que piden al crear las aplicaciones:
 - GitHub: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/github/vuelta`
 - Google: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/google/vuelta`
 
+## Récords del reto del día (1.14)
+
+- El botón **Récords** sale en el reto del día. La tabla la ve cualquiera; para aparecer hace falta cuenta.
+- Al ganar, el juego manda lo que se apretó; el servidor repite la pelea y calcula el tiempo. Las jugadas
+  no se guardan.
+- Quien juega sin cuenta conserva su mejor jugada de hoy y se manda si crea la cuenta ese mismo día.
+- La repetición corre en un Durable Object (`Repetidor`, declarado en `wrangler.jsonc`). No hay que crear
+  nada a mano en Cloudflare y la tabla `records` se crea sola.
+- **Al publicar la 1.14 ya no se podrá volver a una versión anterior con el botón de Cloudflare**, porque se
+  agrega un Durable Object. Si algo sale mal, se corrige publicando otra versión.
+- Si se cambia algo de las reglas de la pelea, hay que subir `RULES_VERSION` en `src/rules/replay.ts`; una
+  prueba avisa. Quien tenga el juego viejo verá «Actualiza el juego».
+
 ## Ver las cuentas
 
 En Cloudflare: **Storage & Databases > D1 SQL Database > mini-rumble > Explore Data**. No hay nombres ni
@@ -62,6 +75,8 @@ la copia se guarde sola.
 
 ## Sin probar todavía
 
+- Los récords en la página publicada: si el Durable Object alcanza en el plan gratis y si la tabla se ve
+  desde itch.io.
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
 

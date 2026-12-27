@@ -672,3 +672,14 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   dominio `gema-studio.workers.dev` aceptado y sin logo (subirlo obligaría a pedir revisión).
 - **Google probado de verdad (2026-12-27):** claves como Secret en Cloudflare e inicio de sesión hecho en la
   página publicada. La 1.13 queda completa.
+- **1.14, récords del reto del día (2026-12-27), sin publicar:**
+  - `src/rules/replay.ts`: la pelea del reto se arma y avanza igual en el juego y en el servidor (`createRun`,
+    `stepRun`), con `RULES_VERSION` y una prueba que falla si las reglas cambian sin subirlo. El juego anota lo
+    que aprieta la persona en cada paso y al ganar lo manda.
+  - `server/records.ts` y `server/repetidor.ts`: `GET /api/records?dia=` (público) y `POST` (con cuenta). Repite
+    la pelea en un Durable Object, guarda el mejor tiempo por cuenta y día y borra las tablas a los 7 días.
+  - `src/ui/recordsPanel.ts` (dibujo) y `recordsView.ts` (qué enseña): botón en el reto, podio de tres, cuarto,
+    quinto y tu lugar. Decidido con Marco: la tabla se ve sin cuenta.
+  - Probado en desarrollo, en computadora y celular acostado, español e inglés: tres tipos de reto con el mismo
+    tiempo en el juego y en el servidor, tabla llena, vacía, sin conexión y crear la cuenta desde la tabla.
+    463 pruebas. **Sin probar en Cloudflare de verdad ni en un celular real.**

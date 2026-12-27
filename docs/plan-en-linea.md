@@ -72,7 +72,7 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 1. Listo para mostrar | 1.5 | Nombre nuevo, español e inglés, mudanza a Cloudflare y quitar el atajo `?pruebas=1` de lo publicado | Se juega completo en los dos idiomas en celular, desde la dirección nueva |
 | 2. Retos | 1.6 | Reto del día, compartir marca, dato de minisumo, subir a itch.io y primer video | Alguien regresa al día siguiente |
 | 3. Seguidor de línea | 1.7 | Estación nueva con 3 pistas | Se gana una pista |
-| 4. Cuentas y récords | — | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
+| 4. Cuentas y récords | 1.12 a 1.14 | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
 | 5. En vivo | — | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
 
