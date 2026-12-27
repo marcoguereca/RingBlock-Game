@@ -682,4 +682,4 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
     quinto y tu lugar. Decidido con Marco: la tabla se ve sin cuenta.
   - Probado en desarrollo, en computadora y celular acostado, español e inglés: tres tipos de reto con el mismo
     tiempo en el juego y en el servidor, tabla llena, vacía, sin conexión y crear la cuenta desde la tabla.
-    463 pruebas. **Sin probar en Cloudflare de verdad ni en un celular real.**
+    464 pruebas. **Sin probar en Cloudflare de verdad ni en un celular real.**

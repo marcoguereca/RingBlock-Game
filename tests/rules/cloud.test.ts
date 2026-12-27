@@ -9,7 +9,7 @@ import { stockBuild } from '../../src/data/parts';
 import { ROBOT_ORDER } from '../../src/data/robots';
 import { challengeFor } from '../../src/rules/challenge';
 import { encodeInputs, RULES_VERSION } from '../../src/rules/replay';
-import { loadReplay } from '../../src/save/replay';
+import { loadReplay, saveReplay } from '../../src/save/replay';
 import { winning } from './replayBot';
 import { saveCombo } from '../../src/save/progress';
 
@@ -319,10 +319,10 @@ describe('récords: la jugada se guarda y se manda sola', () => {
     const d = ready();
     d.cloud.keepRecord(jugada);
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([0, 'pending']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([0, 'pending']);
     await d.cloud.create();
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'sent']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([1, 'sent']);
     const table = await d.cloud.records(TODAY);
     expect(table !== 'offline' && table.yo?.ticks).toBe(won.ticks);
   });
@@ -336,10 +336,10 @@ describe('récords: la jugada se guarda y se manda sola', () => {
     d.status = 0;
     d.clock += 10_000;
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'pending']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([1, 'pending']);
     d.clock += 60_000;
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([2, 'sent']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([2, 'sent']);
   });
 
   it('sin conexión la tabla lo dice y la jugada espera', async () => {
@@ -349,7 +349,7 @@ describe('récords: la jugada se guarda y se manda sola', () => {
     d.online = false;
     await d.cloud.tick();
     expect(await d.cloud.records(TODAY)).toBe('offline');
-    expect(d.cloud.recordStatus()).toBe('pending');
+    expect(d.cloud.recordStatus(TODAY)).toBe('pending');
   });
 
   it('una rechazada no se reintenta, y una nueva la reemplaza aunque sea más lenta', async () => {
@@ -359,18 +359,32 @@ describe('récords: la jugada se guarda y se manda sola', () => {
     await d.cloud.tick();
     d.clock += 120_000;
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([1, 'none']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([1, 'none']);
     d.cloud.keepRecord(jugada);
     await d.cloud.tick();
-    expect([d.posts, d.cloud.recordStatus()]).toEqual([2, 'sent']);
+    expect([d.posts, d.cloud.recordStatus(TODAY)]).toEqual([2, 'sent']);
   });
 
   it('con reglas viejas avisa que hay que actualizar', async () => {
     const d = ready();
     await d.cloud.create();
-    d.cloud.keepRecord({ ...jugada, reglas: RULES_VERSION - 1 });
+    d.status = 409;
+    d.cloud.keepRecord(jugada);
     await d.cloud.tick();
-    expect(d.cloud.recordStatus()).toBe('old');
+    expect(d.cloud.recordStatus(TODAY)).toBe('old');
+  });
+
+  it('el aviso es solo de la jugada de ese día y de las reglas de este juego', async () => {
+    const d = ready();
+    await d.cloud.create();
+    d.status = 409;
+    d.cloud.keepRecord(jugada);
+    await d.cloud.tick();
+    expect(d.cloud.recordStatus('2027-01-07')).toBe('none');
+    // Ya actualizado: la jugada que se guardó con las reglas de antes no vuelve a avisar.
+    const storage = { getItem: (k: string) => d.store.get(k) ?? null, setItem: (k: string, v: string) => void d.store.set(k, v) };
+    saveReplay(storage, { ...loadReplay(storage)!, reglas: RULES_VERSION - 1 });
+    expect(d.cloud.recordStatus(TODAY)).toBe('none');
   });
 
   it('la jugada de una cuenta no se manda con otra', async () => {

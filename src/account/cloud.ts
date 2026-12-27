@@ -2,6 +2,7 @@
 // el servidor junta lo que llega con lo que tenía (save/merge.ts) y aquí solo se aplica si sobra algo.
 import type { Nickname } from '../i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../save/merge';
+import { RULES_VERSION } from '../rules/replay';
 import { keepReplay, loadReplay, saveReplay, type KeptReplay, type RecordTable } from '../save/replay';
 import type { Provider } from './providers';
 
@@ -297,9 +298,13 @@ export function createCloud(o: CloudOptions) {
       retryAt = 0;
     },
 
-    recordStatus(): 'none' | 'pending' | 'sent' | 'old' {
-      const estado = loadReplay(o.storage)?.estado;
-      return estado === 'pendiente' ? 'pending' : estado === 'enviada' ? 'sent' : estado === 'vieja' ? 'old' : 'none';
+    /** Cómo va la jugada de ese día. */
+    recordStatus(dia: string): 'none' | 'pending' | 'sent' | 'old' {
+      const r = loadReplay(o.storage);
+      if (r?.dia !== dia) return 'none';
+      // Con el juego ya actualizado, lo que se rechazó por viejo no cuenta.
+      if (r.estado === 'vieja') return r.reglas === RULES_VERSION ? 'old' : 'none';
+      return r.estado === 'pendiente' ? 'pending' : r.estado === 'enviada' ? 'sent' : 'none';
     },
 
     /** La tabla de ese día; se puede ver sin cuenta. */

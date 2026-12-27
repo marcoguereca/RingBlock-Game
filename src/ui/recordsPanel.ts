@@ -10,7 +10,7 @@ import { recordsView, type RecordsView } from './recordsView';
 
 export interface RecordsActions {
   load(dia: string): Promise<RecordTable | 'offline'>;
-  status(): 'none' | 'pending' | 'sent' | 'old';
+  status(dia: string): 'none' | 'pending' | 'sent' | 'old';
   signedIn(): CloudState['signedIn'];
   /** Ir a crear la cuenta; al cerrarla se vuelve aquí. */
   join(): void;
@@ -58,7 +58,7 @@ export class RecordsPanel {
     this.el('challenge').inert = true;
     this.el('records-back').focus();
     void this.actions.load(dia).then((table) => {
-      if (turn === this.turn) this.draw(recordsView(table, this.actions.status(), this.actions.signedIn()), turn);
+      if (turn === this.turn) this.draw(recordsView(table, this.actions.status(dia), this.actions.signedIn()), turn);
     });
   }
 

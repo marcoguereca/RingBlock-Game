@@ -795,7 +795,7 @@ export class Game {
     );
     this.records = new RecordsPanel(document, {
       load: (day) => this.loadRecords(day),
-      status: () => this.cloud!.recordStatus(),
+      status: (day) => this.cloud!.recordStatus(day),
       signedIn: () => this.cloud!.state().signedIn,
       join: () => {
         // La cuenta se crea en el estadio (ahí se puede traer otra partida) y al cerrar se vuelve.
@@ -1426,7 +1426,7 @@ export class Game {
     await cloud.tick();
     const table = await cloud.records(day);
     // Si otra subida iba en camino, la jugada puede llegar un momento después.
-    if (table === 'offline' || table.yo || !cloud.state().signedIn || cloud.recordStatus() !== 'pending') return table;
+    if (table === 'offline' || table.yo || !cloud.state().signedIn || cloud.recordStatus(day) !== 'pending') return table;
     await new Promise((done) => setTimeout(done, 1500));
     await cloud.tick();
     return cloud.records(day);
