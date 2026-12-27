@@ -92,8 +92,8 @@ describe('cuentas: la copia', () => {
     const two = await create();
     await put(one.pase, 0, save(4));
     expect((await ask('GET', '/api/cuenta', { pass: two.pase })).data.partida).toBeNull();
-    expect((await ask('GET', '/api/cuenta')).data).toEqual({ cuenta: null });
-    expect((await ask('GET', '/api/cuenta', { pass: 'inventado' })).data).toEqual({ cuenta: null });
+    expect((await ask('GET', '/api/cuenta')).data).toEqual({ cuenta: null, formas: [] });
+    expect((await ask('GET', '/api/cuenta', { pass: 'inventado' })).data).toEqual({ cuenta: null, formas: [] });
     expect((await put('inventado', 0, save(1))).status).toBe(401);
   });
 
@@ -140,7 +140,7 @@ describe('cuentas: galleta, salir y borrar', () => {
     const { pase } = await create();
     const out = await ask('POST', '/api/cuenta/salir', { pass: pase });
     expect(out.status).toBe(204);
-    expect((await ask('GET', '/api/cuenta', { pass: pase })).data).toEqual({ cuenta: null });
+    expect((await ask('GET', '/api/cuenta', { pass: pase })).data).toEqual({ cuenta: null, formas: [] });
   });
 
   it('borrar quita la cuenta, la copia y sus pases', async () => {

@@ -4,6 +4,13 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.13.0] — 2026-12-27
+
+- **Entrar con GitHub**, además del código de respaldo. No pide nombre ni correo, y se puede unir a una
+  cuenta que ya tenía código.
+- Entrar con Google queda preparado: su botón saldrá cuando esté configurado.
+- En itch.io y en la página de pruebas se ofrece abrir la página principal para más formas de entrar.
+
 ## [1.12.0] — 2026-12-25
 
 - **Guarda tu partida:** botón en el estadio para guardar el avance en internet con un código de respaldo y

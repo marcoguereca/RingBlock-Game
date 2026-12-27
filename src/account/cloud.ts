@@ -2,6 +2,7 @@
 // el servidor junta lo que llega con lo que tenía (save/merge.ts) y aquí solo se aplica si sobra algo.
 import type { Nickname } from '../i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../save/merge';
+import type { Provider } from './providers';
 
 export type CloudResult = 'ok' | 'offline' | 'wait' | 'unknown';
 
@@ -13,6 +14,13 @@ export interface CloudState {
   savedAt: number | null;
   /** Hay algo que todavía no está en la copia. */
   pending: boolean;
+  /** La cuenta ya tiene un código, aunque este aparato no lo conozca. */
+  hasCode: boolean;
+  /** Las formas de entrar que se pueden usar aquí y las que la cuenta ya tiene. */
+  providers: Provider[];
+  linked: Provider[];
+  /** Google y GitHub solo están en la página principal. */
+  elsewhere: boolean;
 }
 
 export interface CloudOptions {
@@ -44,6 +52,9 @@ interface Stored {
   /** Para saber cuándo cambiaron los gustos. */
   choices?: string;
   changedAt?: number;
+  conCodigo?: boolean;
+  formas?: Provider[];
+  unidas?: Provider[];
 }
 
 export const ACCOUNT_KEY = 'ringblock.cuenta';
@@ -117,6 +128,8 @@ export function createCloud(o: CloudOptions) {
     delete s.pass;
     delete s.code;
     delete s.nickname;
+    delete s.conCodigo;
+    delete s.unidas;
   };
 
   async function sync(leaving = false): Promise<CloudResult> {
@@ -146,7 +159,12 @@ export function createCloud(o: CloudOptions) {
 
   /** El aparato pasa a ser de esa cuenta. La partida de otra cuenta no se mezcla: se aparta. */
   function takeOver(id: string, saved: unknown, revision: number): boolean {
-    if (s.owner && s.owner !== id) {
+    if (s.owner && s.owner !== id && !saved) {
+      // Cuenta recién hecha: se queda con lo que se ve, y la de antes queda apartada por si vuelve.
+      keep(ASIDE_KEY, { ...load<Record<string, unknown>>(ASIDE_KEY), [s.owner]: current() });
+      s.revision = revision;
+      delete s.synced;
+    } else if (s.owner && s.owner !== id) {
       if (!o.canApply()) return false;
       const aside = load<Record<string, unknown>>(ASIDE_KEY);
       aside[s.owner] = current();
@@ -166,6 +184,8 @@ export function createCloud(o: CloudOptions) {
     if (!takeOver(data.cuenta.id, data.partida, data.revision)) return Promise.resolve('ok');
     s.signedIn = true;
     s.nickname = data.cuenta.apodo;
+    s.conCodigo = data.cuenta.conCodigo;
+    s.unidas = data.cuenta.unidas;
     if (data.pase && o.keepPass) s.pass = data.pase;
     persist();
     return sync();
@@ -190,15 +210,22 @@ export function createCloud(o: CloudOptions) {
         code: s.code ?? null,
         savedAt: s.savedAt ?? null,
         pending: !!s.signedIn && JSON.stringify(current()) !== s.synced,
+        hasCode: s.conCodigo !== false,
+        providers: o.keepPass ? [] : (s.formas ?? []),
+        linked: s.unidas ?? [],
+        elsewhere: o.keepPass && !!s.formas?.length,
       };
     },
+
+    /** La página a la que hay que ir para entrar con Google o GitHub (`link`: unirlo a esta cuenta). */
+    providerUrl: (provider: Provider, link = false) => `${o.url}/${provider}${link ? '?unir=1' : ''}`,
 
     /** Al abrir o volver al juego: trae lo que haya en la copia. */
     start: () =>
       one(async () => {
-        if (o.keepPass && !s.pass) return 'ok';
         const res = await ask('GET');
         if (res?.status !== 200) return res ? resultOf(res.status) : 'offline';
+        s.formas = res.data.formas;
         if (res.data.cuenta) return adopt(res.data);
         if (s.signedIn) signOut();
         persist();
@@ -211,7 +238,7 @@ export function createCloud(o: CloudOptions) {
         const res = await ask('POST');
         if (res?.status !== 201) return res ? resultOf(res.status) : 'offline';
         const { cuenta, codigo, pase } = res.data;
-        Object.assign(s, { owner: cuenta.id, signedIn: true, nickname: cuenta.apodo, code: codigo, revision: 0 });
+        Object.assign(s, { owner: cuenta.id, signedIn: true, nickname: cuenta.apodo, code: codigo, revision: 0, conCodigo: true, unidas: [] });
         if (o.keepPass) s.pass = pase;
         delete s.synced;
         persist();
@@ -251,7 +278,7 @@ export function createCloud(o: CloudOptions) {
       one(async () => {
         const res = await ask('DELETE');
         if (res?.status !== 204) return res ? resultOf(res.status) : 'offline';
-        s = { choices: s.choices, changedAt: s.changedAt };
+        s = { choices: s.choices, changedAt: s.changedAt, formas: s.formas };
         persist();
         return 'ok';
       }),
@@ -261,6 +288,7 @@ export function createCloud(o: CloudOptions) {
         const res = await ask('POST', '/codigo');
         if (res?.status !== 200) return res ? resultOf(res.status) : 'offline';
         s.code = res.data.codigo;
+        s.conCodigo = true;
         persist();
         return 'ok';
       }),

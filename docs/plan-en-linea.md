@@ -8,7 +8,7 @@ búsqueda rápida; hay que confirmarlos antes de pagar o registrarse.
 
 - La versión 1.5.0 está publicada en <https://mini-rumble.gema-studio.workers.dev> (Cloudflare).
   La página de GitHub Pages se queda como **página de pruebas**; hoy las dos publican `main`.
-- Desde el 2026-12-24 también está en itch.io: <https://gema-studio.itch.io/mini-rumble> (versión 1.11.0).
+- Desde el 2026-12-24 también está en itch.io: <https://gema-studio.itch.io/mini-rumble> (versión 1.12.0).
 - Todo corre en el navegador de cada persona: no hay servidor, ni cuentas, ni récords compartidos.
 - El avance se guarda en el navegador y está atado a la dirección: cada página tiene el suyo.
 
@@ -56,7 +56,7 @@ uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el pe
 **Forma elegida: copia de la partida** (el celular manda y sube una copia; los récords se comprueban en el servidor).
 En la tabla de récords entra **cualquier robot** (se acepta que alguien podría regalarse piezas).
 
-Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) está construida en la rama `version-1.12`, sin publicar (`docs/cuentas.md`).
+Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) se publicó el 2026-12-25. La 1.13 (entrar con GitHub) se publicó el 2026-12-27; Google está construido y falta crear su aplicación (`docs/cuentas.md`).
 
 ## La idea
 

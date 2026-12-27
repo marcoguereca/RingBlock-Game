@@ -14,6 +14,28 @@
 Nada en Cloudflare: usa la misma base `mini-rumble`, las tablas `cuentas` y `sesiones` se crean solas y los
 límites vienen en `wrangler.jsonc`.
 
+## Entrar con Google y GitHub (1.13)
+
+Cada botón aparece solo cuando su aplicación está configurada, así que publicar antes no rompe nada.
+
+**Estado (2026-12-27):** GitHub está listo: la aplicación «Mini Rumble» está en la organización `GEMA-Studio` y
+`GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
+Falta Google.
+
+Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
+todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
+
+| Nombre | De dónde sale |
+|---|---|
+| `GITHUB_ID`, `GITHUB_SECRETO` | La aplicación OAuth creada en la organización `gema-studio` de GitHub |
+| `GOOGLE_ID`, `GOOGLE_SECRETO` | El cliente web creado en Google Cloud con el correo del estudio |
+| `CLAVE_HUELLAS` | Un texto largo al azar. No cambiarlo: habría que volver a unir las cuentas |
+
+Direcciones de vuelta que piden al crear las aplicaciones:
+
+- GitHub: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/github/vuelta`
+- Google: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/google/vuelta`
+
 ## Ver las cuentas
 
 En Cloudflare: **Storage & Databases > D1 SQL Database > mini-rumble > Explore Data**. No hay nombres ni
@@ -26,8 +48,14 @@ Si algo sale mal, la base se puede devolver a cualquier momento de los últimos 
   Si todavía ve su partida en algún aparato, puede crear una cuenta nueva ahí y se guarda lo que ve.
 - **Quiere borrar sus datos:** «Tu partida» > «Borrar mi cuenta».
 
+## Probado al publicar (2026-12-25)
+
+En la página publicada, con una cuenta de prueba que se borró al terminar: crear, guardar en la base, la
+galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volver sola tras borrar lo guardado.
+
 ## Sin probar todavía
 
-- En Cloudflare de verdad (límites, base).
+- Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
-- En itch.io de verdad.
+- En itch.io: crear y recuperar una cuenta. La 1.12 ya está subida (2026-12-25) y, como visitante, el juego carga,
+  abre «Guarda tu partida» y el aviso de privacidad; no se creó ninguna cuenta desde ahí.

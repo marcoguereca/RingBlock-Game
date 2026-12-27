@@ -657,3 +657,12 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   racha del otro, se suman los días. Probado con dos aparatos simulados (computadora 1280×720 en español, celular
   844×390 en inglés). **Sin probar: Cloudflare de verdad, iPhone ni itch.io.** Google, GitHub y récords quedan para
   la 1.13 y 1.14. Detalle en `docs/cuentas.md`.
+- **1.13, Google y GitHub (2026-12-27):** `server/proveedores.ts` (flujo de código con estado y PKCE en la
+  galleta `mr_paso`), rutas `/api/cuenta/{google,github}[/vuelta]` en `server/cuentas.ts`, tabla `identidades` con
+  huellas HMAC (`CLAVE_HUELLAS`). El juego vuelve con `?cuenta=…` y lo cuenta al llegar al estadio. Decisión al
+  construir: una cuenta nueva sin partida se queda con lo que se ve y aparta la anterior del aparato. En
+  desarrollo, `server/proveedorDePrueba.ts` hace de Google y GitHub. **Sin probar contra Google ni GitHub de
+  verdad.** Falta incluir la letra Roboto del botón de Google (hoy usa la del aparato). 430 pruebas.
+- **1.13 publicada solo con GitHub (2026-12-27):** aplicación OAuth en la organización `GEMA-Studio` y claves
+  como Secret en Cloudflare. El enlace para otras direcciones ya no nombra proveedores. Probado con Google
+  quitado en 1280×720, 844×390 y 667×375, español e inglés. Google queda pendiente.

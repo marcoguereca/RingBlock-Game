@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { handle, type GameEnv } from '../../server/juego';
 import { memoryDb } from '../../server/memoryDb';
+import { TEST_KEYS, testNet } from '../../server/proveedorDePrueba';
+import { inAppBrowser } from '../../src/account/providers';
 import { createCloud } from '../../src/account/cloud';
 import { sanitizeSave, type SaveData } from '../../src/save/merge';
 import { saveCombo } from '../../src/save/progress';
@@ -56,6 +58,17 @@ function device(keepPass = false) {
     },
     win(beaten: number) {
       d.game = sanitizeSave({ ...d.game, progress: { ...d.game.progress, beaten } });
+    },
+    /** Toca el botón, va al proveedor y vuelve: el navegador se queda con la galleta. */
+    async social(provider: 'google' | 'github', user: string) {
+      const go = (path: string, cookie: string) => handle(new Request(SITE + path, { headers: { cookie } }), env, new Date(), testNet);
+      const out = await go(d.cloud.providerUrl(provider), d.cookie);
+      const step = out.headers.getSetCookie()[0].split(';')[0];
+      const state = new URL(out.headers.get('location')!).searchParams.get('state');
+      const back = await go(`/api/cuenta/${provider}/vuelta?code=${user}&state=${state}`, `${step}; ${d.cookie}`);
+      const session = back.headers.getSetCookie().find((c) => c.startsWith('mr_sesion='));
+      if (session) d.cookie = session.split(';')[0];
+      return back.headers.get('location');
     },
     combo(name: string) {
       d.game = sanitizeSave({ ...d.game, progress: saveCombo(d.game.progress, name, 'brick').progress });
@@ -216,5 +229,60 @@ describe('copia de la partida', () => {
     await a.cloud.newNickname();
     expect(a.cloud.state().code).not.toBe(code);
     expect(a.cloud.state().nickname).toHaveLength(nickname!.length);
+  });
+});
+
+describe('entrar con Google o GitHub', () => {
+  beforeEach(() => void Object.assign(env, TEST_KEYS));
+
+  it('la cuenta nueva se queda con lo que ya había y aún no tiene código', async () => {
+    const a = device();
+    a.win(5);
+    await a.cloud.start();
+    expect(a.cloud.state().providers).toEqual(['google', 'github']);
+    expect(await a.social('google', '101')).toBe('/?cuenta=ok');
+    await a.open().start();
+    expect(a.game.progress.beaten).toBe(5);
+    expect(a.cloud.state()).toMatchObject({ signedIn: true, hasCode: false, linked: ['google'], code: null });
+    const b = device();
+    await b.social('google', '101');
+    await b.cloud.start();
+    expect(b.game.progress.beaten).toBe(5);
+    await a.cloud.newCode();
+    expect(a.cloud.state().hasCode).toBe(true);
+  });
+
+  it('en un teléfono con otra partida, la cuenta nueva no la deja en blanco ni se pierde la anterior', async () => {
+    const a = device();
+    a.win(6);
+    await a.cloud.create();
+    const mine = a.cloud.state().code!;
+    await a.cloud.leave();
+    await a.social('github', '7');
+    await a.open().start();
+    expect(a.game.progress.beaten).toBe(6);
+    await a.cloud.leave();
+    await a.cloud.enter(mine);
+    expect(a.game.progress.beaten).toBe(6);
+  });
+
+  it('en itch.io no se ofrecen: se manda a la página principal', async () => {
+    const a = device(true);
+    await a.cloud.start();
+    expect(a.cloud.state()).toMatchObject({ providers: [], elsewhere: true, signedIn: false });
+    env = { DB: env.DB };
+    await a.cloud.start();
+    expect(a.cloud.state().elsewhere).toBe(false);
+  });
+
+  it('unir pide la misma dirección con la marca', () => {
+    expect(device().cloud.providerUrl('github', true)).toBe('/api/cuenta/github?unir=1');
+  });
+
+  it('reconoce los navegadores de dentro de una aplicación', () => {
+    expect(inAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 300.0')).toBe(true);
+    expect(inAppBrowser('Mozilla/5.0 (Linux; Android 14) musical_ly_32 BytedanceWebview')).toBe(true);
+    expect(inAppBrowser('Mozilla/5.0 (Linux; Android 14) [FB_IAB/FB4A;FBAV/450.0]')).toBe(true);
+    expect(inAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1')).toBe(false);
   });
 });
