@@ -33,7 +33,7 @@ import { RobotView } from '../render/robotView';
 import { parseArena } from '../rules/arena';
 import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
 import { boostStats, deriveStats } from '../rules/stats';
-import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig } from '../rules/types';
+import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig, type RobotState } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
 import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
@@ -66,7 +66,8 @@ import { ChallengePanel, type ChallengeView } from '../ui/challengePanel';
 import { CHEER, vibrate } from '../ui/haptics';
 import { stageOf } from '../ui/challengeStage';
 import { factFor } from '../i18n/facts';
-import { challengeBout, challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
+import { challengeFor, DASHES, judge, ruleIntent, type Challenge, type Verdict } from '../rules/challenge';
+import { createRun, encodeInputs, RULES_VERSION, stepRun, type ReplayRun } from '../rules/replay';
 import { bestFor, dayKey, grantShield, loadDaily, recordChallenge, saveDaily, streakAt, type Daily, moodAt, weekAt } from '../save/daily';
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
@@ -92,6 +93,8 @@ interface Run {
   ticks: number;
   after: number;
   weekly?: { w: WeeklyChallenge; week: ReturnType<typeof weekOf> };
+  /** Solo en el reto del día: la pelea repetible y lo que se ha apretado, para los récords. */
+  daily?: { run: ReplayRun; steps: Intent[] };
 }
 
 /** Segundos con un decimal (30 pasos = 1 s). */
@@ -1099,7 +1102,9 @@ export class Game {
     const run = this.run;
     this.brains = this.seats().map((i) => {
       if (!this.isCpu(i)) return null;
-      // En el reto, el mismo rival para todos: sus perillas y la semilla del día.
+      // En el reto del día, los cerebros son los de la pelea repetible.
+      if (run?.daily) return run.daily.run.brains[i - 1];
+      // En el semanal, el mismo rival para todos: sus perillas y la semilla del reto.
       if (run) return createBrain(i, RIVALS.find((r) => r.id === run.c.rivals[i - 1])!.knobs, run.c.seed + i);
       return createBrain(i, knobs, Math.floor(Math.random() * 2 ** 31));
     });
@@ -1121,15 +1126,32 @@ export class Game {
   private sampleIntents(): Intent[] {
     const people = this.brains.filter((b) => !b).length;
     return this.bout.match.robots.map((r) => {
-      const ready = r.mode === 'idle' || r.mode === 'teetering' || r.mode === 'charging';
       const brain = this.brains[r.id];
-      if (brain) return think(brain, this.bout.match);
-      if (people > 1) return this.input.sample(r.id, ready);
-      // Un jugador: sirven las dos combinaciones de teclas (WASD + F o flechas + L).
-      const a = this.input.sample(0, ready);
-      const b = this.input.sample(1, ready);
-      return { move: a.move ?? b.move, movePressed: a.movePressed || b.movePressed, charge: a.charge || b.charge };
+      return brain ? think(brain, this.bout.match) : this.personIntent(r, people);
     });
+  }
+
+  private personIntent(r: RobotState, people: number): Intent {
+    const ready = r.mode === 'idle' || r.mode === 'teetering' || r.mode === 'charging';
+    if (people > 1) return this.input.sample(r.id, ready);
+    // Un jugador: sirven las dos combinaciones de teclas (WASD + F o flechas + L).
+    const a = this.input.sample(0, ready);
+    const b = this.input.sample(1, ready);
+    return { move: a.move ?? b.move, movePressed: a.movePressed || b.movePressed, charge: a.charge || b.charge };
+  }
+
+  /** Un paso de cualquier pelea que no sea el reto del día. */
+  private stepOther(): BoutEvent[] {
+    const intents = this.sampleIntents();
+    if (this.run) intents[0] = ruleIntent(this.run.c, this.run.dashes, intents[0]);
+    return stepBout(this.bout, intents);
+  }
+
+  /** En el reto del día se anota lo apretado y la pelea avanza igual que en el servidor de récords. */
+  private stepDaily(daily: NonNullable<Run['daily']>): BoutEvent[] {
+    const intent = this.personIntent(this.bout.match.robots[0], 1);
+    daily.steps.push(intent);
+    return stepRun(daily.run, intent);
   }
 
   private takeSeed(): number | undefined {
@@ -1164,9 +1186,7 @@ export class Game {
     this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
-      const intents = this.sampleIntents();
-      if (this.run) intents[0] = ruleIntent(this.run.c, this.run.dashes, intents[0]);
-      const events = stepBout(this.bout, intents);
+      const events = this.run?.daily ? this.stepDaily(this.run.daily) : this.stepOther();
       for (const e of events) this.onEvent(e);
       if (this.run && this.stepChallenge(events)) return;
     }
@@ -1278,7 +1298,11 @@ export class Game {
   private startChallenge(day = dayKey(new Date())): void {
     const c = challengeFor(day);
     const note = c.kind === 'three' ? t('challenge.dashes', { n: DASHES }) : t(`challenge.desc.${c.kind}`);
-    this.startRun({ c, dashes: 0, verdict: null, ticks: 0, after: 0 }, note, (arena, player) => challengeBout(c, arena, player));
+    const run: Run = { c, dashes: 0, verdict: null, ticks: 0, after: 0 };
+    this.startRun(run, note, (_arena, player) => {
+      run.daily = { run: createRun(c, player), steps: [] };
+      return run.daily.run.bout;
+    });
   }
 
   /** Una de las tres peleas de la semana (`row` = su lugar en el camino). */
@@ -1361,8 +1385,17 @@ export class Game {
       fresh = recorded.fresh;
       if (recorded.milestone) milestone = t(`streak.m${recorded.milestone as 7 | 30 | 100}`);
       if (fresh) this.sfx.saved();
+      this.sendToRecords(ticks);
     } else outcome = t(`challenge.lost.${verdict!}`);
     this.challengeResult = { outcome, won: verdict === 'won', fresh, milestone };
+  }
+
+  /** Guarda la jugada ganada; con cuenta se manda sola y el servidor la repite. */
+  private sendToRecords(ticks: number): void {
+    const { c, daily } = this.run!;
+    if (!daily) return;
+    this.cloud?.keepRecord({ dia: c.day, ticks, reglas: RULES_VERSION, robot: this.buildFor(0), pintura: this.paints[0], jugadas: encodeInputs(daily.steps) });
+    this.syncCloud(false);
   }
 
   /** Deja todo como en una pelea normal. */
@@ -1704,7 +1737,7 @@ export class Game {
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
     // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
-    const bigRing = this.bout.baseArena === this.bigArena;
+    const bigRing = this.bout.baseArena.id === this.bigArena.id;
     const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 1.2 : 1.55) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
