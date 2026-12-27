@@ -1,10 +1,11 @@
 // Entrar con Google o con GitHub (versión 1.13). De ellos solo se usa el número de usuario, y de ese
 // número solo se guarda una huella hecha con una clave: los números de GitHub son públicos y una huella
 // sin clave se podría adivinar probando.
+import type { Provider } from '../src/account/providers';
 import type { GameEnv } from './juego';
 
-export type Provider = 'google' | 'github';
-export const PROVIDERS: Provider[] = ['google', 'github'];
+export type { Provider };
+const PROVIDERS: Provider[] = ['google', 'github'];
 
 /** Por dónde se sale a internet. Las pruebas y el desarrollo ponen uno de mentira. */
 export interface Net {
