@@ -53,6 +53,11 @@ Si algo sale mal, la base se puede devolver a cualquier momento de los últimos 
 En la página publicada, con una cuenta de prueba que se borró al terminar: crear, guardar en la base, la
 galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volver sola tras borrar lo guardado.
 
+## Probado con GitHub de verdad (2026-12-27)
+
+En la página publicada (1.13.0): entrar con «Continuar con GitHub», volver al juego, ver «Entras con: GitHub» y que
+la copia se guarde sola.
+
 ## Sin probar todavía
 
 - Los límites por minuto.
