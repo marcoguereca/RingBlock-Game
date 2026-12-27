@@ -64,5 +64,7 @@ la copia se guarde sola.
 
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
-- En itch.io: crear y recuperar una cuenta. La 1.12 ya está subida (2026-12-25) y, como visitante, el juego carga,
-  abre «Guarda tu partida» y el aviso de privacidad; no se creó ninguna cuenta desde ahí.
+
+## Probado en itch.io (2026-12-27)
+
+Con la 1.13.1: crear el código de respaldo y recuperar la partida con él.
