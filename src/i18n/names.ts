@@ -1,7 +1,7 @@
 import type { AiLevelId } from '../data/ai';
 import type { Country, EnvironmentId } from '../data/environments';
 import type { PaintId } from '../data/paints';
-import { isOriginal, type PartSource, type RivalId, type Slot } from '../data/parts';
+import { isOriginal, type SideSource, type RivalId, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
 import type { StationId } from '../render/islandView';
 import { t, type TextKey } from '.';
@@ -24,7 +24,7 @@ export const phaseName = (id: Country) => t(`phase.${id}`);
 export const rivalBlurb = (id: RivalId) => t(`rival.${id}.blurb`);
 export const paintName = (id: PaintId) => t(`paint.${id}`);
 export const slotName = (slot: Slot, short = false) => t(short ? `slot.${slot}.short` : `slot.${slot}`);
-export const partName = (source: PartSource, slot: Slot): string | undefined =>
+export const partName = (source: SideSource, slot: Slot): string | undefined =>
   isOriginal(source) ? ROBOTS[source].name : optional(`part.${source}.${slot}`);
 export const robotTagline = (id: RobotId) => t(`robot.${id}.tagline`);
 export const levelName = (id: AiLevelId) => t(`level.${id}`);

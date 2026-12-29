@@ -103,6 +103,7 @@ describe('récords: entrar a la tabla', () => {
       { dia: 'hoy' },
       { robot: { ...build, motores: 'cohete' } },
       { robot: { ...build, laterales: 'koi' } },
+      { robot: { ...build, carcasa: 'estreno' } },
       { robot: { ...build, carcasa: 'toString' } },
       { robot: null },
       { pintura: 'arcoiris' },
@@ -111,6 +112,14 @@ describe('récords: entrar a la tabla', () => {
     ]) expect([more, (await send(me.pase, entry(fast, more))).status]).toEqual([more, 400]);
     expect((await send(me.pase, 'x'.repeat(30_000))).status).toBe(413);
     expect(replays).toBe(0);
+  });
+
+  it('conoce las cuchillas de estreno', async () => {
+    const me = await account();
+    // Se repite la pelea (con esas cuchillas ya no es la misma), no se rechaza por la pieza.
+    const { status } = await send(me.pase, entry(fast, { robot: { ...stockBuild('brick'), laterales: 'estreno' } }));
+    expect([200, 422]).toContain(status);
+    expect(replays).toBe(1);
   });
 
   it('acepta el día de ayer y el de mañana, por las zonas horarias', async () => {

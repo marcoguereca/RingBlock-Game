@@ -40,6 +40,7 @@ export function mergeSaves(stored: SaveData | null, incoming: SaveData, upToDate
       beaten: Math.max(a.beaten, b.beaten),
       wins: Object.fromEntries(RIVAL_IDS.map((id) => [id, Math.min(DROPS[id].length, Math.max(a.wins[id], b.wins[id]))])),
       skins: Object.fromEntries(SKIN_IDS.map((id) => [id, SKIN_PIECES.filter((p) => a.skins[id].includes(p) || b.skins[id].includes(p))])),
+      tutorial: Math.max(a.tutorial, b.tutorial),
       paints: recent.progress.paints,
       builds: recent.progress.builds,
       saved: upToDate ? b.saved : joinCombos(recent.progress.saved, other.progress.saved),

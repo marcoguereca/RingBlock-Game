@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
-import { PAINTS, type PaintId } from '../../data/paints';
-import { isOriginal, stockBuild, type Build, type PartSource } from '../../data/parts';
+import { bodyColor, PAINTS, type PaintId } from '../../data/paints';
+import { isOriginal, STARTER, stockBuild, type Build, type PartSource } from '../../data/parts';
 import type { RobotId } from '../../data/robots';
 import { applyPaint } from '../paint';
 import { buildBrick } from './brick';
@@ -14,6 +14,7 @@ import { assemble, type SideBlades } from './parts';
 import { speedyKit } from './speedyKit';
 import { buildQro } from './qro';
 import { buildSpeedyC } from './speedyVariants';
+import { starterBlades } from './starterBlades';
 import { buildTitan } from './titan';
 import { titanKit } from './titanKit';
 import { buildTitanC } from './titanVariants';
@@ -75,7 +76,7 @@ export function buildLook(build: Build, paint: PaintId = 'original'): BuiltRobot
   const whole = build.carcasa;
   const stock = stockBuild(whole);
   // ?modelos=a o c: solo se nota en Brick, Speedy y Titan tal como vienen.
-  const untouched = build.motores === stock.motores && build.llantas === stock.llantas && build.cuchilla === stock.cuchilla;
+  const untouched = build.laterales !== STARTER && build.motores === stock.motores && build.llantas === stock.llantas && build.cuchilla === stock.cuchilla;
   if (typeof window !== 'undefined' && untouched && isOriginal(whole) && activeVariant() !== DEFAULT_VARIANT) return buildRobotModel(whole, activeVariant(), paint);
 
   const wheels = KIT_OF[build.llantas];
@@ -100,8 +101,8 @@ export function buildLook(build: Build, paint: PaintId = 'original'): BuiltRobot
     ...model,
     addSideBlades() {
       const source = build.laterales ?? build.carcasa;
-      const side = (KIT_OF[source].sideBlades ?? brickKit.sideBlades)();
-      dress(side.root, source);
+      const side = source === STARTER ? starterBlades(bodyColor(whole, paint)) : (KIT_OF[source].sideBlades ?? brickKit.sideBlades)();
+      if (source !== STARTER) dress(side.root, source);
       model.root.add(side.root);
       return side;
     },

@@ -1,4 +1,5 @@
 import type { RobotId } from './robots';
+import { isOriginal, type PartSource } from './parts';
 import { isSkin } from './skins';
 
 // Pinturas de los robots (ARQUITECTURA.md §2.10 y etapa 6). Solo cambian el color: los números
@@ -61,4 +62,29 @@ export function paintSwatch(robot: RobotId, paint: PaintId): { main: number; acc
   const p = PAINTS[paint];
   const base = ROBOT_BASE_COLORS[robot];
   return { main: p.main ?? base.main, accent: p.accent ?? base.accent };
+}
+
+/** Color principal de las carcasas que no se pintan (debe coincidir con los modelos). */
+const BODY_COLORS: Record<Exclude<PartSource, RobotId>, number> = {
+  koi: 0xf2efe8,
+  tanuki: 0x9a6536,
+  kitsune: 0xd93a2b,
+  saru: 0xb3201f,
+  ryu: 0x1f8a5b,
+  axolotl: 0xf593b4,
+  colibri: 0x12a8a0,
+  coyote: 0xb98b57,
+  quetzal: 0x109a58,
+  jaguar: 0xf0a92c,
+  luchador: 0x2657d6,
+  taquero: 0xf4f7fb,
+  tiburon: 0x3f6f9a,
+  dino: 0x4caf3f,
+  samurai: 0x8f1f2b,
+  abeja: 0xffc21f,
+};
+
+/** Color principal de un robot: el de su carcasa, ya pintada si es de Brick, Speedy o Titan. */
+export function bodyColor(carcasa: PartSource, paint: PaintId): number {
+  return isOriginal(carcasa) ? paintSwatch(carcasa, paint).main : BODY_COLORS[carcasa];
 }

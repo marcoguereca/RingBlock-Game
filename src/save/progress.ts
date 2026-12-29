@@ -1,6 +1,6 @@
 import { PAINT_ORDER, type PaintId } from '../data/paints';
 import { ROBOT_ORDER, type RobotId } from '../data/robots';
-import { DROPS, isOriginal, PART_SOURCES, RIVAL_IDS, SLOTS, stockBuild, type Build, type PartSource, type RivalId, type Slot } from '../data/parts';
+import { DROPS, isOriginal, PART_SOURCES, RIVAL_IDS, SLOTS, STARTER, stockBuild, type Build, type PartSource, type RivalId, type SideSource, type Slot } from '../data/parts';
 import type { EnvironmentId } from '../data/environments';
 import { isSkin, SKIN_IDS, SKIN_PIECES, type SkinId, type SkinPiece } from '../data/skins';
 import { RIVALS, type Phase } from '../data/tournament';
@@ -24,7 +24,11 @@ export interface Progress {
   saved: Combo[];
   /** Lo ganado de cada skin del reto semanal. */
   skins: Record<SkinId, SkinPiece[]>;
+  /** Tutorial: 0 = no visto, 1 = visto, 2 = completado (con las cuchillas de estreno). */
+  tutorial: TutorialState;
 }
+
+export type TutorialState = 0 | 1 | 2;
 
 export interface Combo {
   id: number;
@@ -89,7 +93,13 @@ export function newProgress(): Progress {
     builds: Object.fromEntries(PART_SOURCES.map((id) => [id, defaultBuild(id)])) as Record<PartSource, Build>,
     saved: [],
     skins: newSkins(),
+    tutorial: 0,
   };
+}
+
+/** Anota el tutorial. Nunca baja: las cuchillas ganadas no se pierden. */
+export function markTutorial(p: Progress, state: TutorialState): Progress {
+  return state > p.tutorial ? { ...p, tutorial: state } : p;
 }
 
 const newSkins = () => Object.fromEntries(SKIN_IDS.map((id) => [id, [] as SkinPiece[]])) as Record<SkinId, SkinPiece[]>;
@@ -104,7 +114,8 @@ export function grantSkin(p: Progress, skin: SkinId, piece: SkinPiece): Progress
  * ¿Ya se puede montar esa pieza? Las de Brick, Speedy y Titan son libres, salvo sus cuchillas
  * laterales, que se abren al vencer a Ryu. Las de rival, según las veces que lo has vencido.
  */
-export function owns(p: Progress, source: PartSource, slot: Slot): boolean {
+export function owns(p: Progress, source: SideSource, slot: Slot): boolean {
+  if (source === STARTER) return slot === 'laterales' && p.tutorial === 2;
   if (isOriginal(source)) return slot !== 'laterales' || p.wins.ryu > 0;
   if (isSkin(source)) return p.skins[source].includes(slot);
   return DROPS[source].slice(0, p.wins[source]).includes(slot);
@@ -119,7 +130,7 @@ export function partCount(p: Progress): { owned: number; total: number } {
 }
 
 /** Monta una pieza ganada (`null` quita las cuchillas laterales). */
-export function setPart(p: Progress, robot: FighterId, slot: Slot, source: PartSource | null): Progress {
+export function setPart(p: Progress, robot: FighterId, slot: Slot, source: SideSource | null): Progress {
   if (!isUsable(p, robot) || (source === null ? slot !== 'laterales' : !owns(p, source, slot))) return p;
   const combo = comboOf(p, robot);
   if (combo) return withCombo(p, combo.id, { build: { ...combo.build, [slot]: source } });
@@ -172,6 +183,7 @@ export function sanitizeProgress(raw: unknown): Progress {
   if (typeof r.beaten === 'number' && Number.isFinite(r.beaten)) {
     out.beaten = Math.min(RIVALS.length, Math.max(0, Math.floor(r.beaten)));
   }
+  if (r.tutorial === 1 || r.tutorial === 2) out.tutorial = r.tutorial;
   // Cada rival ya vencido cuenta al menos una victoria (así llegan los guardados de la 1.2).
   const wins = record(r.wins);
   RIVAL_IDS.forEach((id, i) => {
@@ -194,8 +206,8 @@ export function sanitizeProgress(raw: unknown): Progress {
   const oldBlades = record(r.blades);
   const clean = (into: Build, saved: Record<string, unknown>) => {
     for (const slot of SLOTS) {
-      const source = saved[slot] as PartSource;
-      if (PART_SOURCES.includes(source) && owns(out, source, slot)) Object.assign(into, { [slot]: source });
+      const source = saved[slot] as SideSource;
+      if ((source === STARTER || PART_SOURCES.includes(source)) && owns(out, source, slot)) Object.assign(into, { [slot]: source });
       else if (slot === 'laterales' && saved[slot] === null) into.laterales = null;
     }
     return into;
