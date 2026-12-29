@@ -159,6 +159,7 @@ test('la primera partida cuenta el tutorial, y saltarlo no es una pelea', async 
   await open(page);
   await expect(page.locator('#tutorial')).toBeVisible();
   await page.locator('#tut-next').click();
+  await win(page); // ni aunque una lección llegara a ganar la partida
   await page.locator('#tut-skip').click();
   await expect(page.locator('#station-name')).toBeVisible();
   await ga.waitFor('tutorial:salta');
@@ -261,6 +262,31 @@ test('nada de lo que se manda identifica a la persona', async ({ page, ga }) => 
   // La cuenta y la combinación estaban puestas de verdad.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ringblock.cuenta')!).signedIn)).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem('ringblock.progress'))).toContain('NOMBREPRIVADO');
+});
+
+test('si el juego no abre, avisa del fallo', async ({ page, ga }) => {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : Reflect.apply(getContext, this, [type, ...rest]);
+    } as typeof getContext;
+  });
+  await save(page);
+  await page.goto('/');
+  await ga.waitFor('error');
+  expect(ga.ids).not.toContain('carga');
+});
+
+test('los avisos sin error de verdad no gastan los cinco lugares', async ({ page, ga }) => {
+  await save(page);
+  await open(page);
+  await page.evaluate(() => {
+    for (let i = 0; i < 6; i++) window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+    setTimeout(() => { throw new TypeError('x'); });
+  });
+  await ga.waitFor('error');
+  expect(ga.count('error')).toBe(1);
+  expect(ga.requests.map((q) => q.body).join()).toContain('TypeError');
 });
 
 test('al apagar la casilla no sale nada más ni queda nada guardado', async ({ page, context, ga }) => {
@@ -368,6 +394,11 @@ test.describe('donde no se mide', () => {
 
   test('con globalPrivacyControl tampoco', async ({ page, ga }) => {
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { configurable: true, get: () => true }));
+    await nothing(page, ga);
+  });
+
+  test('con doNotTrack tampoco', async ({ page, ga }) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'doNotTrack', { configurable: true, get: () => '1' }));
     await nothing(page, ga);
   });
 

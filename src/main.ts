@@ -59,16 +59,20 @@ const metrics = new Metrics({
   storage,
   load: loadGameAnalytics(key, secret, version, placeOf(window.location.hostname, installed)),
 });
-window.addEventListener('error', (e) => metrics.error(e.error));
+window.addEventListener('error', (e) => {
+  // Sin `error` es un aviso del navegador o un fallo de otro sitio: no dice nada y gastaría los lugares.
+  if (e.error != null) metrics.error(e.error);
+});
 window.addEventListener('unhandledrejection', (e) => metrics.error(e.reason));
+// El paquete se baja cuando el juego ya se puede usar. Se programa antes de crearlo: si el juego
+// falla al abrir, lo que sigue no corre y el fallo no se mandaría.
+setTimeout(() => void metrics.start(), 1000);
 
 const game = new Game(canvas, metrics);
 game.start();
 metrics.track('carga', Math.round(performance.now() / 100) / 10);
 // Abierto en otra pestaña sin verlo todavía: ese rato no es de juego.
 if (document.visibilityState === 'hidden') metrics.hidden();
-// El paquete se baja cuando el juego ya se puede usar.
-setTimeout(() => void metrics.start(), 1000);
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => game.dispose());

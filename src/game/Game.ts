@@ -1048,8 +1048,10 @@ export class Game {
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
   private onMatchOver(): void {
     if (this.run) return; // el reto muestra su propio resultado
-    this.countFight('termina');
-    this.metrics.fightOver();
+    if (!this.tutorial) {
+      this.countFight('termina');
+      this.metrics.fightOver();
+    }
     const reward = document.getElementById('match-reward')!;
     const rematchBtn = document.getElementById('rematch-button')!;
     const menuBtn = document.getElementById('menu-button')!;
