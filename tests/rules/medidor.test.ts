@@ -3,11 +3,13 @@ import { loadGameAnalytics } from '../../src/metrics/gameAnalytics';
 import { Metrics, METRICS_KEY, type MetricsOptions, type Sink } from '../../src/metrics/metrics';
 import type { Source } from '../../src/metrics/rules';
 
-// El paquete de verdad no carga en Node: aquí solo se apunta qué se le pide y en qué orden.
+// Aquí solo se apunta qué se le pide y en qué orden; la cola de verdad se prueba en medidorPaquete.test.ts.
 const sdk = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('gameanalytics', () => ({
   gameanalytics: {
     GameAnalytics: new Proxy({}, { get: (_, name) => (...args: unknown[]) => sdk.calls.push([name, ...args]) }),
+    state: { GAState: { setEnabledEventSubmission: (on: boolean) => sdk.calls.push(['GAState.setEnabledEventSubmission', on]) } },
+    threading: { GAThreading: { flush: () => sdk.calls.push(['flush']), stopPump: () => sdk.calls.push(['stopPump']) } },
     EGAProgressionStatus: { Start: 1, Complete: 2, Fail: 3 },
     EGAErrorSeverity: { Error: 4 },
   },
@@ -238,6 +240,7 @@ describe('GameAnalytics', () => {
       ['addProgressionEvent', 3, 'semanal', undefined],
       ['addErrorEvent', 4, 'TypeError'],
       ['onStop'],
+      ['flush'],
       ['onResume'],
     ]);
   });
@@ -257,11 +260,11 @@ describe('GameAnalytics', () => {
     expect(names()).not.toContain('initialize');
   });
 
-  it('al apagar deja de mandar antes de cerrar la visita', async () => {
+  it('al apagar corta el envío en el acto, sin pasar por la cola', async () => {
     const sink = await open();
     sink.design('a');
     sdk.calls.length = 0;
     sink.off();
-    expect(sdk.calls).toEqual([['setEnabledEventSubmission', false], ['onStop']]);
+    expect(sdk.calls).toEqual([['GAState.setEnabledEventSubmission', false], ['stopPump']]);
   });
 });

@@ -1,4 +1,5 @@
 // Lo único que conoce el paquete de GameAnalytics. Se baja cuando el juego ya se puede usar.
+// Usa piezas internas porque las funciones públicas solo encolan: por eso la versión va fija; revisar al actualizarla.
 import type { ProgressStep, Sink } from './metrics';
 import { PLACES, SOURCES, type Place, type Source } from './rules';
 
@@ -39,13 +40,17 @@ export function loadGameAnalytics(key: string, secret: string, version: string, 
       design: ready((id: string, value?: number) => GameAnalytics.addDesignEvent(id, value)),
       progress: ready((step: ProgressStep, what: string, detail?: string) => GameAnalytics.addProgressionEvent(STATUS[step], what, detail)),
       error: ready((name: string) => GameAnalytics.addErrorEvent(EGAErrorSeverity.Error, name)),
-      pause: ready(() => GameAnalytics.onStop()),
+      pause: ready(() => {
+        GameAnalytics.onStop();
+        // Ya, antes de que el celular congele la página: si no, la ausencia contaría como juego.
+        gameanalytics.threading.GAThreading.flush();
+      }),
       resume: ready(() => GameAnalytics.onResume()),
       off: () => {
         stopped = true;
-        // En este orden: al revés mandaría el fin de la visita.
-        GameAnalytics.setEnabledEventSubmission(false);
-        GameAnalytics.onStop();
+        // En el acto: nada de lo encolado llega a correr.
+        gameanalytics.state.GAState.setEnabledEventSubmission(false);
+        gameanalytics.threading.GAThreading.stopPump();
       },
     };
   };
