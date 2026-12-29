@@ -76,11 +76,13 @@ la copia se guarde sola.
 ## Publicada la 1.14 (2026-12-29)
 
 Cloudflare publicó el Durable Object sin errores. En la página publicada se comprobó que la tabla se lee sin
-cuenta, que sin cuenta no se puede mandar nada y que la pantalla sale bien.
+cuenta, que sin cuenta no se puede mandar nada y que la pantalla sale bien. Con una cuenta de prueba, que se
+borró al terminar: una pelea ganada entró a la tabla con el mismo tiempo que calculó el juego (5.4 s) y al
+borrar la cuenta desapareció de la tabla.
 
 ## Sin probar todavía
 
-- La repetición de una pelea ganada en la página publicada (necesita una cuenta).
+- Una pelea jugada a mano de principio a fin en la página publicada (se mandó una calculada en la computadora).
 - La tabla desde itch.io (el zip de la 1.14.0 está en `artifacts/itchio/`, sin subir).
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
