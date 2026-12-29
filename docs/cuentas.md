@@ -83,7 +83,7 @@ borrar la cuenta desapareció de la tabla.
 ## Sin probar todavía
 
 - Una pelea jugada a mano de principio a fin en la página publicada (se mandó una calculada en la computadora).
-- La tabla desde itch.io (el zip de la 1.14.0 está en `artifacts/itchio/`, sin subir).
+- Mandar una marca desde itch.io (el 2026-12-29 se subió la 1.14.0 y la tabla se ve desde ahí).
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
 
