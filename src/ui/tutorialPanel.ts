@@ -12,11 +12,15 @@ export interface Spot {
 }
 
 export interface Bubble {
+  /** Letras grandes arriba del texto. */
+  title?: string;
   text: string;
   /** «2 / 3» en las lecciones que se repiten. */
   count?: string;
   /** Lleva botón «Seguir». */
   next?: boolean;
+  /** Otro nombre para ese botón; también sirve tocar lo resaltado. */
+  nextText?: string;
   /** Elemento resaltado. */
   target?: string;
   /** Resaltado que no es un elemento de la página (una estación del estadio). */
@@ -42,6 +46,7 @@ const PAD = 8;
 export class TutorialPanel {
   private readonly root: HTMLElement;
   private readonly box: HTMLElement;
+  private readonly title: HTMLElement;
   private readonly text: HTMLElement;
   private readonly count: HTMLElement;
   private readonly nextButton: HTMLButtonElement;
@@ -86,12 +91,14 @@ export class TutorialPanel {
     const el = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
     this.root = el('tutorial');
     this.box = el('tut-box');
+    this.title = el('tut-title');
     this.text = el('tut-text');
     this.count = el('tut-count');
     this.nextButton = el('tut-next');
     this.skipButton = el('tut-skip');
     this.ring = el('tut-ring');
     this.nextButton.addEventListener('click', () => this.onNext());
+    this.ring.addEventListener('click', () => this.onNext());
     this.skipButton.addEventListener('click', () => this.onSkip());
     for (const type of ['pointerdown', 'pointerup', 'click'] as const) window.addEventListener(type, this.guard, true);
     window.addEventListener('click', this.onClick, true);
@@ -105,7 +112,10 @@ export class TutorialPanel {
     // Los textos son propios y algunos llevan <kbd> o <b>.
     if (focus) this.text.innerHTML = b.text;
     this.count.textContent = b.count ?? '';
+    this.title.textContent = b.title ?? '';
     this.nextButton.hidden = !b.next;
+    this.nextButton.textContent = b.nextText ?? t('tut.next');
+    this.ring.classList.toggle('enter', !!b.nextText);
     this.box.classList.toggle('small', !!b.small);
     this.skipButton.textContent = t(b.last ? 'tut.later' : 'tut.skip');
     if (focus) {

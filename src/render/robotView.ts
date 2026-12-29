@@ -192,7 +192,7 @@ function makeLabel(text: string, color: number): THREE.Sprite {
   ctx.roundRect(8, 6, 112, 52, 14);
   ctx.fill();
   ctx.fillStyle = '#10131a';
-  ctx.font = '900 38px "Segoe UI", sans-serif';
+  ctx.font = '800 40px "Rumble Texto", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 64, 34);

@@ -59,6 +59,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Cambiar la forma de un robot | `src/render/models/` (la versión del juego es la B) |
 | La música | `src/data/music.ts` (las notas están escritas como texto) |
 | Las cuchillas laterales | Reglas en `src/rules/match.ts`, lentitud de carga en `src/rules/stats.ts`, dibujo en `src/render/models/` (cada robot en su archivo `...Kit.ts`; la bisagra en `parts.ts`) |
+| Las letras y los colores de menús y tarjetas | `src/theme.css` (el estilo) y `src/styles.css` (lugar y tamaño); letras en `src/fonts/`, licencias en `public/licencia-letras.txt` |
 | El tutorial | Orden y pasos en `src/game/Tutorial.ts`, lecciones en `src/rules/tutorial.ts`, globo en `src/ui/tutorialPanel.ts`, cuándo sale en `src/save/tutorial.ts`; textos `tut.*` en `src/i18n/texts.ts` |
 | Cambiar el ring | `src/data/arenas.ts` (es un mapa de texto) |
 | Lugares y sus peligros (cada cuánto, cuánto avisa...) | `src/data/environments.ts`; el lugar de cada rival en `src/data/tournament.ts` |

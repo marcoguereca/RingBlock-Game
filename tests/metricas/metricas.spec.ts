@@ -158,12 +158,11 @@ test('la primera partida cuenta el tutorial, y saltarlo no es una pelea', async 
   await save(page, null);
   await open(page);
   await expect(page.locator('#tutorial')).toBeVisible();
-  await page.locator('#tut-next').click();
   await win(page); // ni aunque una lección llegara a ganar la partida
   await page.locator('#tut-skip').click();
   await expect(page.locator('#station-name')).toBeVisible();
   await ga.waitFor('tutorial:salta');
-  expect(ga.ids.filter((id) => /^(tutorial|pelea|hito)/.test(id))).toEqual(['tutorial:empieza', 'tutorial:paso:goal', 'tutorial:paso:move', 'tutorial:salta']);
+  expect(ga.ids.filter((id) => /^(tutorial|pelea|hito)/.test(id))).toEqual(['tutorial:empieza', 'tutorial:paso:move', 'tutorial:salta']);
 });
 
 test('terminar el tutorial', async ({ page, ga }) => {
@@ -180,6 +179,7 @@ test('terminar el tutorial', async ({ page, ga }) => {
     await expect(page.locator('#prize')).toBeHidden({ timeout: 100 });
   }).toPass();
   await frames(page, 2);
+  await page.locator('#tut-next').click(); // el taller por fuera
   await page.locator('#tut-next').click();
   await page.locator('#garage .slots [data-slot="laterales"]').click();
   await page.locator('#garage .options [data-source="estreno"]').click();
@@ -204,7 +204,11 @@ test('terminar el tutorial', async ({ page, ga }) => {
   await page.locator('#tour-fight').click();
   await expect(page.locator('#select')).toBeVisible();
   await ga.waitFor('tutorial:termina');
-  expect(ga.count('tutorial:paso:go')).toBe(1);
+  // Cada paso, una sola vez y en orden (`tutorial-won` salta de la primera lección al asalto final).
+  expect(ga.ids.filter((id) => id.startsWith('tutorial:paso:')).map((id) => id.slice(14))).toEqual([
+    'move', 'round', 'prize', 'garaje', 'bench', 'slot', 'part', 'slow', 'sideHold', 'sidePush', 'sideEdge',
+    'solo', 'retos', 'dos', 'royale', 'referee', 'rules', 'map', 'win', 'go',
+  ]);
   expect(ga.ids).not.toContain('tutorial:salta');
   expect(ga.ids.filter((id) => /^(pelea|hito)/.test(id))).toEqual([]);
 });

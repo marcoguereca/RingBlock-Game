@@ -21,6 +21,8 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
   desde los controles o, en celular, desde la ayuda.
 - **Cuchillas laterales de Estreno**, de regalo al terminar la pelea guiada. Toman el color principal del
   robot que las lleva y pegan igual que las de Brick, Speedy y Titan.
+- **Cara nueva para todo el juego,** a juego con el logo: títulos en Kanit con colores de fuego, textos en
+  Baloo 2 y tarjetas azul noche con orilla amarilla. El menú ya muestra el logo.
 - Al publicar, el servidor de cuentas va **antes** que el juego: el anterior no conoce estas cuchillas y las
   quitaría de las partidas guardadas en internet.
 

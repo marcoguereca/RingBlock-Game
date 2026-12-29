@@ -1,4 +1,5 @@
 import './styles.css';
+import './theme.css';
 import { Game } from './game/Game';
 import { applyTexts, resolveLang, setLang } from './i18n';
 import { browserStorage, startSettings } from './save/settings';
@@ -64,16 +65,24 @@ window.addEventListener('error', (e) => {
   if (e.error != null) metrics.error(e.error);
 });
 window.addEventListener('unhandledrejection', (e) => metrics.error(e.reason));
-// El paquete se baja cuando el juego ya se puede usar. Se programa antes de crearlo: si el juego
-// falla al abrir, lo que sigue no corre y el fallo no se mandaría.
-setTimeout(() => void metrics.start(), 1000);
 
-const game = new Game(canvas, metrics);
-game.start();
-metrics.track('carga', Math.round(performance.now() / 100) / 10);
-// Abierto en otra pestaña sin verlo todavía: ese rato no es de juego.
-if (document.visibilityState === 'hidden') metrics.hidden();
+// Los letreros 3D se dibujan una sola vez: esperan a las letras del juego, pero no más de 2 segundos.
+const letters = Promise.all(['italic 900 40px "Rumble Titular"', '800 40px "Rumble Texto"'].map((f) => document.fonts.load(f)));
+const wait = new Promise((done) => window.setTimeout(done, 2000));
+let game: Game | null = null;
+void Promise.race([letters, wait])
+  .catch(() => undefined)
+  .then(() => {
+    // El paquete se baja cuando el juego ya se puede usar. Se programa antes de crearlo: si el juego
+    // falla al abrir, lo que sigue no corre y el fallo (llega como promesa rechazada) no se mandaría.
+    setTimeout(() => void metrics.start(), 1000);
+    game = new Game(canvas, metrics);
+    game.start();
+    metrics.track('carga', Math.round(performance.now() / 100) / 10);
+    // Abierto en otra pestaña sin verlo todavía: ese rato no es de juego.
+    if (document.visibilityState === 'hidden') metrics.hidden();
+  });
 
 if (import.meta.hot) {
-  import.meta.hot.dispose(() => game.dispose());
+  import.meta.hot.dispose(() => game?.dispose());
 }

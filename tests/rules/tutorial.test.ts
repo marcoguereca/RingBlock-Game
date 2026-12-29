@@ -97,7 +97,7 @@ describe('lecciones del tutorial', () => {
   });
 
   it('lo que solo se lee no se mueve y enseña el peligro', () => {
-    for (const id of ['goal', 'heat', 'edge', 'sideEdge'] as const) {
+    for (const id of ['heat', 'edge', 'sideEdge'] as const) {
       const l = lesson(id, bladed);
       run(l, HOLD, 60);
       expect([l.bout.clock, l.done], id).toEqual([0, false]);

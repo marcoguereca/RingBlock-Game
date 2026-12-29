@@ -65,10 +65,9 @@ const next = (page: Page) => page.locator('#tut-next').click();
 /** Hasta tener las cuchillas y estar en el taller. */
 async function untilWorkshop(page: Page, info: TestInfo, lang = 'es'): Promise<void> {
   const mobile = info.project.name.includes('mobile');
-  expect(await step(page)).toBe('goal');
-  await shot(page, info, lang);
-  await next(page);
+  // Empieza directo: bienvenida y a moverse, sin nada que aceptar.
   expect(await step(page)).toBe('move');
+  await expect(page.locator('#tut-title')).toHaveText(lang === 'es' ? '¡Bienvenido al tutorial!' : 'Welcome to the tutorial!');
   await shot(page, info, lang);
   // Otro control no avanza.
   await press(page, mobile, 'charge', 60);
@@ -135,6 +134,11 @@ test('se juega completo y termina listo para pelear', async ({ page }, info) => 
   await page.locator('#prize button').click();
   await frames(page, 2);
 
+  // El taller se ve primero por fuera, y se entra tocándolo.
+  expect(await step(page)).toBe('garaje');
+  await frames(page, 90);
+  await shot(page, info, lang);
+  await page.locator('#tut-ring').click();
   expect(await step(page)).toBe('bench');
   await shot(page, info, lang);
   // Lo demás no responde.
@@ -192,7 +196,7 @@ test('saltar lleva al estadio sin cuchillas, y se puede repetir', async ({ page 
   expect((await saved(page)).tutorial).toBe(1);
   await repeat(page, info);
   await expect(page.locator('#tutorial')).toBeVisible();
-  expect(await step(page)).toBe('goal');
+  expect(await step(page)).toBe('move');
   // La pausa también sirve para salir.
   await page.locator('#pause-button').click();
   await page.locator('#quit-button').click();
@@ -210,7 +214,7 @@ test('cerrar después del regalo: vuelve a empezar y las cuchillas siguen', asyn
   await page.reload();
   await page.locator('#intro-play').click();
   await expect(page.locator('#tutorial')).toBeVisible();
-  expect(await step(page)).toBe('goal');
+  expect(await step(page)).toBe('move');
   expect((await saved(page)).tutorial).toBe(2);
 });
 
@@ -225,7 +229,8 @@ test('repetirlo no cambia el robot que ya estaba armado', async ({ page }, info)
     window.__THREE_GAME_TEST_HOOKS__!.setState('tutorial-won');
     window.__THREE_GAME_TEST_HOOKS__!.advanceFrames!(100);
   });
-  expect(await step(page)).toBe('bench'); // ya las tenía: sin premio otra vez
+  expect(await step(page)).toBe('garaje'); // ya las tenía: sin premio otra vez
+  await page.locator('#tut-next').click();
   await page.locator('#tut-next').click();
   await page.locator('#garage .slots [data-slot="laterales"]').click();
   await page.locator('#garage .options [data-source="estreno"]').click();

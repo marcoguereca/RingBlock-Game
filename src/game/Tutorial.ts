@@ -20,6 +20,8 @@ export interface TutorialHost {
   garage(): void;
   island(): void;
   goTo(station: StationId): void;
+  /** El robot llega rodando al taller, visto de cerca. */
+  arriveAtWorkshop(): void;
   stationSpot(station: StationId): Spot | null;
   tournament(): void;
   /** Empieza ese paso. */
@@ -40,8 +42,10 @@ const fight = (...ids: LessonId[]): Step[] => ids.map((id) => ({ scene: 'fight',
 const BLADED: LessonId[] = ['sideHold', 'sidePush', 'sideEdge'];
 
 const STEPS: Step[] = [
-  ...fight('goal', 'move', 'dash', 'push', 'out', 'heat', 'edge', 'round'),
+  ...fight('move', 'dash', 'push', 'out', 'heat', 'edge', 'round'),
   { scene: 'prize', id: 'prize' },
+  // Primero el taller por fuera, para que después lo reconozca en el estadio.
+  { scene: 'island', id: 'garaje' },
   { scene: 'garage', id: 'bench' },
   { scene: 'garage', id: 'slot' },
   { scene: 'garage', id: 'part' },
@@ -165,13 +169,15 @@ export class Tutorial {
     if (from !== s.scene) host[s.scene === 'garage' ? 'garage' : s.scene === 'island' ? 'island' : 'tournament']();
     const { id } = s;
     const station = s.scene === 'island' && id !== 'rules' ? (id as StationId) : null;
-    if (station) host.goTo(station);
+    if (station === 'garaje') host.arriveAtWorkshop();
+    else if (station) host.goTo(station);
     this.panel.show({
       text: t(`tut.${id}` as TextKey),
       target: TARGETS[id],
       spot: station ? () => host.stationSpot(station) : undefined,
       press: PRESS.includes(id),
       next: !PRESS.includes(id),
+      nextText: id === 'garaje' ? t('tut.enter') : undefined,
       dim: true,
       at: AT[id],
       last: this.last,
@@ -186,6 +192,7 @@ export class Tutorial {
     const control = ['move', 'dash', 'push', 'sideHold', 'sidePush'].includes(l.id) && key === `tut.${l.id}`;
     return {
       text: t((control ? `${key}.${touch ? 'touch' : 'keys'}` : key) as TextKey),
+      title: l.id === 'move' && !l.done ? t('tut.welcome') : undefined,
       count: goal > 1 ? `${Math.min(l.count, goal)} / ${goal}` : undefined,
       next: read,
       fight: true,
