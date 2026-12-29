@@ -71,8 +71,10 @@ export class OnlineFight {
     const rival = { ...this.last[1 - this.side], movePressed: false };
     const run = (to: number): [MatchState, number] => {
       const view = structuredClone(match);
+      // Como en el servidor: lo que apreto sigue igual hasta que cambie.
+      let mine = this.last[this.side];
       for (let n = this.done + 1; n <= to; n++) {
-        const mine = own.get(n) ?? NO_INTENT;
+        mine = own.get(n) ?? mine;
         step(view, this.side === 0 ? [mine, rival] : [rival, mine]);
         if (view.robots.some((r, i) => gone(r) && !gone(match.robots[i]))) return [view, n];
       }
