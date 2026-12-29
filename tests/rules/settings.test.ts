@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, SETTINGS_KEY, languageReloadUrl, loadSettings, saveSettings, startSettings } from '../../src/save/settings';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, languageReloadUrl, loadSettings, resetSettings, sanitizeSettings, saveSettings, startSettings } from '../../src/save/settings';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -39,6 +39,22 @@ describe('opciones guardadas', () => {
     expect(r.sfxVolume).toBe(0);
     expect(r.quality).toBe(DEFAULT_SETTINGS.quality);
     expect(r.showFps).toBe(DEFAULT_SETTINGS.showFps);
+  });
+});
+
+describe('datos de uso', () => {
+  it('vienen encendidos y apagarlos se respeta', () => {
+    expect(sanitizeSettings({}).usage).toBe(true);
+    expect(sanitizeSettings({ usage: false }).usage).toBe(false);
+  });
+
+  it('«Valores por defecto» no vuelve a encender lo que la persona apagó', () => {
+    expect(resetSettings({ ...DEFAULT_SETTINGS, usage: false, masterVolume: 10 }, false)).toEqual({ ...DEFAULT_SETTINGS, usage: false });
+  });
+
+  it('en plena pelea «Valores por defecto» deja el idioma como está', () => {
+    expect(resetSettings({ ...DEFAULT_SETTINGS, language: 'en' }, true).language).toBe('en');
+    expect(resetSettings({ ...DEFAULT_SETTINGS, language: 'en' }, false).language).toBe('auto');
   });
 });
 

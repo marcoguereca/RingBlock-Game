@@ -7,7 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
-import { oldCopy, PUBLIC_URL, shareResult } from '../ui/share';
+import { oldCopy, PUBLIC_URL, SHARE_URL, shareResult } from '../ui/share';
 import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
@@ -449,6 +449,7 @@ export class Game {
         }
       },
       () => this.testSound(),
+      false,
     );
     this.pauseMenu = new PauseMenu(
       document,
@@ -1742,7 +1743,7 @@ export class Game {
       oldCopy: (full) => oldCopy(document, full),
     }).then((result) => {
       if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
-      else if (result === 'manual') this.challengePanel.note(`${text} ${PUBLIC_URL}`);
+      else if (result === 'manual') this.challengePanel.note(`${text} ${SHARE_URL}`);
     });
   }
 

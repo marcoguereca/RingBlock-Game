@@ -14,6 +14,8 @@ export interface Settings {
   showFps: boolean;
   /** 'auto' = según el idioma del aparato. */
   language: LanguageSetting;
+  /** Mandar datos de uso. Viene encendido. */
+  usage: boolean;
 }
 
 export const SETTINGS_KEY = 'ringblock.settings';
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   reducedMotion: false,
   showFps: false,
   language: 'auto',
+  usage: true,
 };
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -50,7 +53,14 @@ export function sanitizeSettings(raw: unknown): Settings {
     reducedMotion: typeof r.reducedMotion === 'boolean' ? r.reducedMotion : d.reducedMotion,
     showFps: typeof r.showFps === 'boolean' ? r.showFps : d.showFps,
     language: LANGUAGES.includes(r.language as LanguageSetting) ? (r.language as LanguageSetting) : d.language,
+    usage: typeof r.usage === 'boolean' ? r.usage : d.usage,
   };
+}
+
+/** «Valores por defecto». Quien apagó los datos de uso no los vuelve a encender sin querer. */
+export function resetSettings(current: Settings, languageLocked: boolean): Settings {
+  // En plena pelea el idioma no se toca: cambiarlo recarga la página.
+  return { ...DEFAULT_SETTINGS, usage: current.usage, language: languageLocked ? current.language : DEFAULT_SETTINGS.language };
 }
 
 export function loadSettings(storage: StorageLike | null): Settings {
