@@ -64,7 +64,9 @@ window.addEventListener('error', (e) => {
   // Sin `error` es un aviso del navegador o un fallo de otro sitio: no dice nada y gastaría los lugares.
   if (e.error != null) metrics.error(e.error);
 });
-window.addEventListener('unhandledrejection', (e) => metrics.error(e.reason));
+window.addEventListener('unhandledrejection', (e) => {
+  if (e.reason != null) metrics.error(e.reason);
+});
 
 // Los letreros 3D se dibujan una sola vez: esperan a las letras del juego, pero no más de 2 segundos.
 const letters = Promise.all(['italic 900 40px "Rumble Titular"', '800 40px "Rumble Texto"'].map((f) => document.fonts.load(f)));

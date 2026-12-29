@@ -180,6 +180,28 @@ describe('medidor', () => {
     expect(log).toEqual(['a', 'pause']);
   });
 
+  it('antes de bajar el paquete tira lo pendiente si creció demasiado', async () => {
+    const backlog = 'GA::k::ga_event';
+    const open = async (size: number) => {
+      const storage = memory({ ...saved, [backlog]: 'x'.repeat(size) });
+      let seen: string[] = [];
+      const { sink } = fakeSink();
+      const { metrics } = setup({ storage, load: async () => { seen = [...storage.data.keys()]; return sink; } });
+      await metrics.start();
+      return seen;
+    };
+    expect(await open(60_000)).toEqual(Object.keys(saved));
+    // Solo eso: el número de la persona y su partida siguen.
+    expect(await open(60_001)).toEqual(Object.keys(saved).filter((k) => k !== backlog));
+  });
+
+  it('si no se puede revisar lo pendiente, se mide igual', async () => {
+    const storage = { ...memory(), key: () => { throw new Error('boom'); }, length: 1 };
+    const { metrics, load } = setup({ storage });
+    await metrics.start();
+    expect(load).toHaveBeenCalled();
+  });
+
   it('nada de lo que falle llega al juego', async () => {
     const boom = () => { throw new Error('boom'); };
     const broken: Sink = { design: boom, progress: boom, error: boom, pause: boom, resume: boom, off: boom };

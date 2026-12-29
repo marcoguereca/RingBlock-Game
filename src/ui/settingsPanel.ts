@@ -105,6 +105,12 @@ export class SettingsPanel {
     cb?.();
   }
 
+  /** La casilla cambió en otra pestaña. Lo demás no se toca. */
+  showUsage(usage: boolean): void {
+    this.settings = { ...this.settings, usage };
+    this.el.usage.checked = usage;
+  }
+
   private paint(): void {
     const s = this.settings;
     this.el.master.value = String(s.masterVolume);

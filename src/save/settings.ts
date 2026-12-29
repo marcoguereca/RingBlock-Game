@@ -76,6 +76,16 @@ export function loadSettings(storage: StorageLike | null): Settings {
   }
 }
 
+/** La casilla guardada: otra pestaña pudo cambiarla. Si no se puede leer, se queda como estaba aquí. */
+export function storedUsage(storage: Pick<Storage, 'getItem'> | null, current: boolean): boolean {
+  try {
+    const usage = (JSON.parse(storage?.getItem(SETTINGS_KEY) ?? 'null') as { settings?: { usage?: unknown } } | null)?.settings?.usage;
+    return typeof usage === 'boolean' ? usage : current;
+  } catch {
+    return current;
+  }
+}
+
 export function saveSettings(storage: StorageLike | null, settings: Settings): boolean {
   if (!storage) return false;
   try {

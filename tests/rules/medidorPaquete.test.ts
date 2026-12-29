@@ -107,6 +107,14 @@ describe('GameAnalytics de verdad', () => {
     expect(game.gaKeys().length).toBeGreaterThan(0);
   });
 
+  it('lo pendiente se guarda con el nombre que el medidor vigila', async () => {
+    const game = await open();
+    await run(500);
+    game.metrics.track('a');
+    await run(200);
+    expect(game.storage.getItem(`GA::${'a'.repeat(32)}::ga_event`)).toContain('design');
+  });
+
   it('apagada con la respuesta de inicio pendiente, no sale nada más', async () => {
     const game = await open();
     game.net.auto = false;

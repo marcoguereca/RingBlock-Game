@@ -25,6 +25,10 @@ export const METRICS_KEY = 'ringblock.metrics';
 
 /** El paquete guarda lo suyo bajo este prefijo. */
 const SDK_PREFIX = 'GA::';
+/** Lo que el paquete no ha podido mandar: `GA::<clave>::ga_event`. */
+const SDK_BACKLOG = '::ga_event';
+/** Letras, unos 60 KB. */
+const MAX_BACKLOG = 60_000;
 const MAX_WAITING = 50;
 const MAX_ERRORS = 5;
 const ERROR_NAME = /^[A-Za-z]{1,40}$/;
@@ -120,6 +124,9 @@ export class Metrics {
     try {
       const state = this.read();
       this.write(state);
+      // Con GameAnalytics bloqueado lo pendiente crece sin fin y el paquete lo reescribe entero
+      // cada 8 segundos: eso traba el juego.
+      this.drop((key, value) => key.startsWith(SDK_PREFIX) && key.endsWith(SDK_BACKLOG) && value().length > MAX_BACKLOG);
       const sink = await this.options.load(state.source);
       if (this.stopped) {
         // La casilla se apagó mientras se bajaba.
@@ -166,6 +173,11 @@ export class Metrics {
 
   private forget(): void {
     this.state = null;
+    this.drop((key) => key === METRICS_KEY || key.startsWith(SDK_PREFIX));
+  }
+
+  /** Borra del guardado lo que cumpla. */
+  private drop(unwanted: (key: string, value: () => string) => boolean): void {
     attempt(() => {
       const storage = this.options.storage;
       if (!storage) return;
@@ -173,7 +185,7 @@ export class Metrics {
       const keys: string[] = [];
       for (let i = 0; i < storage.length; i++) {
         const key = storage.key(i);
-        if (key !== null && (key === METRICS_KEY || key.startsWith(SDK_PREFIX))) keys.push(key);
+        if (key !== null && unwanted(key, () => storage.getItem(key) ?? '')) keys.push(key);
       }
       keys.forEach((key) => storage.removeItem(key));
     });

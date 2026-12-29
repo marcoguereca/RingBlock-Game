@@ -76,7 +76,7 @@ import { bestFor, dayKey, grantShield, loadDaily, recordChallenge, saveDaily, st
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
-import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
+import { SETTINGS_KEY, browserStorage, languageReloadUrl, saveSettings, startSettings, storedUsage, type Settings } from '../save/settings';
 import { getLang, resolveLang, t } from '../i18n';
 import type { Metrics } from '../metrics/metrics';
 import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
@@ -198,9 +198,15 @@ export class Game {
       this.metrics.hidden();
       this.syncCloud(true);
     } else {
+      // Antes de volver a mandar: a una pestaña congelada el aviso de las otras le puede llegar tarde.
+      this.syncUsage();
       this.metrics.visible();
       void this.cloud?.start().then(() => this.account?.paint());
     }
+  };
+  /** Otra pestaña cambió las opciones (sin clave: se borró todo el guardado). */
+  private readonly onStorage = (e: StorageEvent) => {
+    if (e.key === SETTINGS_KEY || e.key === null) this.syncUsage();
   };
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
@@ -496,6 +502,7 @@ export class Game {
       this.sfx.ui();
     });
     window.addEventListener('keydown', this.onGlobalKey);
+    window.addEventListener('storage', this.onStorage);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
     this.showIntro();
@@ -534,11 +541,26 @@ export class Game {
     this.canvas.focus();
   }
 
+  /** La casilla de datos de uso vale para todas las pestañas: aquí se pone como quedó guardada. */
+  private syncUsage(): void {
+    const usage = storedUsage(browserStorage(), this.settings.usage);
+    if (usage === this.settings.usage) return;
+    this.settings = { ...this.settings, usage };
+    this.settingsPanel.showUsage(usage);
+    this.metrics.setOn(usage);
+  }
+
   /** Devuelve false si había que guardar y el navegador no dejó. */
   private applySettings(s: Settings, save: boolean): boolean {
+    if (save && s.usage === this.settings.usage) {
+      // Cambió otra cosa: que guardar el volumen no vuelva a encender lo que se apagó en otra pestaña.
+      this.syncUsage();
+      s = { ...s, usage: this.settings.usage };
+    }
     this.settings = s;
     const saved = !save || saveSettings(browserStorage(), s);
-    if (save) this.metrics.setOn(s.usage);
+    // También al abrir: pudo apagarse en otra pestaña mientras esta cargaba.
+    this.metrics.setOn(s.usage);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -2304,6 +2326,7 @@ export class Game {
     this.records?.dispose();
     clearInterval(this.cloudTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('storage', this.onStorage);
     this.menu.dispose();
     this.royaleMenu.dispose();
     this.tournament.dispose();

@@ -285,7 +285,10 @@ test('los avisos sin error de verdad no gastan los cinco lugares', async ({ page
   await save(page);
   await open(page);
   await page.evaluate(() => {
-    for (let i = 0; i < 6; i++) window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+    for (let i = 0; i < 6; i++) {
+      window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+      window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: i % 2 ? null : undefined }));
+    }
     setTimeout(() => { throw new TypeError('x'); });
   });
   await ga.waitFor('error');
@@ -351,6 +354,86 @@ test('apagar la casilla y cerrar enseguida tampoco deja nada', async ({ page, co
   await other.goto('/privacidad.html');
   expect(await kept(other)).toEqual([]);
   expect(ga.requests.length).toBe(before);
+});
+
+test('apagar la casilla en una pestaña vale para todas', async ({ page, context, ga }) => {
+  test.setTimeout(120_000);
+  await save(page);
+  await open(page);
+  await ga.waitFor('user');
+  const other = await context.newPage();
+  await save(other);
+  await open(other);
+  await openSettings(other);
+  await expect(other.locator('#set-usage')).toBeChecked();
+  await expect.poll(() => ga.count('user'), { timeout: 20_000 }).toBe(2);
+
+  await openSettings(page);
+  await page.locator('#set-usage').uncheck();
+  // La otra se entera sola, con Configuración abierta y todo.
+  await expect(other.locator('#set-usage')).not.toBeChecked();
+  const before = ga.requests.length;
+  expect(await kept(other)).toEqual([]);
+
+  // Cambiar otra cosa allá no la vuelve a encender.
+  const stored = () => other.evaluate(() => JSON.parse(localStorage.getItem('ringblock.settings')!).settings);
+  await other.locator('#set-master').fill('35');
+  expect(await stored()).toMatchObject({ masterVolume: 35, usage: false });
+  await other.locator('#settings-close').click();
+  await win(other);
+  await show(other, 'hidden');
+  await show(other, 'visible');
+  await other.waitForTimeout(9_000); // más que una tanda
+  expect(ga.requests.length).toBe(before);
+  expect(await kept(other)).toEqual([]);
+
+  await other.reload();
+  await other.locator('#intro-play').click();
+  await other.waitForTimeout(2_500);
+  expect(await kept(other)).toEqual([]);
+  expect(ga.requests.length).toBe(before);
+
+  // Encenderla se ve en la otra, pero esa visita sigue sin mandar.
+  await openSettings(other);
+  await expect(other.locator('#set-usage')).not.toBeChecked();
+  await page.locator('#set-usage').check();
+  await expect(other.locator('#set-usage')).toBeChecked();
+  await other.locator('#set-master').fill('40');
+  expect(await stored()).toMatchObject({ masterVolume: 40, usage: true });
+  await other.waitForTimeout(9_000);
+  expect(await kept(other)).toEqual([]);
+  expect(ga.requests.length).toBe(before);
+});
+
+test('si el aviso de la otra pestaña no llega, se revisa al volver y al guardar', async ({ page, ga }) => {
+  await save(page);
+  // Como una pestaña congelada: el aviso `storage` se pierde.
+  await page.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true));
+  await open(page);
+  await ga.waitFor('user');
+  const usage = (on: boolean) =>
+    page.evaluate((value) => {
+      const data = JSON.parse(localStorage.getItem('ringblock.settings')!);
+      data.settings.usage = value;
+      localStorage.setItem('ringblock.settings', JSON.stringify(data));
+    }, on);
+  await openSettings(page);
+  await show(page, 'hidden');
+  await ga.waitFor('session_end');
+  await usage(false);
+  const before = ga.requests.length;
+  await show(page, 'visible');
+  await expect(page.locator('#set-usage')).not.toBeChecked();
+  expect(await kept(page)).toEqual([]);
+  await page.waitForTimeout(9_000);
+  expect(ga.requests.length).toBe(before);
+
+  // Al guardar otra cosa manda lo guardado; al tocar la casilla, la casilla.
+  await usage(true);
+  await page.locator('#set-master').fill('35');
+  await expect(page.locator('#set-usage')).toBeChecked();
+  await page.locator('#set-usage').uncheck();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ringblock.settings')!).settings.usage)).toBe(false);
 });
 
 test('al fondo termina la visita y al volver empieza otra', async ({ page, ga }) => {

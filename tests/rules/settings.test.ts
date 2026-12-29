@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, SETTINGS_KEY, languageReloadUrl, loadSettings, resetSettings, sanitizeSettings, saveSettings, startSettings } from '../../src/save/settings';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, languageReloadUrl, loadSettings, resetSettings, sanitizeSettings, saveSettings, startSettings, storedUsage } from '../../src/save/settings';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -50,6 +50,24 @@ describe('datos de uso', () => {
 
   it('«Valores por defecto» no vuelve a encender lo que la persona apagó', () => {
     expect(resetSettings({ ...DEFAULT_SETTINGS, usage: false, masterVolume: 10 }, false)).toEqual({ ...DEFAULT_SETTINGS, usage: false });
+  });
+
+  it('la casilla se vuelve a leer del guardado, por si cambió en otra pestaña', () => {
+    const s = memoryStorage();
+    saveSettings(s, { ...DEFAULT_SETTINGS, usage: false });
+    expect(storedUsage(s, true)).toBe(false);
+    saveSettings(s, DEFAULT_SETTINGS);
+    expect(storedUsage(s, false)).toBe(true);
+  });
+
+  it.each([undefined, '{no es json', 'null', '{"version":1}', '{"version":1,"settings":{"usage":"no"}}'])('si no se puede leer, la casilla se queda como estaba: %s', (raw) => {
+    const s = memoryStorage(raw === undefined ? {} : { [SETTINGS_KEY]: raw });
+    expect([storedUsage(s, true), storedUsage(s, false)]).toEqual([true, false]);
+  });
+
+  it('sin guardado, o si falla, tampoco cambia', () => {
+    expect(storedUsage(null, false)).toBe(false);
+    expect(storedUsage({ getItem: () => { throw new Error('bloqueado'); } }, false)).toBe(false);
   });
 
   it('en plena pelea «Valores por defecto» deja el idioma como está', () => {
