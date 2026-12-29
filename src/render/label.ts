@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export function makeTag(text: string, bg: number, fg = '#10131a', height = 0.42): THREE.Sprite {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
-  const font = '900 44px "Segoe UI", system-ui, sans-serif';
+  const font = '800 46px "Rumble Texto", "Segoe UI", system-ui, sans-serif';
   ctx.font = font;
   const w = Math.ceil(ctx.measureText(text).width) + 48;
   canvas.width = Math.max(96, w);

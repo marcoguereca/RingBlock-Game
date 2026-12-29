@@ -1,7 +1,6 @@
 :root {
   color: #1d2330;
   background: #efe4cc;
-  font-family: "Segoe UI", system-ui, sans-serif;
   --p0: #2f8cff;
   --p1: #ffd23f;
   --p2: #3fcf6b;
@@ -103,7 +102,7 @@ body:not([data-screen="playing"]) #pause-button { display: none; }
 .panel .general { margin: 14px 0 12px; font-size: 13px; text-align: center; opacity: 0.85; }
 #controls-close {
   display: block; margin: 0 auto; padding: 8px 22px; border: 0; border-radius: 10px; cursor: pointer;
-  background: var(--ink); color: #fff; font: 700 15px "Segoe UI", sans-serif;
+  background: var(--ink); color: #fff; font: 700 15px/1.3 var(--texto);
 }
 @media (max-width: 520px) { .panel .cols { grid-template-columns: 1fr; } }
 
@@ -138,7 +137,7 @@ body:not(.touch) .player.p2, body:not(.touch) .player.p3 { bottom: calc(max(16px
 
 kbd {
   display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; border-radius: 5px;
-  background: var(--ink); color: #fff; font: 700 12px/20px "Segoe UI", sans-serif; text-align: center;
+  background: var(--ink); color: #fff; font: 700 12px/20px var(--texto); text-align: center;
 }
 
 /* Marcador de asaltos */
@@ -172,7 +171,7 @@ kbd {
 .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .panel button {
   padding: 10px 20px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; background: #fff;
-  color: var(--ink); font: 800 16px "Segoe UI", sans-serif; box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink); font: 800 16px/1.3 var(--texto); box-shadow: 0 3px 0 var(--ink);
 }
 .panel button.primary { background: var(--ink); color: #fff; }
 .panel button.primary kbd { background: #fff; color: var(--ink); }
@@ -211,7 +210,7 @@ body.touch[data-screen="playing"] #touch-controls:not([hidden]) { display: flex;
   position: relative; width: 112px; height: 112px; border: 3px solid var(--ink); border-radius: 26px; overflow: hidden;
   background: rgba(255, 255, 255, 0.88); box-shadow: 0 4px 0 var(--ink); color: var(--ink); padding: 0; cursor: pointer;
 }
-.dash b { position: relative; font: 900 15px "Segoe UI", sans-serif; }
+.dash b { position: relative; font: 900 15px/1.3 var(--texto); }
 .dash .fill { position: absolute; inset: 0; background: var(--p0); opacity: 0.45; transform: scaleY(var(--charge, 0)); transform-origin: bottom; }
 .dash.ready .fill { opacity: 0.9; }
 .dash.down { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
@@ -243,7 +242,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .slider output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
 .select { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .select[hidden] { display: none; }
-.select select { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; font: 700 14px "Segoe UI", sans-serif; background: #fff; }
+.select select { padding: 6px 8px; border: 2px solid var(--ink); border-radius: 8px; font: 700 14px/1.3 var(--texto); background: #fff; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); }
 .check small { font-weight: 400; opacity: 0.7; }
@@ -269,7 +268,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .select-head button { white-space: nowrap; }
 .select-head button, .pick button {
   padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; background: #fff;
-  color: var(--ink); font: 800 14px "Segoe UI", sans-serif; box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink); font: 800 14px/1.3 var(--texto); box-shadow: 0 2px 0 var(--ink);
 }
 .picks {
   position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex;
@@ -475,7 +474,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 #island-ui > *, #tournament > * { pointer-events: auto; }
 #island-ui button, #tournament button {
   padding: 10px 18px; border: 2px solid var(--ink); border-radius: 10px; cursor: pointer; background: #fff;
-  color: var(--ink); font: 800 16px "Segoe UI", sans-serif; box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink); font: 800 16px/1.3 var(--texto); box-shadow: 0 3px 0 var(--ink);
 }
 #island-ui button:active, #tournament button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 #island-ui button:disabled, #tournament button:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--ink); }
@@ -563,14 +562,14 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 #admin-button {
   position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
   padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #ffd23f; color: var(--ink);
-  font: 800 14px/1 "Segoe UI", system-ui, sans-serif; box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+  font: 800 14px/1 var(--texto); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
 }
 body:not([data-screen="island"]):not([data-screen="tour"]):not([data-screen="menu"]) #admin-button { display: none; }
 #admin-panel {
   position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px); z-index: 31;
   width: min(360px, calc(100vw - 24px)); max-height: calc(100% - 80px); overflow: auto; padding: 12px 14px;
   border: 2px solid var(--ink); border-radius: 14px; background: #fffaf0; color: var(--ink); box-shadow: 0 4px 0 var(--ink);
-  font: 500 14px/1.35 "Segoe UI", system-ui, sans-serif;
+  font: 500 14px/1.35 var(--texto);
 }
 #admin-panel[hidden] { display: none; }
 #admin-panel header { display: flex; align-items: center; gap: 8px; }
@@ -1070,7 +1069,7 @@ body.touch #island-ui #help-button { right: max(14px, env(safe-area-inset-right)
 body:not(.touch) .panel.help p.touch-only, body.touch .panel.help p.keys-only { display: none; }
 .help-kinds { display: flex; gap: 8px; margin-bottom: 8px; }
 .panel.help .help-kinds button[aria-pressed='true'] { background: var(--ink); color: #fff; }
-#help-text { width: 100%; height: 74px; resize: none; padding: 8px; border: 2px solid var(--ink); border-radius: 8px; font: 600 16px "Segoe UI", sans-serif; }
+#help-text { width: 100%; height: 74px; resize: none; padding: 8px; border: 2px solid var(--ink); border-radius: 8px; font: 600 16px/1.3 var(--texto); }
 .panel.help section p.help-privacy { font-size: 11.5px; opacity: 0.75; }
 .help-foot { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
 #help-status { flex: 1; text-align: center; }

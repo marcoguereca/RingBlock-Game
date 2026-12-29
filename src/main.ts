@@ -1,4 +1,5 @@
 import './styles.css';
+import './theme.css';
 import { Game } from './game/Game';
 import { applyTexts, resolveLang, setLang } from './i18n';
 import { browserStorage, startSettings } from './save/settings';
@@ -20,9 +21,18 @@ document.documentElement.lang = lang;
 applyTexts(document);
 installPixelIcons(document.documentElement);
 installVoxelIcons(document.documentElement);
-const game = new Game(canvas);
-game.start();
+
+// Los letreros 3D se dibujan una sola vez: esperan a las letras del juego, pero no más de 2 segundos.
+const letters = Promise.all(['italic 900 40px "Rumble Titular"', '800 40px "Rumble Texto"'].map((f) => document.fonts.load(f)));
+const wait = new Promise((done) => window.setTimeout(done, 2000));
+let game: Game | null = null;
+void Promise.race([letters, wait])
+  .catch(() => undefined)
+  .then(() => {
+    game = new Game(canvas);
+    game.start();
+  });
 
 if (import.meta.hot) {
-  import.meta.hot.dispose(() => game.dispose());
+  import.meta.hot.dispose(() => game?.dispose());
 }
