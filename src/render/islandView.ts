@@ -439,12 +439,26 @@ export class IslandView {
     s.tag.material.opacity = disabled ? 0.45 : 1;
   }
 
+  /** Cámara de cerca a una estación y su edificio. */
+  lookAtStation(id: StationId, camera: THREE.PerspectiveCamera): void {
+    const { at, prop } = STATIONS.find((s) => s.id === id)!;
+    const x = (at[0] + prop[0]) / 2;
+    const z = (at[1] + prop[1]) / 2;
+    const dist = 9;
+    const pitch = THREE.MathUtils.degToRad(30);
+    camera.position.set(x, 0.5 + dist * Math.sin(pitch), z + dist * Math.cos(pitch));
+    camera.lookAt(x, 0.5, z);
+    camera.userData.zoom = undefined; // al salir se vuelve a calcular
+  }
+
   /** Dónde se ve una estación (su lugar, su objeto y su letrero), en pixeles de una pantalla de w × h. */
   spotOf(id: StationId, camera: THREE.PerspectiveCamera, w: number, h: number): { x: number; y: number; w: number; h: number } {
     const s = this.stations.find((o) => o.info.id === id)!;
     const p = new THREE.Vector3();
     const { x, y, z } = s.tag.position;
-    const points = ([[s.info.at[0], 0.2, s.info.at[1]], [s.info.prop[0], 0.3, s.info.prop[1]], [s.info.prop[0], 1.6, s.info.prop[1]], [x, y, z]] as const).map(([px, py, pz]) => {
+    // El taller se ve de cerca: que el aro rodee el edificio completo.
+    const house = id === 'garaje' ? ([[-1, 0], [1, 0], [-1, 0.9], [1, 0.9]] as const).map(([dx, dz]) => [s.info.prop[0] + dx, 0, s.info.prop[1] + dz] as const) : [];
+    const points = ([...house, [s.info.at[0], 0.2, s.info.at[1]], [s.info.prop[0], 0.3, s.info.prop[1]], [s.info.prop[0], 1.6, s.info.prop[1]], [x, y, z]] as const).map(([px, py, pz]) => {
       p.set(px, py, pz).project(camera);
       return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
     });

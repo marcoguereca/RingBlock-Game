@@ -1113,8 +1113,9 @@ body:not(.touch) .panel.help p.touch-only, body.touch .panel.help p.keys-only { 
 
 /* Tutorial: el globo y el aro que resalta. Debajo de la pausa y del premio. */
 #tutorial { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
-#tutorial[hidden], #tut-ring[hidden], #tut-next[hidden], #tut-count:empty { display: none; }
+#tutorial[hidden], #tut-ring[hidden], #tut-next[hidden], #tut-title:empty, #tut-count:empty { display: none; }
 #tut-ring { position: absolute; border: 4px solid #ffd23f; border-radius: 16px; box-shadow: 0 0 0 3px var(--ink); animation: tut-call 0.8s ease-in-out infinite alternate; }
+#tut-ring.enter { pointer-events: auto; cursor: pointer; }
 #tut-ring.dim { box-shadow: 0 0 0 3px var(--ink), 0 0 0 200vmax rgba(12, 16, 30, 0.5); }
 @keyframes tut-call { to { border-color: #fff; } }
 #tut-box {
@@ -1129,6 +1130,7 @@ body:not(.touch) .panel.help p.touch-only, body.touch .panel.help p.keys-only { 
 #tutorial-again { display: block; margin: 10px auto; }
 #tut-text { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.3; }
 #tut-text kbd { display: inline-block; min-width: 1.5em; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 7px; background: #ffd23f; color: var(--ink); box-shadow: 0 2px 0 var(--ink); font: 900 0.9em ui-monospace, monospace; }
+#tut-title { font-size: 28px; font-weight: 900; line-height: 1.1; }
 #tut-count { font-size: 18px; font-weight: 900; }
 .tut-actions { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .tut-actions button { cursor: pointer; font: inherit; font-weight: 900; color: var(--ink); }
@@ -1146,6 +1148,7 @@ body.calm #tut-ring { animation: none; }
   #tut-box { gap: 4px; max-width: min(400px, 54vw); padding: 7px 14px; top: max(6px, env(safe-area-inset-top)); }
   #tut-box.low { bottom: max(8px, env(safe-area-inset-bottom)); }
   #tut-text { font-size: 16px; line-height: 1.25; }
+  #tut-title { font-size: 21px; }
   #tut-count { font-size: 15px; }
   #tut-next { padding: 5px 20px; font-size: 16px; }
   #tut-skip { font-size: 13px; }

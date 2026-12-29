@@ -1222,6 +1222,12 @@ export class Game {
         this.updateStationCard();
         this.sfx.ui();
       },
+      arriveAtWorkshop: () => {
+        const index = (id: StationId) => STATIONS.findIndex((s) => s.id === id);
+        this.island.snapTo(index('config'));
+        this.island.goTo(index('garaje'));
+        this.updateStationCard();
+      },
       stationSpot: (id) => this.island.spotOf(id, this.camera, this.canvas.clientWidth, this.canvas.clientHeight),
       tournament: () => {
         this.tourIndex = null;
@@ -1956,7 +1962,8 @@ export class Game {
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
     this.island.group.visible = inIsland;
-    if (inIsland && this.isTouch) this.followCamera(dt);
+    if (inIsland && this.tutorial?.step === 'garaje') this.island.lookAtStation('garaje', this.camera);
+    else if (inIsland && this.isTouch) this.followCamera(dt);
     this.tourView.group.visible = inTour;
     if (inIsland) this.island.update(animDt);
     if (inTour) this.tourView.update(animDt);

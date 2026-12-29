@@ -6,7 +6,7 @@ import { NO_INTENT, type Arena, type Dir, type Intent, type ModeConfig, type Rob
 // Las lecciones de la pelea del tutorial (versión 1.15): dónde empieza cada robot, qué se puede apretar
 // y cuándo se cumplió. Sin dibujo ni página, para poder probarlas solas.
 
-export type LessonId = 'goal' | 'move' | 'dash' | 'push' | 'out' | 'heat' | 'edge' | 'round' | 'sideHold' | 'sidePush' | 'sideEdge';
+export type LessonId = 'move' | 'dash' | 'push' | 'out' | 'heat' | 'edge' | 'round' | 'sideHold' | 'sidePush' | 'sideEdge';
 
 interface Spot {
   x: number;
@@ -31,7 +31,6 @@ const START = at(2, 4, 'right');
 const FAR = at(6, 4, 'left');
 
 export const LESSONS: Record<LessonId, LessonDef> = {
-  goal: { read: true, me: START, rival: FAR, goal: 0 },
   move: { me: START, rival: FAR, move: true, goal: 3 },
   dash: { me: START, rival: at(6, 1, 'left'), charge: true, goal: 1 },
   push: { me: START, rival: at(4, 4, 'left'), move: true, charge: true, goal: 1 },

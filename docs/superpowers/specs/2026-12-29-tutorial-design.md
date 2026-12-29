@@ -153,3 +153,6 @@ Japón sigue México. Termina con Koi elegido y **¡Pelear!** listo. El jugador 
   cortas, palabras de todos los días y una sola idea por globo. Vale para cualquier texto nuevo del tutorial.
 - **Repetir en celular:** ahí no existe el botón de controles, así que **Repetir tutorial** también está en la
   ayuda (botón «?»).
+- **Empieza directo** (pedido de Marco al probarlo): sin globo previo que aceptar. El primer globo dice
+  «¡Bienvenido al tutorial!» y enseña a moverse. El objetivo se explica al sacar al rival y al final.
+- **El taller por fuera:** antes de entrar, la cámara se acerca al edificio en el estadio y el robot llega rodando.
