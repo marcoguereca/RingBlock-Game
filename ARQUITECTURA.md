@@ -683,4 +683,5 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - Probado en desarrollo, en computadora y celular acostado, español e inglés: tres tipos de reto con el mismo
     tiempo en el juego y en el servidor, tabla llena, vacía, sin conexión y crear la cuenta desde la tabla.
     464 pruebas. Publicada y comprobada en la página: la repetición de una pelea en
-    Cloudflare, la tabla y el borrado. **Sin probar en un celular real ni desde itch.io.**
+    Cloudflare, la tabla y el borrado. Subida a itch.io, donde la tabla se ve.
+    **Sin probar en un celular real ni mandar una marca desde itch.io.**
