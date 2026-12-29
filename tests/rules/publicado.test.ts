@@ -29,6 +29,13 @@ describe('aviso de privacidad', () => {
     expect(english).toContain('GameAnalytics');
   });
 
+  it('dice que puede mandar datos, qué incluyen y cuánto se guarda la dirección recortada', () => {
+    for (const text of ['puede mandar datos de uso', 'Cuántas veces has entrado', 'la versión del juego', 'cuánto tarda en abrir', 'hasta 30 días'])
+      expect(spanish).toContain(text);
+    for (const text of ['may send usage data', 'How many times you have visited', 'the game version', 'how long it takes to open', 'up to 30 days'])
+      expect(english).toContain(text);
+  });
+
   it('ya no dice que no hay seguimiento', () => {
     expect(spanish).not.toContain('ni herramientas de seguimiento');
     expect(english).not.toContain('or tracking tools');

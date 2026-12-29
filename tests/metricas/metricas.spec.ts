@@ -322,6 +322,19 @@ test('al apagar la casilla no sale nada más ni queda nada guardado', async ({ p
   expect(ga.requests.length).toBe(before);
 });
 
+test('junto a la casilla está el aviso, y abrirlo no la cambia', async ({ page, context }) => {
+  await page.setViewportSize({ width: 667, height: 320 });
+  await save(page);
+  await open(page);
+  await openSettings(page);
+  const link = page.locator('.panel.settings a[href="privacidad.html"]');
+  const [notice] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await expect(notice).toHaveURL(/privacidad\.html$/);
+  await expect(page.locator('#set-usage')).toBeChecked();
+  // En el celular acostado más chico, Configuración cabe sin desplazar.
+  expect(await page.locator('.panel.settings').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+});
+
 test('apagar la casilla y cerrar enseguida tampoco deja nada', async ({ page, context, ga }) => {
   await save(page);
   await open(page);
