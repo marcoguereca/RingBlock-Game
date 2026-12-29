@@ -40,6 +40,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.12.0`: guardar la partida en internet con un código de respaldo, y aviso de privacidad (2026-12-25).
 - `v1.13.0`: entrar con GitHub para guardar la partida; Google queda preparado (2026-12-27).
 - `v1.13.1`: entrar con Google, con su letra Roboto dentro del juego (2026-12-27).
+- `v1.14.0`: récords del reto del día (2026-12-29).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 
