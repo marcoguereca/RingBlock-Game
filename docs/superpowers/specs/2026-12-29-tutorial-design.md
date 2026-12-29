@@ -117,8 +117,8 @@ Japón sigue México. Termina con Koi elegido y **¡Pelear!** listo. El jugador 
 - **El servidor de cuentas se publica antes que el juego.** Uno viejo borraría el dato y las cuchillas.
 - El servidor de récords debe aceptar la pieza nueva. Las peleas viejas dan el mismo resultado, así
   que no cambia el número de versión de las reglas.
-- Por comprobar: que un juego viejo, como el de itch.io, no falle si la tabla trae un robot con las
-  cuchillas nuevas. Si falla, se sube el zip de itch.io junto con la versión.
+- Un juego viejo, como el de itch.io, no debería fallar si la tabla trae un robot con las cuchillas
+  nuevas: la foto de la tabla no dibuja las laterales (`robotPhoto.ts`). Se confirma al probar.
 
 ## Reglas para quien lo construya
 
