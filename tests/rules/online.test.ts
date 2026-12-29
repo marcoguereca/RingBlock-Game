@@ -126,7 +126,7 @@ async function pair() {
   a.net.search();
   await run(500);
   b.net.search();
-  await run(5000);
+  await run(6000);
   expect([s(a), s(b)]).toEqual(['peleando', 'peleando']);
   return [a, b];
 }
@@ -231,7 +231,7 @@ describe('conexión del juego', () => {
     expect(net.socks.at(-1)!.url).toMatch(/espera$/);
     const b = client();
     b.net.search();
-    await run(4000);
+    await run(6500);
     expect([s(a), s(b)]).toEqual(['peleando', 'peleando']);
   });
 
@@ -248,7 +248,7 @@ describe('conexión del juego', () => {
     await run(500);
     expect(s(b)).toBe('invitando');
     a.net.wake();
-    await run(4000);
+    await run(6500);
     expect([s(a), s(b)]).toEqual(['peleando', 'peleando']);
     expect(a.net.fight!.side).toBe(0);
   });
@@ -301,7 +301,7 @@ describe('conexión del juego', () => {
     await run(100);
     expect(b.net.state).toMatchObject({ s: 'fin', pide: 0 });
     b.net.rematch();
-    await run(4000);
+    await run(6500);
     expect([s(a), s(b)]).toEqual(['peleando', 'peleando']);
   });
 });

@@ -147,7 +147,8 @@ export class Hud {
     });
   }
 
-  update(bout: BoutState): void {
+  /** `own`: el resultado lo enseña alguien más (en línea). */
+  update(bout: BoutState, own = false): void {
     const { match, mode } = bout;
     this.showBars(match, mode);
 
@@ -179,7 +180,7 @@ export class Hud {
     }
 
     const over = bout.phase === 'matchOver';
-    this.matchOver.hidden = !over;
+    this.matchOver.hidden = !over || own;
     if (over && bout.matchWinner !== null) {
       this.matchTitle.textContent = this.wins[bout.matchWinner];
       this.matchTitle.dataset.who = String(bout.matchWinner);

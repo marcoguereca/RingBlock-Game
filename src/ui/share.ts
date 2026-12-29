@@ -13,17 +13,17 @@ export interface ShareWays {
 }
 
 /** 'manual': no se pudo mandar ni copiar; hay que mostrar el texto. */
-export async function shareResult(text: string, ways: ShareWays): Promise<'shared' | 'copied' | 'manual'> {
+export async function shareResult(text: string, ways: ShareWays, url = PUBLIC_URL): Promise<'shared' | 'copied' | 'manual'> {
   if (ways.menu) {
     try {
-      await ways.menu({ text, url: PUBLIC_URL });
+      await ways.menu({ text, url });
       return 'shared';
     } catch (error) {
       // La persona cerró el menú. Cualquier otro fallo: se intenta copiar.
       if ((error as Error).name === 'AbortError') return 'shared';
     }
   }
-  const full = `${text} ${PUBLIC_URL}`;
+  const full = `${text} ${url}`;
   if (ways.clipboard) {
     try {
       await ways.clipboard(full);

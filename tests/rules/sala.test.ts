@@ -93,7 +93,7 @@ describe('sala', () => {
 
   it('rendirse', () => {
     const r = fighting();
-    wait(r, 3000);
+    wait(r, ROOM.introMs + 500);
     say(r, 'a', { t: 'rendirse' });
     expect(last('b', 'fin')).toEqual({ t: 'fin', ganador: 1, motivo: 'rendirse' });
   });
@@ -101,7 +101,7 @@ describe('sala', () => {
   it('se va y vuelve a los 9 s; si se va otra vez le queda 1 s', () => {
     const r = fighting();
     const { pase } = last('a', 'inicio')!;
-    wait(r, 4000);
+    wait(r, ROOM.introMs + 1500);
     const n = last('b', 'paso')!.n;
     r.leave('a', now);
     expect(last('b', 'pausa')).toEqual({ t: 'pausa', lado: 0, quedanMs: 10_000 });
@@ -130,7 +130,7 @@ describe('sala', () => {
 
   it('vuelve por otra red antes de que se note el corte: no hay pausa', () => {
     const r = fighting();
-    wait(r, 4000);
+    wait(r, ROOM.introMs + 1500);
     enter(r, 'a2', { pase: last('a', 'inicio')!.pase });
     r.leave('a', now); // la conexión vieja se cierra después
     wait(r, 500, ['a2', 'b']);
@@ -141,7 +141,7 @@ describe('sala', () => {
 
   it('tercera persona o pase que no es: no entra y la pelea sigue', () => {
     const r = fighting();
-    wait(r, 3000);
+    wait(r, ROOM.introMs + 500);
     enter(r, 'c');
     enter(r, 'd', { pase: 'inventado' });
     for (const c of ['c', 'd']) expect(last(c, 'adios')!.motivo).toBe('llena');

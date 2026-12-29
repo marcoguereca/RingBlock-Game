@@ -1153,3 +1153,40 @@ body.calm #tut-ring { animation: none; }
   #tut-next { padding: 5px 20px; font-size: 16px; }
   #tut-skip { font-size: 13px; }
 }
+
+/* En línea: a quién se espera, el rival que llegó, los cortes y el resultado */
+#net-bar {
+  position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; width: max-content; max-width: min(46%, 620px);
+  padding: 6px 8px 6px 14px; border-radius: 10px; color: #fff; background: rgba(26, 37, 73, 0.92); font-size: 14px; font-weight: 800;
+}
+#net-bar button { min-height: 36px; padding: 4px 12px; border: 0; border-radius: 8px; font: inherit; color: var(--ink); background: #fff; cursor: pointer; }
+#net-bar #net-share, #net-bar #net-retry, #net-bar #net-search { background: var(--oro); }
+#net-bar button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
+#net-text { overflow-wrap: anywhere; }
+#net-bar.busy #net-text { animation: net-wait 1.6s ease-in-out infinite; }
+@keyframes net-wait { 50% { opacity: 0.55; } }
+body.calm #net-bar.busy #net-text { animation: none; }
+#net-found, #net-away { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; text-align: center; color: #fff; pointer-events: none; }
+#net-found { background: rgba(16, 24, 52, 0.82); }
+#net-found > strong { font: italic 900 clamp(28px, 6vw, 56px) "Rumble Titular", sans-serif; color: var(--oro); }
+#net-found p { margin: 0; font-size: 15px; font-weight: 700; }
+.versus { display: flex; align-items: center; gap: clamp(10px, 4vw, 40px); }
+.versus > i { font: italic 900 32px "Rumble Titular", sans-serif; }
+.net-player { display: grid; justify-items: center; width: min(230px, 34vw); padding: 8px 12px 10px; border-radius: 12px; background: var(--noche); border-bottom: 5px solid var(--p0); }
+.net-player[data-seat="1"] { border-color: var(--p1); }
+.net-player img { width: 100%; height: clamp(84px, 26vh, 170px); object-fit: contain; }
+.net-player b { font-size: 17px; }
+.net-player span { font-size: 13px; font-weight: 700; opacity: 0.8; }
+#net-away { inset: 34% 0 auto; }
+#net-away span { padding: 6px 16px; border-radius: 10px; background: rgba(26, 37, 73, 0.92); font-size: 20px; font-weight: 800; }
+#net-away strong { font-size: 56px; font-weight: 900; text-shadow: 0 4px 0 var(--ink); }
+:is(#net-bar, #net-found, #net-away)[hidden], #online-options .choice[hidden] { display: none; }
+#net-found:not([hidden]) ~ #callout { visibility: hidden; }
+#online-options:has([hidden]) { grid-template-columns: repeat(2, 1fr); }
+/* En celular cabe en un renglón entre la palanca y el botón, sin tapar el ring. */
+body.touch #net-bar { max-width: calc(100% - 300px); padding: 4px 6px 4px 10px; gap: 6px; font-size: 13px; }
+body.touch #net-bar button { padding: 4px 10px; }
+@media (orientation: portrait) { body.touch #net-bar { max-width: 94%; bottom: 210px; } }
+#net-sub:empty { display: none; }
+#pause-note { margin: 12px 0 0; font-size: 14px; font-weight: 700; }

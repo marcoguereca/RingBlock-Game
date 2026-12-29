@@ -7,6 +7,8 @@ interface ThreeGameDiagnostics {
   tutorial: string | null;
   /** Sala de espera: minijuego, momento, vuelta, marca que llevas y bloques avisados. */
   wait: { game: string; phase: string; round: number; value: number; floor: number } | null;
+  /** Pelea en línea: estado, lado, pasos confirmados e ida y vuelta en ms. */
+  net: { state: string; side: number | null; steps: number; rtt: number } | null;
   paused: boolean;
   mode: string;
   /** Lugar de la pelea (mar, bambu, volcan...). */
@@ -51,6 +53,7 @@ interface ThreeGameTestHooks {
   /** Avanza N cuadros de 1/60 s de forma sincrónica. */
   advanceFrames(frames: number): void;
   winMatch(): { beaten: number };
+  onlineHash(): { steps: number; hash: number; wins: number[] } | null;
   setReducedMotion(enabled: boolean): void | Promise<void>;
   hideDebugUi(hidden: boolean): void | Promise<void>;
 }

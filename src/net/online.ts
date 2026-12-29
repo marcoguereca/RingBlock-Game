@@ -71,6 +71,8 @@ export class Online {
   /** Están llegando pasos. */
   private flowing = false;
   private asked = false;
+  private steppedAt = 0;
+  private startsAt = 0;
   private cache: { steps: number; target: number; fight: OnlineFight; view: MatchState } | null = null;
 
   constructor(private readonly o: OnlineOptions) {
@@ -141,6 +143,11 @@ export class Online {
     this.say({ t: 'orden', o: letter, n: this.target });
   }
 
+  /** Hay una conexión abierta. */
+  get online(): boolean {
+    return this.ws?.readyState === 1;
+  }
+
   /** La pelea como hay que dibujarla ahora. */
   view(): MatchState | null {
     const { fight, target } = this;
@@ -151,6 +158,17 @@ export class Online {
     const view = fight.predict(this.own, Math.min(target, fight.steps + MAX_AHEAD));
     this.cache = { fight, steps: fight.steps, target, view };
     return view;
+  }
+
+  /** Qué parte del paso va dibujada: lo adelantado sigue mi reloj; lo confirmado, los mensajes. */
+  alpha(mine: number): number {
+    if (!this.fight || !this.flowing) return 0;
+    return this.view() === this.fight.bout.match ? Math.min(1, (performance.now() - this.steppedAt) / TICK_MS) : mine;
+  }
+
+  /** Lo que falta para que empiece la pelea, en ms. */
+  startsIn(): number {
+    return this.state.s === 'encontrado' ? Math.max(0, this.startsAt - performance.now()) : 0;
   }
 
   surrender(): void {
@@ -340,6 +358,7 @@ export class Online {
     this.stopFlow();
     if (start.ordenes[0] || start.ordenes[1]) return;
     this.awayMs = AWAY_MS;
+    this.startsAt = performance.now() + start.enMs;
     if (this.state.s !== 'encontrado') this.go({ s: 'encontrado', inicio: start });
   }
 
@@ -349,6 +368,7 @@ export class Online {
     const events = fight.apply(n, letters);
     if (events === 'falta') return this.askAgain();
     this.own.delete(n);
+    this.steppedAt = performance.now();
     // Qué tan lejos va mi reloj de donde debería: lo confirmado más la ida y vuelta.
     const goal = fight.steps + Math.min(MAX_AHEAD, this.rtt / TICK_MS + 2);
     this.drift = this.drift * 0.9 + (goal - this.target) * 0.1;

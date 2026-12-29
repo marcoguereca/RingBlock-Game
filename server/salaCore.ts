@@ -27,8 +27,8 @@ export const ROOM = {
   /** Lo que se espera a la otra persona que mandó la fila. */
   pairMs: 5000,
   inviteMs: 10 * 60_000,
-  /** «¡Rival encontrado!» antes de la cuenta de la pelea. */
-  introMs: 2500,
+  /** «¡Rival encontrado!» y después 3, 2, 1. */
+  introMs: 5000,
   /** Respiro al volver alguien. */
   resumeMs: 1000,
   /** Un celular bloqueado deja la conexión abierta sin nadie: si calla tanto, se fue. */
