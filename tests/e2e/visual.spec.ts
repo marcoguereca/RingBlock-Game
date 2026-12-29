@@ -43,12 +43,15 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
     // Celular (etapa 5): solo contra la computadora, con cruceta y botón de embestida.
     const frames = (n: number) => page.evaluate((f) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(f), n);
     await page.locator('#island-ui [data-rules="pro"]').tap();
-    // 2 jugadores no se puede en celular: su estación queda apagada.
+    // En celular, 2 jugadores es solo en línea: no hay teclado que compartir.
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown'); // pasa por la tienda
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#station-name')).toHaveText('2 jugadores');
-    await expect(page.locator('#station-enter')).toBeDisabled();
+    await page.locator('#station-enter').tap();
+    await expect(page.locator('#online-invite')).toBeVisible();
+    await expect(page.locator('#online-local')).toBeHidden();
+    await page.locator('#online .back').tap();
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('#station-name')).toHaveText('1 jugador');
     await page.locator('#station-enter').tap();
@@ -97,6 +100,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   await page.keyboard.press('ArrowDown'); // tienda → 2 jugadores
   await expect(page.locator('#station-name')).toHaveText('2 jugadores');
   await page.keyboard.press('Enter');
+  await page.locator('#online-local').click();
   await expect(page.locator('#select')).toBeVisible();
   await page.keyboard.press('KeyD');
   await expect(page.locator('#pick-0 .name')).toHaveText('Speedy');

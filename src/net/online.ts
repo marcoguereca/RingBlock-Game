@@ -188,7 +188,7 @@ export class Online {
 
   /** Se volvió al juego desde otra aplicación: la conexión pudo morir sin avisar. */
   wake(): void {
-    if (this.closed || !this.want) return;
+    if (this.closed || !this.want || this.state.s === 'fin' || this.state.s === 'adios') return;
     if (this.state.s === 'sin-conexion') this.again();
     else if (!this.ws) this.connect();
     else if (!this.fight) this.ping();
@@ -296,7 +296,8 @@ export class Online {
     const now = performance.now();
     if (!this.ws) return;
     if (this.fight) {
-      if (now - this.heard > SILENT_MS && !this.goneAt) return this.dropped();
+      // Si no he vuelto, un intento colgado no alarga mi tiempo.
+      if (this.goneAt ? now - this.goneAt >= this.awayMs : now - this.heard > SILENT_MS) return this.dropped();
       this.say({ t: 'aqui', id: now });
     } else if (now - this.pinged >= PING_MS) this.ping();
   }

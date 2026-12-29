@@ -271,6 +271,29 @@ describe('conexión del juego', () => {
     expect(back.net.ticket).toBeNull();
   });
 
+  it('volver de otra aplicación cuando ya se acabó no reconecta', async () => {
+    const a = client();
+    a.net.join(CODE);
+    await run(200);
+    const socks = net.socks.length;
+    a.net.wake();
+    await run(200);
+    expect(net.socks.length).toBe(socks);
+  });
+
+  it('un intento de volver que se queda colgado no detiene el reloj', async () => {
+    const [a] = await pair();
+    net.socks.forEach((x) => x.cut());
+    net.down = true;
+    // Ni abre ni falla, como en una red que se traga todo.
+    vi.spyOn(Sock.prototype, 'cut').mockImplementation(() => {});
+    await run(500); // antes del primer intento
+    a.net.wake();
+    await run(12_000);
+    expect(a.net.state).toMatchObject({ s: 'fin', motivo: 'desconexion', ganador: 1 });
+    vi.restoreAllMocks();
+  });
+
   it('un enlace vencido lo dice', async () => {
     const a = client();
     a.net.join(CODE);

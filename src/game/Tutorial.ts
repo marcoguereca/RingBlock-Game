@@ -85,7 +85,7 @@ export class Tutorial {
     private readonly doc: Document,
     private readonly host: TutorialHost,
   ) {
-    this.steps = STEPS.filter((s) => !(host.touch && s.id === 'dos'));
+    this.steps = STEPS;
     this.panel = new TutorialPanel(
       doc,
       () => this.next(),
