@@ -107,7 +107,7 @@ export class PlaygroundScenery {
     this.seesaw.add(w.build(false));
     const base = new BoxBatch().add(0.8, 0.8, 0.8, 9.6, y + 0.4, -3.4, PURPLE);
     const d = new BoxBatch();
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; d.add(1.3, 0.2, 1.25, Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85, COLORS[i], -a); d.add(0.1, 0.8, 0.1, Math.cos(a) * 1.25, 0.5, Math.sin(a) * 1.25, CREAM); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; d.add(1.3, 0.2, 1.25, Math.cos(a) * 0.85, i * 0.012, Math.sin(a) * 0.85, COLORS[i], -a); d.add(0.1, 0.8, 0.1, Math.cos(a) * 1.25, 0.5, Math.sin(a) * 1.25, CREAM); }
     d.add(0.3, 1, 0.3, 0, 0.5, 0, CREAM);
     this.spinner.position.set(-9.8, y + 0.3, -0.2);
     this.spinner.add(d.build(false));
