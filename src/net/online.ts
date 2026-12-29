@@ -107,10 +107,11 @@ export class Online {
     return code;
   }
 
-  /** Entra a la sala de una invitación. */
-  join(code: string): void {
+  /** Entra a la sala de una invitación o, con su pase, regresa a la pelea que dejó. */
+  join(code: string, pase?: string): void {
     this.reset();
     this.want = 'invitacion';
+    this.pase = pase;
     this.enterRoom(code);
   }
 
@@ -164,6 +165,12 @@ export class Online {
   alpha(mine: number): number {
     if (!this.fight || !this.flowing) return 0;
     return this.view() === this.fight.bout.match ? Math.min(1, (performance.now() - this.steppedAt) / TICK_MS) : mine;
+  }
+
+  /** Con qué volver a esta pelea si se recarga la página; null si no hay o ya terminó. */
+  get ticket(): { codigo: string; pase: string } | null {
+    const going = this.fight && this.state.s !== 'fin' && this.state.s !== 'adios';
+    return going && this.pase ? { codigo: this.code, pase: this.pase } : null;
   }
 
   /** Lo que falta para que empiece la pelea, en ms. */
@@ -351,12 +358,14 @@ export class Online {
   private begin(start: Start): void {
     clearTimeout(this.retry);
     this.pase = start.pase;
+    const known = !!this.fight;
     this.fight = new OnlineFight(start);
     this.asked = false;
     if (this.goneAt) this.awayMs = Math.max(0, this.awayMs - (performance.now() - this.goneAt));
     this.goneAt = 0;
     this.stopFlow();
-    if (start.ordenes[0] || start.ordenes[1]) return;
+    // La misma pelea otra vez: se corrigió o volví. Si la página se recargó, para este juego es nueva.
+    if (known && start.ordenes[0]) return;
     this.awayMs = AWAY_MS;
     this.startsAt = performance.now() + start.enMs;
     if (this.state.s !== 'encontrado') this.go({ s: 'encontrado', inicio: start });

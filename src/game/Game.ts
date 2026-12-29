@@ -66,7 +66,7 @@ import { OnlinePanel } from '../ui/onlinePanel';
 import { nickOf, OnlineView } from '../ui/onlineView';
 import { Online, type OnlineState } from '../net/online';
 import { boutHash } from '../net/fight';
-import type { Player } from '../net/protocol';
+import { AWAY_MS, type Player } from '../net/protocol';
 import { homeUrl, inviteCode, inviteLink } from '../net/invite';
 import { randomNickname, type Nickname } from '../i18n/nicknames';
 import { OnlineMode, type How } from './onlineMode';
@@ -422,6 +422,7 @@ export class Game {
       rematch: () => this.rematchAction(),
     });
     document.addEventListener('visibilitychange', this.onBack);
+    window.addEventListener('pagehide', this.onPageHide);
     this.royaleMenu = new RoyaleMenu(
       document,
       (setup) => this.startRoyale(setup),
@@ -566,7 +567,11 @@ export class Game {
     this.applySettings(this.settings, false);
     this.newBout('arcade');
     const code = inviteCode(window.location.search);
-    if (code) {
+    const ticket = this.takeTicket();
+    if (ticket) {
+      this.pickOnline({ kind: 'entrar', ...ticket });
+      this.startWait();
+    } else if (code) {
       // Que al recargar no vuelva a entrar a la misma sala.
       const address = new URL(window.location.href);
       address.searchParams.delete('sala');
@@ -857,6 +862,27 @@ export class Game {
     this.showWait();
     this.onlineView.waiting(this.how, this.net.net.state);
     this.net.begin();
+  }
+
+  /** Se recarga o se cierra la página a media pelea: queda con qué volver. */
+  private readonly onPageHide = () => {
+    const ticket = this.net?.net.ticket;
+    try {
+      if (ticket) sessionStorage.setItem('ringblock.pelea', JSON.stringify({ ...ticket, at: Date.now() }));
+    } catch {
+      // Sin dónde guardarlo no se puede volver.
+    }
+  };
+
+  private takeTicket(): { codigo: string; pase: string } | null {
+    try {
+      const raw = sessionStorage.getItem('ringblock.pelea');
+      sessionStorage.removeItem('ringblock.pelea');
+      const kept = JSON.parse(raw ?? 'null') as { codigo: string; pase: string; at: number } | null;
+      return kept && Date.now() - kept.at < AWAY_MS ? { codigo: kept.codigo, pase: kept.pase } : null;
+    } catch {
+      return null;
+    }
   }
 
   /** El de la cuenta o, sin cuenta, uno sorteado que se queda en el aparato. */
@@ -2600,6 +2626,7 @@ export class Game {
     clearInterval(this.cloudTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('visibilitychange', this.onBack);
+    window.removeEventListener('pagehide', this.onPageHide);
     this.net?.leave();
     this.menu.dispose();
     this.royaleMenu.dispose();

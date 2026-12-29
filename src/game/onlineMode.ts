@@ -6,7 +6,7 @@ import type { WaitRoom } from './waitRoom';
 // El modo en línea de principio a fin: la sala de espera, el rival que llega y la pelea. Dibujar y
 // sonar es cosa del juego.
 
-export type How = { kind: 'buscar' } | { kind: 'invitar' } | { kind: 'entrar'; codigo: string };
+export type How = { kind: 'buscar' } | { kind: 'invitar' } | { kind: 'entrar'; codigo: string; pase?: string };
 
 export interface OnlineHooks {
   onState(state: OnlineState): void;
@@ -39,7 +39,7 @@ export class OnlineMode {
   /** Aparte del constructor: el primer aviso llega de inmediato. */
   begin(): void {
     if (this.how.kind === 'buscar') this.net.search();
-    else if (this.how.kind === 'entrar') this.net.join(this.how.codigo);
+    else if (this.how.kind === 'entrar') this.net.join(this.how.codigo, this.how.pase);
     else void this.net.invite();
   }
 

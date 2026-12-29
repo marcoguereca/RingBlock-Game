@@ -253,6 +253,24 @@ describe('conexión del juego', () => {
     expect(a.net.fight!.side).toBe(0);
   });
 
+  it('recargar la página a media pelea regresa a ella', async () => {
+    const [a, b] = await pair();
+    const { ticket, fight } = a.net;
+    a.net.close();
+    clients = [b];
+    await run(2000);
+    expect(s(b)).toBe('pausa');
+    const back = client();
+    back.net.join(ticket!.codigo, ticket!.pase);
+    await run(2500);
+    expect([s(back), s(b)]).toEqual(['peleando', 'peleando']);
+    expect(back.states.map((x) => x.s)).toEqual(['invitando', 'encontrado', 'peleando']);
+    expect(back.net.fight!.steps).toBeGreaterThan(fight!.steps);
+    back.net.surrender();
+    await run(100);
+    expect(back.net.ticket).toBeNull();
+  });
+
   it('un enlace vencido lo dice', async () => {
     const a = client();
     a.net.join(CODE);

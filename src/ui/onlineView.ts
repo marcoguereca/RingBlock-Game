@@ -39,7 +39,7 @@ export class OnlineView {
       s.s === 'sin-conexion'
         ? t('net.offline')
         : s.s === 'adios'
-          ? t(`net.bye.${s.motivo}`)
+          ? t(how.kind === 'entrar' && how.pase ? 'net.lostRoom' : `net.bye.${s.motivo}`)
           : t(how.kind === 'buscar' ? 'net.searching' : 'net.friend');
     this.el('net-text').textContent = text;
     this.el('net-share').hidden = !(how.kind === 'invitar' && s.s === 'invitando');
