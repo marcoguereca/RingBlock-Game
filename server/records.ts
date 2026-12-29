@@ -1,8 +1,9 @@
 // Récords del reto del día (versión 1.14). El juego manda el día, el robot y lo que se apretó; aquí se
 // repite la pelea con las mismas reglas y el tiempo sale de la repetición, no de lo que diga el juego.
 import { PAINTS, type PaintId } from '../src/data/paints';
-import { buildParts, CATALOG, SIDE_SOURCES, type Build, type PartSource, type SideSource } from '../src/data/parts';
+import { buildParts, type Build } from '../src/data/parts';
 import type { Nickname } from '../src/i18n/nicknames';
+import { buildOf } from '../src/net/protocol';
 import { challengeFor } from '../src/rules/challenge';
 import { decodeInputs, replay, RULES_VERSION } from '../src/rules/replay';
 import { deriveStats } from '../src/rules/stats';
@@ -20,17 +21,6 @@ const DAY = 86_400_000;
 const dayAt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** El día es el del reloj del aparato: vale el de ayer, hoy o mañana según la hora universal. */
 const isOpen = (dia: unknown, now: Date): dia is string => [-1, 0, 1].some((n) => dayAt(now.getTime() + n * DAY) === dia);
-
-const isSource = (v: unknown): v is PartSource => typeof v === 'string' && Object.hasOwn(CATALOG, v);
-
-/** El robot, comprobando que sus piezas existan (no que se hayan ganado). */
-function buildOf(raw: unknown): Build | null {
-  const b = (raw && typeof raw === 'object' ? raw : {}) as Partial<Build>;
-  const { carcasa, motores, llantas, cuchilla, laterales } = b;
-  if (!isSource(carcasa) || !isSource(motores) || !isSource(llantas) || !isSource(cuchilla)) return null;
-  if (laterales !== null && !SIDE_SOURCES.includes(laterales as SideSource)) return null;
-  return { carcasa, motores, llantas, cuchilla, laterales: laterales as SideSource | null };
-}
 
 /** Los pasos que tardó, o null si con esas órdenes no se gana el reto de ese día. */
 export function judgeReplay(dia: string, robot: Build, jugadas: string): number | null {

@@ -55,29 +55,35 @@ export function replay(c: Challenge, player: RobotStats, steps: readonly Intent[
 // Cada paso es una letra (de la «a» a la «t»: dirección, si se acaba de apretar y si carga) seguida de
 // cuántas veces seguidas se repite.
 const MOVES: (Dir | null)[] = [null, 'up', 'down', 'left', 'right'];
-const letter = (i: Intent) => String.fromCharCode(97 + MOVES.indexOf(i.move) + (i.movePressed ? 5 : 0) + (i.charge ? 10 : 0));
+
+export const encodeIntent = (i: Intent): string => String.fromCharCode(97 + MOVES.indexOf(i.move) + (i.movePressed ? 5 : 0) + (i.charge ? 10 : 0));
+
+export function decodeIntent(letter: string): Intent | null {
+  if (!/^[a-t]$/.test(letter)) return null;
+  const v = letter.charCodeAt(0) - 97;
+  return { move: MOVES[v % 5], movePressed: v % 10 >= 5, charge: v >= 10 };
+}
 
 export function encodeInputs(steps: readonly Intent[]): string {
   let text = '';
   for (let i = 0; i < steps.length; ) {
-    const code = letter(steps[i]);
+    const code = encodeIntent(steps[i]);
     let n = 1;
-    while (i + n < steps.length && letter(steps[i + n]) === code) n++;
+    while (i + n < steps.length && encodeIntent(steps[i + n]) === code) n++;
     text += n === 1 ? code : code + n;
     i += n;
   }
   return text;
 }
 
-/** null si el texto está mal formado o pasa de MAX_STEPS. */
-export function decodeInputs(text: string): Intent[] | null {
+/** null si el texto está mal formado o pasa de `max` pasos. */
+export function decodeInputs(text: string, max = MAX_STEPS): Intent[] | null {
   if (!/^(?:[a-t](?:[1-9]\d{0,3})?)*$/.test(text)) return null;
   const steps: Intent[] = [];
   for (const [, code, times] of text.matchAll(/([a-t])(\d*)/g)) {
     const n = times ? Number(times) : 1;
-    if (steps.length + n > MAX_STEPS) return null;
-    const v = code.charCodeAt(0) - 97;
-    const intent: Intent = { move: MOVES[v % 5], movePressed: v % 10 >= 5, charge: v >= 10 };
+    if (steps.length + n > max) return null;
+    const intent = decodeIntent(code)!;
     for (let i = 0; i < n; i++) steps.push(intent);
   }
   return steps;
