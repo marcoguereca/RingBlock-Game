@@ -2,6 +2,8 @@
 // el servidor junta lo que llega con lo que tenía (save/merge.ts) y aquí solo se aplica si sobra algo.
 import type { Nickname } from '../i18n/nicknames';
 import { mergeSaves, sanitizeSave, type SaveData } from '../save/merge';
+import { RULES_VERSION } from '../rules/replay';
+import { keepReplay, loadReplay, saveReplay, type KeptReplay, type RecordTable } from '../save/replay';
 import type { Provider } from './providers';
 
 export type CloudResult = 'ok' | 'offline' | 'wait' | 'unknown';
@@ -60,6 +62,8 @@ interface Stored {
 export const ACCOUNT_KEY = 'ringblock.cuenta';
 /** Partidas de otra cuenta que se quitaron de este aparato. */
 export const ASIDE_KEY = 'ringblock.apartadas';
+/** Lo que se espera para volver a mandar una jugada que no pudo entrar. */
+const RETRY_MS = 60_000;
 
 const choicesOf = (s: Omit<SaveData, 'changedAt'>) => JSON.stringify([s.progress.builds, s.progress.paints, s.progress.saved]);
 const grouped = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
@@ -79,6 +83,8 @@ export function createCloud(o: CloudOptions) {
   let busy = false;
   /** Llegó algo nuevo y no se pudo aplicar todavía. */
   let waiting = false;
+  let retryAt = 0;
+  const recordsUrl = o.url.replace(/cuenta$/, 'records');
 
   const keep = (key: string, value: unknown) => {
     try {
@@ -104,12 +110,12 @@ export function createCloud(o: CloudOptions) {
     s.changedAt = save.changedAt;
   }
 
-  async function ask(method: string, path = '', body?: unknown, leaving = false): Promise<{ status: number; data: any } | null> {
+  async function ask(method: string, path = '', body?: unknown, leaving = false, base = o.url): Promise<{ status: number; data: any } | null> {
     try {
       const headers: Record<string, string> = {};
       if (s.pass) headers.authorization = `Bearer ${s.pass}`;
       if (body !== undefined) headers['content-type'] = 'application/json';
-      const res = await fetcher(o.url + path, {
+      const res = await fetcher(base + path, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -155,6 +161,26 @@ export function createCloud(o: CloudOptions) {
     }
     persist();
     return 'ok';
+  }
+
+  /** Manda a los récords la jugada que falte. Si el servidor no puede ahora, espera un minuto. */
+  async function sendRecord(leaving: boolean): Promise<void> {
+    const r = loadReplay(o.storage);
+    if (!s.signedIn || r?.estado !== 'pendiente' || (r.dueno && r.dueno !== s.owner) || now() < retryAt) return;
+    const { dia, reglas, robot, pintura, jugadas } = r;
+    const res = await ask('POST', '', { dia, reglas, robot, pintura, jugadas }, leaving, recordsUrl);
+    if (res?.status === 401) {
+      signOut();
+      persist();
+      return;
+    }
+    const estado = res?.status === 200 ? 'enviada' : res?.status === 409 ? 'vieja' : [400, 413, 422].includes(res?.status ?? 0) ? 'rechazada' : null;
+    if (!estado) {
+      retryAt = now() + RETRY_MS;
+      return;
+    }
+    // Mientras iba en camino pudo ganarse otra más rápida: esa sigue pendiente.
+    if (loadReplay(o.storage)?.jugadas === jugadas) saveReplay(o.storage, { ...r, dueno: s.owner, estado });
   }
 
   /** El aparato pasa a ser de esa cuenta. La partida de otra cuenta no se mezcla: se aparta. */
@@ -260,9 +286,32 @@ export function createCloud(o: CloudOptions) {
     tick: (leaving = false) =>
       one(async () => {
         if (!s.signedIn) return 'ok';
+        await sendRecord(leaving);
+        if (!s.signedIn) return 'ok';
         if (waiting ? !o.canApply() : JSON.stringify(current()) === s.synced) return 'ok';
         return sync(leaving);
       }),
+
+    /** Se ganó el reto: la jugada queda guardada y `tick` la manda cuando haya cuenta y conexión. */
+    keepRecord(replay: Omit<KeptReplay, 'dueno' | 'estado'>): void {
+      keepReplay(o.storage, { ...replay, dueno: s.signedIn ? s.owner : undefined, estado: 'pendiente' });
+      retryAt = 0;
+    },
+
+    /** Cómo va la jugada de ese día. */
+    recordStatus(dia: string): 'none' | 'pending' | 'sent' | 'old' {
+      const r = loadReplay(o.storage);
+      if (r?.dia !== dia) return 'none';
+      // Con el juego ya actualizado, lo que se rechazó por viejo no cuenta.
+      if (r.estado === 'vieja') return r.reglas === RULES_VERSION ? 'old' : 'none';
+      return r.estado === 'pendiente' ? 'pending' : r.estado === 'enviada' ? 'sent' : 'none';
+    },
+
+    /** La tabla de ese día; se puede ver sin cuenta. */
+    async records(dia: string): Promise<RecordTable | 'offline'> {
+      const res = await ask('GET', `?dia=${dia}`, undefined, false, recordsUrl);
+      return res?.status === 200 ? (res.data as RecordTable) : 'offline';
+    },
 
     leave: () =>
       one(async () => {

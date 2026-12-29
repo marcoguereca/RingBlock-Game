@@ -56,7 +56,7 @@ uno de los 77 retos da el mismo resultado; tarda 3.6 ms de mediana y 18 ms el pe
 **Forma elegida: copia de la partida** (el celular manda y sube una copia; los récords se comprueban en el servidor).
 En la tabla de récords entra **cualquier robot** (se acepta que alguien podría regalarse piezas).
 
-Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) se publicó el 2026-12-25. La 1.13 (entrar con GitHub) se publicó el 2026-12-27; La aplicación de Google ya está creada y publicada en su consola; faltan su cliente y las claves (`docs/cuentas.md`).
+Diseño aprobado: `docs/superpowers/specs/2026-12-25-cuentas-y-records-design.md`. La 1.12 (código y copia) se publicó el 2026-12-25. La 1.13 (entrar con GitHub) se publicó el 2026-12-27; Entrar con Google quedó activo y probado ese mismo día (`docs/cuentas.md`).
 
 ## La idea
 
@@ -72,7 +72,7 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 1. Listo para mostrar | 1.5 | Nombre nuevo, español e inglés, mudanza a Cloudflare y quitar el atajo `?pruebas=1` de lo publicado | Se juega completo en los dos idiomas en celular, desde la dirección nueva |
 | 2. Retos | 1.6 | Reto del día, compartir marca, dato de minisumo, subir a itch.io y primer video | Alguien regresa al día siguiente |
 | 3. Seguidor de línea | 1.7 | Estación nueva con 3 pistas | Se gana una pista |
-| 4. Cuentas y récords | — | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
+| 4. Cuentas y récords | 1.12 a 1.14 | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
 | 5. En vivo | — | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
 

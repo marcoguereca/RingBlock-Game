@@ -22,7 +22,7 @@ export function mensajesDev(): Plugin {
         res.setHeader('location', `${query.get('redirect_uri')}?code=101&state=${query.get('state')}`);
         res.end();
       });
-      server.middlewares.use('/api/cuenta', async (req: IncomingMessage, res: ServerResponse) => {
+      const forward = async (req: IncomingMessage, res: ServerResponse) => {
         let body = '';
         for await (const chunk of req) body += chunk;
         const headers = new Headers();
@@ -39,7 +39,9 @@ export function mensajesDev(): Plugin {
         // Puede haber dos galletas, y juntas en una sola línea no valen.
         if (out.headers.getSetCookie().length) res.setHeader('set-cookie', out.headers.getSetCookie());
         res.end(await out.text());
-      });
+      };
+      server.middlewares.use('/api/cuenta', forward);
+      server.middlewares.use('/api/records', forward);
       server.middlewares.use('/api/mensajes', async (req: IncomingMessage, res: ServerResponse) => {
         let body = '';
         for await (const chunk of req) body += chunk;

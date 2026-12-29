@@ -29,6 +29,7 @@ export interface ChallengeActions {
   /** -1 = robot anterior, 1 = siguiente. */
   pick(step: number): void;
   share(): void;
+  records(): void;
   /** Cierra el festejo. */
   next(): void;
 }
@@ -59,6 +60,7 @@ export class ChallengePanel {
     this.el('challenge-play').addEventListener('click', () => (this.stage === 'done' ? actions.share() : actions.play()));
     this.el('challenge-more').addEventListener('click', () => actions.play());
     this.el('challenge-robot').addEventListener('click', () => actions.pick(1));
+    this.el('challenge-records').addEventListener('click', () => actions.records());
     this.el('challenge-continue').addEventListener('click', () => actions.next());
     window.addEventListener('keydown', this.onKey);
   }

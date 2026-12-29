@@ -21,7 +21,8 @@ Cada botón aparece solo cuando su aplicación está configurada, así que publi
 **Estado (2026-12-27):** GitHub está listo: la aplicación «Mini Rumble» está en la organización `GEMA-Studio` y
 `GITHUB_ID`, `GITHUB_SECRETO` y `CLAVE_HUELLAS` ya están en Cloudflare como Secret. La 1.13 se publicó con GitHub.
 En Google Cloud (proyecto «Mini Rumble», `mini-rumble-519007`) la aplicación está publicada, sin logo y con el
-dominio `gema-studio.workers.dev`. Faltan el cliente web y sus dos claves; al ponerlas, el botón sale solo.
+dominio `gema-studio.workers.dev`. El cliente web y sus dos claves ya están puestos (las cinco claves como
+Secret) y el juego ofrece Google. Probado con una cuenta real el 2026-12-27.
 
 Las claves se escriben en Cloudflare: **Workers & Pages > mini-rumble > Settings > Variables and Secrets**,
 todas como tipo **Secret** (así las publicaciones no las borran). No van en el repositorio ni en el chat.
@@ -36,6 +37,19 @@ Direcciones de vuelta que piden al crear las aplicaciones:
 
 - GitHub: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/github/vuelta`
 - Google: `https://mini-rumble.gema-studio.workers.dev/api/cuenta/google/vuelta`
+
+## Récords del reto del día (1.14)
+
+- El botón **Récords** sale en el reto del día. La tabla la ve cualquiera; para aparecer hace falta cuenta.
+- Al ganar, el juego manda lo que se apretó; el servidor repite la pelea y calcula el tiempo. Las jugadas
+  no se guardan.
+- Quien juega sin cuenta conserva su mejor jugada de hoy y se manda si crea la cuenta ese mismo día.
+- La repetición corre en un Durable Object (`Repetidor`, declarado en `wrangler.jsonc`). No hay que crear
+  nada a mano en Cloudflare y la tabla `records` se crea sola.
+- **Al publicar la 1.14 ya no se podrá volver a una versión anterior con el botón de Cloudflare**, porque se
+  agrega un Durable Object. Si algo sale mal, se corrige publicando otra versión.
+- Si se cambia algo de las reglas de la pelea, hay que subir `RULES_VERSION` en `src/rules/replay.ts`; una
+  prueba avisa. Quien tenga el juego viejo verá «Actualiza el juego».
 
 ## Ver las cuentas
 
@@ -61,7 +75,11 @@ la copia se guarde sola.
 
 ## Sin probar todavía
 
+- Los récords en la página publicada: si el Durable Object alcanza en el plan gratis y si la tabla se ve
+  desde itch.io.
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
-- En itch.io: crear y recuperar una cuenta. La 1.12 ya está subida (2026-12-25) y, como visitante, el juego carga,
-  abre «Guarda tu partida» y el aviso de privacidad; no se creó ninguna cuenta desde ahí.
+
+## Probado en itch.io (2026-12-27)
+
+Con la 1.13.1: crear el código de respaldo y recuperar la partida con él.
