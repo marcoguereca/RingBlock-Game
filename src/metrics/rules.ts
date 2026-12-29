@@ -61,7 +61,7 @@ export interface Situation { key: string; secret: string; storage: boolean; time
 
 /** Europa que no lleva el prefijo Europe/: islas, enclaves y territorios donde rige la misma ley. */
 const ALSO_EUROPE = new Set([
-  'Atlantic/Canary', 'Atlantic/Azores', 'Atlantic/Madeira', 'Atlantic/Reykjavik', 'Atlantic/Faroe',
+  'Atlantic/Canary', 'Atlantic/Azores', 'Atlantic/Madeira', 'Atlantic/Reykjavik', 'Atlantic/Faroe', 'Atlantic/Faeroe',
   'Arctic/Longyearbyen', 'Africa/Ceuta', 'Asia/Nicosia', 'Asia/Famagusta',
   'America/Martinique', 'America/Guadeloupe', 'America/Cayenne', 'America/Marigot',
   'Indian/Reunion', 'Indian/Mayotte',

@@ -42,6 +42,12 @@ describe('de dónde llega', () => {
   });
 });
 
+describe('página anterior ilegible', () => {
+  it('no rompe nada y cuenta como llegada directa', () => {
+    expect(from('', 'no es url')).toEqual({ source: 'directo', link: null });
+  });
+});
+
 describe('dónde se juega', () => {
   it('itch, instalada o web', () => {
     expect(placeOf('html.itch.zone', false)).toBe('itch');
@@ -64,7 +70,7 @@ describe('cuándo se mide', () => {
   });
 
   it('ni en Europa ni en Reino Unido, tampoco en sus islas y territorios', () => {
-    for (const timeZone of ['Europe/Madrid', 'Europe/London', 'Atlantic/Canary', 'Atlantic/Azores', 'Atlantic/Madeira', 'Atlantic/Reykjavik', 'Atlantic/Faroe', 'Arctic/Longyearbyen', 'Africa/Ceuta', 'Asia/Nicosia', 'Asia/Famagusta', 'America/Martinique', 'America/Guadeloupe', 'America/Cayenne', 'America/Marigot', 'Indian/Reunion', 'Indian/Mayotte']) {
+    for (const timeZone of ['Europe/Madrid', 'Europe/London', 'Atlantic/Canary', 'Atlantic/Azores', 'Atlantic/Madeira', 'Atlantic/Reykjavik', 'Atlantic/Faroe', 'Atlantic/Faeroe', 'Arctic/Longyearbyen', 'Africa/Ceuta', 'Asia/Nicosia', 'Asia/Famagusta', 'America/Martinique', 'America/Guadeloupe', 'America/Cayenne', 'America/Marigot', 'Indian/Reunion', 'Indian/Mayotte']) {
       expect(canMeasure({ ...ok, timeZone })).toBe(false);
     }
   });
