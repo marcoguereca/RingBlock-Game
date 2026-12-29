@@ -36,9 +36,13 @@ leyes de privacidad infantil. Esto no es una opinión legal.
 
 1. [Crea la cuenta y el juego](#1-crear-la-cuenta-y-el-juego). De ahí sale el número del juego.
 2. Decide si el juego se declara para niños.
-3. Manda el mensaje de abajo.
-4. Espera la respuesta. Sin una respuesta clara, se decide de nuevo si se publica.
-5. Publica: **primero la 1.15** (el tutorial; antes del juego va su servidor de cuentas) y después la
+3. **Si decides que sí:** manda el mensaje de abajo y espera la respuesta. Sin una respuesta clara, se decide
+   de nuevo si se publica.
+4. **Si decides que no:** no mandes el mensaje ni publiques el juego midiendo como está ahora. Hay que decidir
+   de nuevo entre dos caminos:
+   - Publicarlo **sin las claves**: el juego sale igual, pero no mide nada.
+   - Construir antes una **pregunta de edad** al entrar.
+5. Con eso resuelto, publica: **primero la 1.15** (el tutorial; antes del juego va su servidor de cuentas) y después la
    **1.15.1**.
 
 Si el juego empieza a ganar dinero, o se anuncia como juego para niños, **primero** se revisan otra vez las
@@ -47,7 +51,7 @@ reglas de privacidad infantil. Podrían obligar a publicar datos de quien lo ope
 
 ### Mensaje para GameAnalytics
 
-**Mándalo solo después de decidir**, porque declara que el juego se trate como infantil. Va desde el correo del
+**Mándalo solo si decidiste que sí**, porque declara que el juego se trate como infantil. Va desde el correo del
 estudio a `privacy@gameanalytics.com`. Antes de enviarlo, cambia `[number]` por el número del juego.
 
 > Subject: Child-directed game notice, Mini Rumble
@@ -140,7 +144,8 @@ seguido o no deje guardar, o que el aparato tenga zona horaria de Europa o UTC (
 Apaga **«Mandar datos de uso»** en Configuración **en cada navegador** que uses: computadora, celular, la
 versión instalada y la de itch.io. Cada uno guarda su propia casilla.
 
-- Al apagarla deja de mandar en ese momento. Lo que ya se mandó no se borra.
+- Al apagarla deja de mandar en ese momento, en todas las pestañas del juego que tengas abiertas en ese
+  navegador. Lo que ya se mandó no se borra.
 - La primera vez que abres cada uno, esa visita alcanza a contarse.
 - Si borras los datos del navegador o usas una ventana privada, vuelve a salir encendida.
 - Si vuelves a encenderla, cuentas como persona nueva desde la siguiente visita.
@@ -219,6 +224,12 @@ aparece en el segundo paso aunque siga jugando.
 - **El origen no cruza con tus eventos.** Sirve para separar personas, regreso y tiempo de juego, pero
   GameAnalytics [no deja filtrar los eventos propios por él](https://docs.gameanalytics.com/event-tracking-and-integrations/sdks-and-collection-api/api/event-types/).
   Así que no verás, por ejemplo, el tutorial solo de quienes llegaron de TikTok.
+- **Las visitas salen altas.** Cada vez que alguien cambia de aplicación y regresa al juego, empieza otra
+  visita. Por eso una visita dura menos de lo que la persona jugó de verdad: mira el **tiempo de juego por
+  persona al día**, no lo que dura cada visita.
+- **El día del estreno todos parecen nuevos.** Quien ya jugaba antes de la 1.15.1 cuenta como persona nueva la
+  primera vez que la abre, y su siguiente pelea manda `hito:pelea1` aunque lleve cientos. No compares ese
+  día, ni los primeros, con los demás.
 - Con menos de unas 100 personas nuevas, los porcentajes brincan mucho. No saques conclusiones.
 - Metas para compararte, de [CrazyGames](https://docs.crazygames.com/resources/basic-launch-metrics/): que
   vuelva al día siguiente del 10 al 15 % y que se juegue más de 10 minutos.
@@ -229,6 +240,7 @@ aparece en el segundo paso aunque siga jugando.
   navegador no ser seguidas, las que apagan la casilla, las que bloquean GameAnalytics y los navegadores que
   no dejan guardar.
 - Dos personas en el mismo aparato cuentan como una; una persona en dos aparatos, como dos.
+- El juego abierto en dos pestañas a la vez puede contar doble: dos visitas y el doble de tiempo.
 - «Instalada» puede incluir a quien usa pantalla completa con F11 en la computadora.
 - `carga` mide hasta que el juego arranca, sin contar el dibujo del primer cuadro: se siente un poco más.
 - Borrar los datos de una persona: piden escribir a `privacy@gameanalytics.com` con el nombre del juego, lo

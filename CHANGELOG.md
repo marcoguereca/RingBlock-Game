@@ -8,8 +8,8 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 
 - **Métricas con GameAnalytics:** cuántos juegan, de dónde llegan, dónde se van y si vuelven
   ([guía](docs/metricas.md)). Sin las claves del servicio no se mide nada.
-- Casilla **«Mandar datos de uso»** en Configuración. Viene marcada; al quitarla deja de mandar en el momento.
-  En Europa y Reino Unido, o si el navegador pide no ser seguido, no se mide.
+- Casilla **«Mandar datos de uso»** en Configuración. Viene marcada; al quitarla deja de mandar en el momento,
+  en todas las pestañas abiertas del juego. En Europa y Reino Unido, o si el navegador pide no ser seguido, no se mide.
 - El aviso de privacidad explica qué se manda, a quién y cómo apagarlo.
 - El enlace que se comparte termina en `?de=compartir`, para saber cuántos llegan por recomendación.
 - Cerrar el menú de compartir ya no cuenta como compartido.

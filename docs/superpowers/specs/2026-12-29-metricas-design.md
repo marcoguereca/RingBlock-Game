@@ -42,6 +42,8 @@ algo que identifique a una persona, o el aviso de privacidad dice algo distinto 
 >   configurar como infantil el juego que **es probable** que jueguen niños: avisar a
 >   `privacy@gameanalytics.com` con el número del juego. Declararlo es decisión de Marco, antes de publicar.
 >   El mensaje nuevo está en [la guía](../../metricas.md#mensaje-para-gameanalytics).
+> - Paso nuevo antes de publicar: el mensaje se manda solo si la decisión es sí; si es no, no se
+>   publica midiendo así (o sale sin claves, o se construye una pregunta de edad).
 > - La dirección recortada: las preguntas frecuentes dicen unos 5 días; el aviso de privacidad, hasta 30.
 > - A los 3 meses los eventos de avance y propios pierden detalle (no dice que se borren).
 > - Los eventos propios no se pueden filtrar por origen
