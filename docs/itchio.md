@@ -7,8 +7,11 @@ en la misma página y marcarlo para jugar en el navegador.
 
 ## El archivo
 
-`artifacts/itchio/mini-rumble-itch-1.14.0.zip`, subido el 2026-12-29 (no se sube al repositorio). Los anteriores quedan ocultos en itch. Para otra versión: `npm run build` y
+`artifacts/itchio/mini-rumble-itch-1.14.0.zip`, subido el 2026-12-29 (no se sube al repositorio). Los anteriores quedan ocultos en itch. Para otra versión: `npm run build:itch` y
 comprimir el contenido de `dist/` con `index.html` en la raíz del zip.
+
+`build:itch` es como `npm run build`, pero además lee las claves de las métricas del archivo `.env.itch`
+([cómo crearlo](metricas.md#2-poner-las-claves)). Sin ese archivo el zip funciona igual, pero no mide.
 
 ## Pasos
 
