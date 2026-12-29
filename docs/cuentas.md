@@ -73,10 +73,15 @@ galleta (`HttpOnly`, `Secure`), recuperar con el código en otro aparato y volve
 En la página publicada (1.13.0): entrar con «Continuar con GitHub», volver al juego, ver «Entras con: GitHub» y que
 la copia se guarde sola.
 
+## Publicada la 1.14 (2026-12-29)
+
+Cloudflare publicó el Durable Object sin errores. En la página publicada se comprobó que la tabla se lee sin
+cuenta, que sin cuenta no se puede mandar nada y que la pantalla sale bien.
+
 ## Sin probar todavía
 
-- Los récords en la página publicada: si el Durable Object alcanza en el plan gratis y si la tabla se ve
-  desde itch.io.
+- La repetición de una pelea ganada en la página publicada (necesita una cuenta).
+- La tabla desde itch.io (el zip de la 1.14.0 está en `artifacts/itchio/`, sin subir).
 - Los límites por minuto.
 - En un iPhone: que la galleta sobreviva al borrado de Safari y que el teclado no tape el código.
 

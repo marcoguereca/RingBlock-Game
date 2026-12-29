@@ -1,6 +1,6 @@
 # Cuentas opcionales y récords (fase 3)
 
-Estado: **aprobado** el 2026-12-25. Entregas 1 y 2 publicadas; la 3 (récords) está construida en la rama `version-1.14`, sin publicar.
+Estado: **aprobado** el 2026-12-25. Las tres entregas están publicadas (la 3, récords, el 2026-12-29).
 
 ## Para qué
 
