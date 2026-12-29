@@ -195,7 +195,7 @@ function shopBooth(g: THREE.Group): void {
 }
 
 /** Objeto de bloques que identifica cada estación (se tiene que entender sin leer el letrero). */
-function stationProp(id: StationId): THREE.Group {
+export function stationProp(id: StationId): THREE.Group {
   const g = new THREE.Group();
   switch (id) {
     case 'retos':

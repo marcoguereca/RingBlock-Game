@@ -6,8 +6,8 @@ import type { RobotId } from './robots';
 
 const rgb = (c: number) => [c >> 16, (c >> 8) & 255, c & 255];
 const apart = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-/** Las casillas oscuras y la orilla blanca del ring. */
-const RING = [0x2c3038, 0x343944, 0xf3efe4];
+/** Las casillas moradas y la orilla crema del ring en el patio (PLAY en render/arenaView.ts). */
+const RING = [0x46325e, 0x523c6c, 0xfff1c9];
 const shows = (c: number) => {
   const v = rgb(c);
   return Math.max(...v) - Math.min(...v) > 60 && RING.every((r) => apart(c, r) > 70);

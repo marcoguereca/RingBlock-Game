@@ -1,0 +1,51 @@
+@import '../src/theme.css';
+:root { --ink: #1d2330; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1a2549; color: #fff; }
+body[data-n] { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button, select { font: 700 15px var(--texto); min-height: 40px; border-radius: 10px; border: 2px solid var(--orilla); cursor: pointer; }
+:is(button, select, a):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#logo { position: fixed; left: max(12px, env(safe-area-inset-left)); top: 10px; width: clamp(110px, 17vw, 230px); pointer-events: none; }
+#barra { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 6px; align-items: center; background: rgba(20, 27, 51, 0.85); padding: 5px; border-radius: 13px; }
+#barra a { color: #fff; font-weight: 800; text-decoration: none; min-width: 40px; height: 40px; padding: 0 10px; display: grid; place-items: center; border-radius: 9px; }
+#barra a[aria-current] { background: var(--oro); color: var(--ink); }
+#barra select { background: #fff; color: var(--ink); max-width: 210px; padding: 0 6px; }
+.station-card { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 16px; display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.station-card h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); }
+.station-card p { margin: 0; font-size: 15px; }
+#station-enter { font-size: 20px; padding: 6px 20px; min-height: 48px; white-space: nowrap; }
+#station-enter[hidden] { display: none; }
+#zonas { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; gap: 5px; }
+#zonas button { background: rgba(20, 27, 51, 0.88); color: #fff; padding: 0 14px; text-align: left; }
+#zonas button.on { background: var(--oro); color: var(--ink); }
+#velo { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(12, 16, 34, 0.6); }
+#velo[hidden] { display: none; }
+.panel { width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 20px); overflow: auto; padding: 16px 20px; border-radius: 18px; }
+.panel h2 { margin: 0 0 8px; font-size: 28px; }
+.panel ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+.panel li { background: var(--hueco); border-radius: 10px; padding: 9px 12px; font-weight: 700; }
+.panel li small { display: block; font-weight: 500; opacity: 0.85; font-size: 14px; }
+.panel p { margin: 0 0 10px; font-size: 14px; }
+.panel button { width: 100%; background: var(--boton); color: var(--orilla); min-height: 46px; font-size: 17px; }
+@media (max-height: 500px) {
+  #barra { top: 6px; padding: 3px; gap: 2px; }
+  #barra a { min-width: 34px; height: 34px; padding: 0 7px; font-size: 13px; }
+  #barra select { max-width: 120px; min-height: 34px; font-size: 13px; }
+  .station-card { width: min(430px, 52vw); padding: 6px 10px; }
+  .station-card p { font-size: 13px; line-height: 1.2; }
+  .station-card h2 { font-size: 18px; }
+  #station-enter { font-size: 16px; padding: 4px 12px; min-height: 44px; }
+  #zonas button { font-size: 13px; min-height: 36px; padding: 0 10px; }
+}
+@media (max-width: 760px) { #barra select { max-width: 120px; } #barra a { min-width: 32px; padding: 0 6px; } }
+.galeria { overflow: auto; padding: 20px; background: linear-gradient(#2b3b70, #141b33) fixed; }
+.galeria header { display: flex; gap: 22px; align-items: center; max-width: 1180px; margin: 0 auto 18px; flex-wrap: wrap; }
+.galeria header img { width: 210px; }
+.galeria h1 { margin: 0; font: italic 900 34px/1.1 var(--titular); }
+.galeria p { margin: 6px 0 0; font-size: 17px; max-width: 60ch; }
+.galeria main { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.galeria main a { color: #fff; text-decoration: none; background: #1a2549; border: 3px solid var(--oro); border-radius: 16px; overflow: hidden; display: grid; align-content: start; }
+.galeria main img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #2b3150; }
+.galeria main b { font: italic 900 22px/1.2 var(--titular); padding: 12px 14px 2px; color: var(--oro); }
+.galeria main span { padding: 0 14px 14px; font-size: 16px; }

@@ -84,7 +84,7 @@ describe('colores del piso', () => {
         const mine = floorColor(source, paint as PaintId);
         const cpu = paintRival(mine);
         const name = `${source} ${paint}`;
-        for (const floor of [0x2c3038, 0x343944, 0xf3efe4]) expect(apart(mine, floor), name).toBeGreaterThan(70);
+        for (const floor of [0x46325e, 0x523c6c, 0xfff1c9]) expect(apart(mine, floor), name).toBeGreaterThan(70);
         expect(apart(mine, floorColor(cpu.robot, cpu.paint)), name).toBeGreaterThan(150);
       }
   });

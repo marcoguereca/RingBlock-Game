@@ -843,6 +843,10 @@ export class Game {
     this.setPicks([this.picks[0], cpu.robot], [this.paints[0], cpu.paint]);
     this.waitColors = [mine, floorColor(cpu.robot, cpu.paint)];
     this.startBout('arcade');
+    // Un patio de juegos, para que no parezca que ya empezó la pelea.
+    this.scenery.set('patio');
+    this.effects.splashColors = this.scenery.splashColors;
+    this.arenaView.setPlayground(true);
     this.hud.setTip(null);
     this.hud.setColors(this.waitColors.map((c) => `#${c.toString(16).padStart(6, '0')}`));
     const stats = [0, 1].map((i) => deriveStats(buildParts(this.buildFor(i)))) as [RobotStats, RobotStats];
@@ -1059,6 +1063,7 @@ export class Game {
     this.env = id;
     const env = ENVIRONMENTS[id];
     this.scenery.set(env.scenery);
+    this.arenaView.setPlayground(false);
     this.effects.splashColors = this.scenery.splashColors;
     this.hud.setTip(envTip(id) ?? null);
   }
