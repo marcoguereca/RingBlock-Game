@@ -42,8 +42,8 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.13.1`: entrar con Google, con su letra Roboto dentro del juego (2026-12-27).
 - `v1.14.0`: récords del reto del día (2026-12-29).
 - 1.15.0, **sin publicar**: tutorial de la primera partida. El servidor de cuentas se publica antes que el juego.
-- 1.15.1, **sin publicar**: métricas con GameAnalytics. Sale después de la 1.15 y solo cuando su soporte haya
-  contestado sobre juegos con niños ([Métricas](metricas.md#antes-de-publicar)).
+- 1.15.1, **sin publicar**: métricas con GameAnalytics. Sale después de la 1.15 y solo cuando se decida
+  lo de los niños y GameAnalytics conteste ([Métricas](metricas.md#antes-de-publicar)).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

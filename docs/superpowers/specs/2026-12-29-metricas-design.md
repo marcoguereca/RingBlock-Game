@@ -35,6 +35,18 @@ algo que identifique a una persona, o el aviso de privacidad dice algo distinto 
 
 ## Lo que se revisó de privacidad
 
+> **Nota del 2026-12-29 (al escribir la guía).** Lo de abajo se queda como se revisó, con estos cambios:
+>
+> - Sus [preguntas frecuentes](https://www.gameanalytics.com/trust/privacy-faq) (3.5) y sus
+>   [reglas para desarrolladores](https://www.gameanalytics.com/trust/developer-policy) (sección 4) piden
+>   configurar como infantil el juego que **es probable** que jueguen niños: avisar a
+>   `privacy@gameanalytics.com` con el número del juego. Declararlo es decisión de Marco, antes de publicar.
+>   El mensaje nuevo está en [la guía](../../metricas.md#mensaje-para-gameanalytics).
+> - La dirección recortada: las preguntas frecuentes dicen unos 5 días; el aviso de privacidad, hasta 30.
+> - A los 3 meses los eventos de avance y propios pierden detalle (no dice que se borren).
+> - Los eventos propios no se pueden filtrar por origen
+>   ([tipos de eventos](https://docs.gameanalytics.com/event-tracking-and-integrations/sdks-and-collection-api/api/event-types/)).
+
 **Qué guarda.** Leído en el código de su programa (5.1.0) y en su
 [aviso de privacidad](https://www.gameanalytics.com/trust/privacy-notice):
 

@@ -12,31 +12,73 @@ No se manda apodo, cuenta, código de respaldo, mensajes ni nombres de combinaci
 
 ## Antes de publicar
 
-En este orden:
+### Lo de los niños
 
-1. **Soporte de GameAnalytics contesta** cómo tratan los juegos que pueden usar niños (mensaje abajo). Sin
-   una respuesta clara, se decide de nuevo si se publica.
-2. **Sale primero la 1.15** (el tutorial). Antes del juego va su servidor de cuentas.
-3. Después sale la **1.15.1**.
+GameAnalytics pide que se configure como **juego para niños** no solo el que va dirigido a ellos, sino también
+el que **es probable que jueguen** ([preguntas frecuentes](https://www.gameanalytics.com/trust/privacy-faq), 3.5;
+[reglas para desarrolladores](https://www.gameanalytics.com/trust/developer-policy), sección 4). Mini Rumble
+parece ser ese caso, porque pueden jugarlo niños.
 
-Si el juego empieza a ganar dinero, o se anuncia como juego para niños, **primero** se revisan las reglas de
-privacidad infantil. Podrían obligar a publicar datos de quien lo opera. El detalle está en el
-[diseño](superpowers/specs/2026-12-29-metricas-design.md). Esto no es una opinión legal.
+| Lo que piden | Cómo está el juego |
+|---|---|
+| Avisarles a `privacy@gameanalytics.com` con el número del juego (*game ID*) antes de publicar | Falta: es el mensaje de abajo |
+| Apagar el identificador de publicidad antes de que arranque | El programa para web que usamos (5.1.0) no lo tiene: responde vacío y no hay ajuste que apagar |
+| No ponerle a un niño un número de usuario propio que lo identifique | El juego no pone ninguno: usa el número al azar del programa |
 
-### Mensaje para el soporte
+**Declararlo es decisión tuya y hay que tomarla antes de publicar la 1.15.1.** Sus preguntas frecuentes
+mencionan otra salida: preguntar la edad al entrar, de forma neutral. El juego no lo tiene; habría que
+construirlo.
 
-Mándalo **desde el correo del estudio** a `support@gameanalytics.com`, con copia a
-`privacy@gameanalytics.com`, que es su correo de privacidad. Pregunta tres cosas: dónde está el ajuste para
-juegos con niños, cuánto guardan la dirección de internet y cómo borrar los datos de una persona. Va en
-inglés, tal cual:
+Fuera de GameAnalytics, declararlo (o que sea probable que jueguen niños) puede traer obligaciones de las
+leyes de privacidad infantil. Esto no es una opinión legal.
 
-> Hello, I am integrating the JavaScript SDK (5.1.0) in a free browser game with no ads. Children may play it. (1) Your Terms (10.4) and Privacy Notice (section 11) mention configuration options for games directed to children. Where is that setting, and what does it change? (2) Your API docs say IP addresses are not stored, but the Privacy Notice says truncated IPs are kept up to 30 days. Which one applies to the JavaScript SDK? (3) How can I delete the data of one player on request? Thank you.
+### En este orden
 
-Sus [preguntas frecuentes de privacidad](https://www.gameanalytics.com/trust/privacy-faq), revisadas el
-2026-12-29, ya responden una parte. Dicen que un juego dirigido a niños debe apagar el identificador de
-publicidad y **avisarles** a `privacy@gameanalytics.com` con el número del juego. Dicen también que la
-dirección completa nunca se guarda y la recortada se borra a los pocos días. No mandes ese aviso de juego
-infantil sin decidirlo antes: es declarar que el juego es para niños.
+1. [Crea la cuenta y el juego](#1-crear-la-cuenta-y-el-juego). De ahí sale el número del juego.
+2. Decide si el juego se declara para niños.
+3. Manda el mensaje de abajo.
+4. Espera la respuesta. Sin una respuesta clara, se decide de nuevo si se publica.
+5. Publica: **primero la 1.15** (el tutorial; antes del juego va su servidor de cuentas) y después la
+   **1.15.1**.
+
+Si el juego empieza a ganar dinero, o se anuncia como juego para niños, **primero** se revisan otra vez las
+reglas de privacidad infantil. Podrían obligar a publicar datos de quien lo opera. El detalle está en el
+[diseño](superpowers/specs/2026-12-29-metricas-design.md).
+
+### Mensaje para GameAnalytics
+
+**Mándalo solo después de decidir**, porque declara que el juego se trate como infantil. Va desde el correo del
+estudio a `privacy@gameanalytics.com`. Antes de enviarlo, cambia `[number]` por el número del juego.
+
+> Subject: Child-directed game notice, Mini Rumble
+>
+> Hello,
+>
+> Mini Rumble is a free browser game with no ads, using your JavaScript SDK 5.1.0.
+> Children are likely to play it, so we want it to be treated as child-directed.
+>
+> Game name: Mini Rumble
+> Game ID: [number]
+>
+> (a) Please confirm that it is configured this way. Does this remove any dashboard, funnel or retention report on the free plan?
+> (b) Is any other step needed for the JavaScript SDK? As far as we can see, it has no advertising identifier setting.
+> (c) The random user ID is stored only in the player's browser. How do we delete a player's data if they cannot give it to us?
+> (d) Are truncated IP addresses kept for about five days, as your FAQ says, or up to thirty, as your Privacy Notice says?
+>
+> Thank you.
+
+Qué dice, línea por línea:
+
+- Asunto: aviso de juego para niños, Mini Rumble.
+- Hola.
+- Mini Rumble es un juego de navegador gratis y sin anuncios, con su programa para JavaScript 5.1.0.
+- Es probable que lo jueguen niños, así que queremos que se trate como juego para niños.
+- Nombre del juego y número del juego.
+- (a) Confirmen que quedó configurado así. ¿Se pierde algún tablero, embudo o informe de regreso del plan gratis?
+- (b) ¿Hace falta otro paso para el programa de JavaScript? Según vemos, no tiene ajuste de identificador de publicidad.
+- (c) El número al azar solo está en el navegador de quien juega. ¿Cómo borramos sus datos si no nos lo puede dar?
+- (d) La dirección de internet recortada, ¿se guarda unos cinco días (preguntas frecuentes) o hasta treinta (aviso de privacidad)?
+- Gracias.
 
 ## Ponerlo a funcionar
 
@@ -86,9 +128,12 @@ pruebas de GitHub.
 
 ### 3. Comprobar que quedó
 
-Abre el juego publicado y entra a **Configuración**. Si aparece la casilla **«Mandar datos de uso»**, las
-claves están puestas. Si no aparece, revisa las claves (o tu navegador pide no ser seguido, o estás en
-Europa). Luego mira en GameAnalytics que llegue tu visita.
+Solo funciona con la 1.15.1 ya publicada. Abre el juego y entra a **Configuración**: si aparece la casilla
+**«Mandar datos de uso»**, las claves tienen el largo correcto, pero eso no asegura que sean las buenas. **La
+prueba de verdad es ver tu visita en GameAnalytics.**
+
+Si la casilla no aparece, puede ser que falten las claves o estén mal copiadas, que el navegador pida no ser
+seguido o no deje guardar, o que el aparato tenga zona horaria de Europa o UTC (sin lugar).
 
 ## Cómo no contarte
 
@@ -118,7 +163,8 @@ Con `?de=tiktok-3`, el origen queda en `tiktok` y además se manda `llegada:tikt
 **la primera vez** que la persona llegó; `llegada:` se manda cada vez que se abre un enlace así.
 
 `compartir` lo pone solo el botón Compartir del juego. Sin `?de=`, el origen se adivina por la página
-anterior (una red, itch.io, un buscador) o queda en `directo`. Muchas aplicaciones no dicen de dónde
+anterior (una red, itch.io, un buscador). Si es otra página, queda en `otro`; si no hay ninguna, en
+`directo`. Muchas aplicaciones no dicen de dónde
 vienes, así que usa siempre el enlace con `?de=`.
 
 ## Qué se manda
@@ -133,7 +179,7 @@ agrega estos avisos (los llaman **eventos**):
 | Dónde se atoran en el tutorial | `tutorial:empieza`, `tutorial:paso:<lección>`, `tutorial:termina`, `tutorial:salta` | Durante el tutorial |
 | Qué se juega fuera del torneo y los retos | `pelea:empieza:<modo>` | Al empezar. Modos: `solo`, `royale`, `dos` |
 | Si ganan o pierden contra la computadora | `pelea:termina:<solo o royale>:<gana o pierde>` | Al terminar |
-| Partidas entre dos personas terminadas | `pelea:termina:dos:fin` | Al terminar (incluye Battle Royale de 2) |
+| Partidas entre dos personas terminadas | `pelea:termina:<dos o royale>:fin` | Al terminar. Un Battle Royale de 2 personas cuenta como `royale` |
 | Qué rival del torneo frena | `torneo:<rival>` | Empieza, gana o pierde |
 | Uso de los retos | `reto` (del día) y `semanal` | Empieza, gana o pierde |
 | Si se quedan | `hito:pelea1`, `hito:pelea3` | Al terminar la 1.ª y la 3.ª pelea en ese navegador, sin contar el tutorial |
@@ -185,9 +231,9 @@ aparece en el segundo paso aunque siga jugando.
 - Dos personas en el mismo aparato cuentan como una; una persona en dos aparatos, como dos.
 - «Instalada» puede incluir a quien usa pantalla completa con F11 en la computadora.
 - `carga` mide hasta que el juego arranca, sin contar el dibujo del primer cuadro: se siente un poco más.
-- Si alguien pide borrar sus datos, se escribe a `privacy@gameanalytics.com` con el nombre del juego, lo que
-  pide y su identificador. Ese identificador es el número guardado en su navegador; si ya apagó la casilla,
-  se borró de ahí.
+- Borrar los datos de una persona: piden escribir a `privacy@gameanalytics.com` con el nombre del juego, lo
+  que se pide y su identificador (el número al azar de su navegador). **El juego no enseña ese número**, y al
+  apagar la casilla se borra. La pregunta (c) del mensaje es para resolverlo.
 
 ## Una vez al mes: apunta los números
 
@@ -202,7 +248,8 @@ Primera línea del archivo, y una línea nueva por mes:
 mes,personas,nuevas,regreso_dia1,regreso_dia7,minutos_de_juego,origen_principal,abren,terminan_tutorial,pelea1,pelea3,llegadas_por_enlace,comparten,errores,notas
 ```
 
-En `abren`, `terminan_tutorial`, `pelea1`, `pelea3` y `comparten` van **personas**. En `notas`, lo que hiciste
+En `abren`, `terminan_tutorial`, `pelea1`, `pelea3`, `llegadas_por_enlace`, `comparten` y `errores` van
+**personas**. En `notas`, lo que hiciste
 ese mes (por ejemplo, qué videos subiste).
 
 ## Para quien mantiene el código

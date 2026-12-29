@@ -694,5 +694,5 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - Claves en `VITE_GA_KEY` y `VITE_GA_SECRET`, fuera del repositorio; sin ellas no se mide. Guía en
     `docs/metricas.md`, diseño en `docs/superpowers/specs/2026-12-29-metricas-design.md`.
   - Pruebas de reglas en `tests/rules/` y de navegador con `npm run test:metricas`.
-  - **Falta para publicar:** respuesta del soporte sobre juegos con niños, publicar antes la 1.15 y una
+  - **Falta para publicar:** decidir si se declara juego para niños, la respuesta de GameAnalytics, publicar antes la 1.15 y una
     visita real desde Cloudflare y otra desde itch.io.
