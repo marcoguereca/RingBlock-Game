@@ -78,6 +78,7 @@ import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
 import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
 import { getLang, resolveLang, t } from '../i18n';
+import type { Metrics } from '../metrics/metrics';
 import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
@@ -193,8 +194,13 @@ export class Game {
   private records: RecordsPanel | null = null;
   /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
   private readonly onVisibility = () => {
-    if (document.visibilityState === 'hidden') this.syncCloud(true);
-    else void this.cloud?.start().then(() => this.account?.paint());
+    if (document.visibilityState === 'hidden') {
+      this.metrics.hidden();
+      this.syncCloud(true);
+    } else {
+      this.metrics.visible();
+      void this.cloud?.start().then(() => this.account?.paint());
+    }
   };
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
@@ -253,7 +259,10 @@ export class Game {
   private readonly intro = new IntroView((kind) => this.introSound(kind));
   private introUi!: IntroScreen;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly metrics: Metrics,
+  ) {
     this.renderer = createRenderer(canvas);
     // Cielo y lejanía color papel, como un grabado antiguo: el mar se pierde en el papel.
     this.scene.background = new THREE.Color(0xefe4cc);
@@ -449,7 +458,7 @@ export class Game {
         }
       },
       () => this.testSound(),
-      false,
+      this.metrics.available,
     );
     this.pauseMenu = new PauseMenu(
       document,
@@ -529,6 +538,7 @@ export class Game {
   private applySettings(s: Settings, save: boolean): boolean {
     this.settings = s;
     const saved = !save || saveSettings(browserStorage(), s);
+    if (save) this.metrics.setOn(s.usage);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -1038,6 +1048,8 @@ export class Game {
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
   private onMatchOver(): void {
     if (this.run) return; // el reto muestra su propio resultado
+    this.countFight('termina');
+    this.metrics.fightOver();
     const reward = document.getElementById('match-reward')!;
     const rematchBtn = document.getElementById('rematch-button')!;
     const menuBtn = document.getElementById('menu-button')!;
@@ -1085,9 +1097,23 @@ export class Game {
     rematchBtn.firstChild!.textContent = `${trip ? t('result.goTo', { phase: phaseName(phaseOf(this.tourIndex! + 1).id) }) : t(next ? 'result.nextRival' : 'result.rematchWord')} `;
   }
 
+  /** Le cuenta al medidor que empezó o terminó una pelea (los retos van aparte). */
+  private countFight(step: 'empieza' | 'termina'): void {
+    const won = this.bout.matchWinner === 0;
+    if (this.tourIndex !== null) {
+      this.metrics.progress(step === 'empieza' ? step : won ? 'gana' : 'pierde', 'torneo', RIVALS[this.tourIndex].id);
+      return;
+    }
+    const two = this.royale ? this.royale.people === 2 : this.opponent.kind === 'local';
+    const mode = this.royale ? 'royale' : two ? 'dos' : 'solo';
+    // Entre dos personas no hay un ganador «de casa».
+    this.metrics.track(step === 'empieza' ? `pelea:empieza:${mode}` : `pelea:termina:${mode}:${two ? 'fin' : won ? 'gana' : 'pierde'}`);
+  }
+
   private startBout(mode: ModeId): void {
     this.prize.close();
     this.newBout(mode);
+    this.countFight('empieza');
     this.screen = 'playing';
     this.menu.hide();
     this.select.hide();
@@ -1105,6 +1131,7 @@ export class Game {
     }
     this.prize.close();
     this.bout = rematch(this.bout, this.takeSeed());
+    this.countFight('empieza');
     this.makeBrain();
     this.screen = 'playing';
     this.menu.hide();
@@ -1194,6 +1221,7 @@ export class Game {
     const keep = this.progress.tutorial === 2 && !isHalfway(storage) ? this.progress.builds.brick : null;
     const { pendingMode } = this;
     const pick = this.picks[0];
+    this.metrics.track('tutorial:empieza');
     this.pendingMode = 'arcade';
     this.picks[0] = 'brick';
     const save = (p: Progress) => saveProgress(storage, (this.progress = p));
@@ -1228,7 +1256,9 @@ export class Game {
         this.tourIndex = null;
         this.showTournament('arcade');
       },
+      step: (id) => this.metrics.track(`tutorial:paso:${id}`),
       end: (skipped) => {
+        this.metrics.track(skipped ? 'tutorial:salta' : 'tutorial:termina');
         this.tutorial = null;
         setHalfway(storage, false);
         this.pendingMode = pendingMode;
@@ -1451,6 +1481,7 @@ export class Game {
 
   private startRun(run: Run, note: string, bout: (arena: typeof this.arena, player: ReturnType<typeof deriveStats>) => BoutState): void {
     const { c } = run;
+    this.metrics.progress('empieza', run.weekly ? 'semanal' : 'reto');
     this.challengePanel.hide();
     this.shopPanel.hide();
     this.prize.close();
@@ -1503,6 +1534,8 @@ export class Game {
   }
 
   private settleChallenge(): void {
+    this.metrics.progress(this.run!.verdict === 'won' ? 'gana' : 'pierde', this.run!.weekly ? 'semanal' : 'reto');
+    this.metrics.fightOver();
     if (this.run!.weekly) {
       this.settleWeekly();
       return;
@@ -1742,6 +1775,7 @@ export class Game {
       clipboard: navigator.clipboard ? (full) => navigator.clipboard.writeText(full) : undefined,
       oldCopy: (full) => oldCopy(document, full),
     }).then((result) => {
+      if (result === 'shared' || result === 'copied') this.metrics.track('compartir');
       if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
       else if (result === 'manual') this.challengePanel.note(`${text} ${SHARE_URL}`);
     });

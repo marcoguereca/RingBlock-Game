@@ -22,6 +22,8 @@ export interface TutorialHost {
   goTo(station: StationId): void;
   stationSpot(station: StationId): Spot | null;
   tournament(): void;
+  /** Empieza ese paso. */
+  step(id: string): void;
   /** Terminó (o se saltó: `skipped`). */
   end(skipped: boolean): void;
 }
@@ -146,6 +148,7 @@ export class Tutorial {
     const s = this.steps[++this.at];
     const { host } = this;
     this.doc.body.dataset.tutorial = s.id;
+    host.step(s.id);
     this.lesson = null;
     if (s.scene === 'fight') {
       const [me, rival] = host.stats(this.bladed);
