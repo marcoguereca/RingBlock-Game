@@ -18,6 +18,10 @@ const diag = (page: Page) => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS
 
 /** Abre el juego y pasa la pantalla de bienvenida. */
 async function open(page: Page): Promise<void> {
+  // El tutorial tiene su propia prueba: aquí ya está visto.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ringblock.progress')) localStorage.setItem('ringblock.progress', JSON.stringify({ version: 1, progress: { tutorial: 1 } }));
+  });
   await page.goto('/');
   await page.locator('#intro-play').click();
 }
@@ -186,6 +190,7 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
     }
   });
   await open(page);
+  await page.locator('#tut-skip').click(); // sin avance que leer, para el juego es la primera vez
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);

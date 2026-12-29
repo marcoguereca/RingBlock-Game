@@ -4,6 +4,16 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.15.0] — sin publicar
+
+- **Tutorial de la primera partida:** sale solo al picar Jugar. Enseña a moverse, embestir y sacar al rival,
+  y no avanza hasta que lo haces. Luego recorre el taller, el estadio y el torneo. Se puede saltar, y repetir
+  desde los controles o, en celular, desde la ayuda.
+- **Cuchillas laterales de Estreno**, de regalo al terminar la pelea guiada. Toman el color principal del
+  robot que las lleva y pegan igual que las de Brick, Speedy y Titan.
+- Al publicar, el servidor de cuentas va **antes** que el juego: el anterior no conoce estas cuchillas y las
+  quitaría de las partidas guardadas en internet.
+
 ## [1.14.0] — 2026-12-29
 
 - **Récords del reto del día:** podio de tres, cuarto y quinto, y tu lugar, cada quien con su robot y su

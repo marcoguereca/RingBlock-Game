@@ -43,14 +43,17 @@ import { RecordsPanel } from '../ui/recordsPanel';
 import { robotPhoto } from '../render/robotPhoto';
 import type { SaveData } from '../save/merge';
 import { version } from '../../package.json';
+import { Tutorial } from './Tutorial';
+import type { Lesson } from '../rules/tutorial';
+import { isHalfway, needsTutorial, setHalfway } from '../save/tutorial';
 import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
+import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, STARTER, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { grantSkin, isChampion, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { grantSkin, isChampion, markTutorial, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -125,6 +128,8 @@ export class Game {
   /** Reto del día en curso, o null en las demás peleas. */
   private run: Run | null = null;
   private weekly: Weekly = loadWeekly(browserStorage());
+  /** Tutorial en curso, o null. */
+  private tutorial: Tutorial | null = null;
   private readonly shopPanel: ShopPanel;
   private readonly shopView = new ShopView();
   /** La vitrina enseña la skin completa en vez de lo que ya tienes. */
@@ -303,7 +308,7 @@ export class Game {
     this.controls = new ControlsPanel(document, (open) => {
       this.panelOpen = open;
       this.input.clear();
-    });
+    }, () => this.startTutorial());
     this.menu = new Menu(
       document,
       (mode, opponent) => {
@@ -451,7 +456,8 @@ export class Game {
         resume: () => this.resume(),
         restart: () => {
           this.resume();
-          this.startRematch();
+          if (this.tutorial) this.tutorial.retry();
+          else this.startRematch();
         },
         settings: () => {
           this.pauseMenu.setVisible(false);
@@ -459,7 +465,8 @@ export class Game {
         },
         quit: () => {
           this.resume();
-          this.backFromMatch();
+          if (this.tutorial) this.tutorial.skip();
+          else this.backFromMatch();
         },
       },
       () => (this.userPaused ? this.resume() : this.pause()),
@@ -468,11 +475,14 @@ export class Game {
       document,
       (kind, text) => sendMessage({ kind, text, lang: getLang(), version, touch: this.isTouch }, messagesUrl(import.meta.env.DEV)),
       () => this.input.clear(),
+      () => this.startTutorial(),
     );
     this.startCloud();
     this.scene.add(this.intro.group);
     this.introUi = new IntroScreen(document, () => {
-      this.showIsland();
+      const first = !this.accountReturn && needsTutorial(this.progress, this.daily, this.weekly, isHalfway(browserStorage()));
+      if (first) this.startTutorial();
+      else this.showIsland();
       this.sfx.ui();
     });
     window.addEventListener('keydown', this.onGlobalKey);
@@ -559,6 +569,7 @@ export class Game {
    * haya pedido en el botón de cuchillas laterales.
    */
   private buildFor(player: number, id: FighterId = this.idAt(player)): Build {
+    if (this.tutorial?.lesson) return player > 0 ? stockBuild('speedy') : { ...stockBuild('brick'), laterales: this.tutorial.bladed ? STARTER : null };
     if (this.run && player > 0) {
       const r = RIVALS.find((x) => x.id === id)!;
       return stockBuild(r.id, !!r.blades);
@@ -781,7 +792,7 @@ export class Game {
       read: () => ({ progress: this.progress, daily: this.daily, weekly: this.weekly }),
       apply: (save) => this.applySave(save),
       // Ni a media pelea ni con el taller abierto.
-      canApply: () => this.screen === 'island' || this.screen === 'intro',
+      canApply: () => !this.tutorial && (this.screen === 'island' || this.screen === 'intro'),
     });
     this.account = new AccountPanel(
       document,
@@ -1175,6 +1186,96 @@ export class Game {
     return stepRun(daily.run, intent);
   }
 
+  /** Empieza el tutorial desde el principio (la primera vez, o al repetirlo). */
+  private startTutorial(): void {
+    const storage = browserStorage();
+    // Quien ya lo había terminado recupera su Brick como lo tenía armado.
+    const keep = this.progress.tutorial === 2 && !isHalfway(storage) ? this.progress.builds.brick : null;
+    const { pendingMode } = this;
+    const pick = this.picks[0];
+    this.pendingMode = 'arcade';
+    this.picks[0] = 'brick';
+    const save = (p: Progress) => saveProgress(storage, (this.progress = p));
+    const stats = (id: RobotId, blades = false) => deriveStats(buildParts({ ...stockBuild(id), laterales: blades ? STARTER : null }));
+    this.tutorial = new Tutorial(document, {
+      touch: this.isTouch,
+      arena: this.arena,
+      stats: (blades) => [stats('brick', blades), stats('speedy')],
+      fight: (lesson) => this.showLesson(lesson),
+      givePrize: () => {
+        if (this.progress.tutorial === 2) return; // ya son suyas: directo al taller
+        setHalfway(storage, true);
+        save(markTutorial(this.progress, 2));
+        this.prize.show({
+          image: this.thumbs(STARTER, 'laterales', 360, { carcasa: 'brick', paint: fighterPaint(this.progress, 'brick') }),
+          title: slotName('laterales'),
+          sub: t('tut.prize'),
+          still: this.settings.reducedMotion,
+        });
+        this.sfx.saved();
+      },
+      prizeOpen: () => this.prize.open,
+      garage: () => this.showGarage(),
+      island: () => this.showIsland(),
+      goTo: (id) => {
+        this.island.goTo(STATIONS.findIndex((s) => s.id === id));
+        this.updateStationCard();
+        this.sfx.ui();
+      },
+      stationSpot: (id) => this.island.spotOf(id, this.camera, this.canvas.clientWidth, this.canvas.clientHeight),
+      tournament: () => {
+        this.tourIndex = null;
+        this.showTournament('arcade');
+      },
+      end: (skipped) => {
+        this.tutorial = null;
+        setHalfway(storage, false);
+        this.pendingMode = pendingMode;
+        this.picks[0] = pick;
+        save(markTutorial(keep ? { ...this.progress, builds: { ...this.progress.builds, brick: keep } } : this.progress, 1));
+        if (skipped) this.showIsland();
+      },
+    });
+    this.tutorial.start();
+  }
+
+  /** Una lección del tutorial en el ring: Brick contra un rival que no molesta, en el mar. */
+  private showLesson(lesson: Lesson): void {
+    this.leaveChallenge();
+    this.intro.stop();
+    this.introUi.hide();
+    this.camera.userData.zoom = undefined; // la animación movió la cámara
+    this.garage.hide();
+    this.prize.close();
+    this.menu.hide();
+    this.select.hide();
+    this.islandUi.hide();
+    this.tournament.hide();
+    document.getElementById('match-over')!.hidden = true;
+    this.royale = null;
+    this.tourIndex = null;
+    this.blades = [null, null];
+    this.opponent = { kind: 'cpu', level: 'facil' };
+    this.setEnvironment('mar');
+    this.hud.setTip(null);
+    this.setPicks(['brick', 'speedy'], [fighterPaint(this.progress, 'brick'), 'original']);
+    this.bout = lesson.bout;
+    this.makeBrain();
+    this.input.clear();
+    this.accumulator = 0;
+    this.screen = 'playing';
+    this.shownMatch = null;
+  }
+
+  private stepTutorial(): void {
+    const lesson = this.tutorial!.lesson!;
+    const events = this.tutorial!.stepFight(this.personIntent(lesson.bout.match.robots[0], 1));
+    // Si ya pasó a otra lección, la pelea en pantalla es la nueva.
+    if (this.tutorial?.lesson !== lesson) return;
+    for (const e of events) this.onEvent(e);
+    this.bout = lesson.bout;
+  }
+
   private takeSeed(): number | undefined {
     const seed = this.nextSeed === 'fixed' ? undefined : (this.nextSeed ?? Math.floor(Math.random() * 2 ** 31));
     this.nextSeed = null;
@@ -1199,6 +1300,7 @@ export class Game {
   }
 
   private update(dt: number): void {
+    this.tutorial?.update();
     if (this.screen !== 'playing' || this.panelOpen || this.userPaused || this.settingsPanel.isOpen) return;
     this.elapsed += dt;
     // Battle Royale: si ya no queda ninguna persona en el ring, lo que falta se ve 3 veces más rápido.
@@ -1207,6 +1309,12 @@ export class Game {
     this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
+      if (this.tutorial) {
+        if (!this.tutorial.lesson) return; // el premio, sobre el ring
+        this.stepTutorial();
+        if (this.screen !== 'playing') return;
+        continue;
+      }
       const events = this.run?.daily ? this.stepDaily(this.run.daily) : this.stepOther();
       for (const e of events) this.onEvent(e);
       if (this.run && this.stepChallenge(events)) return;
@@ -1928,6 +2036,7 @@ export class Game {
       frame: this.frame,
       tick: b.match.tick,
       screen: this.screen,
+      tutorial: this.tutorial?.step ?? null,
       paused: this.userPaused,
       mode: b.mode.id,
       environment: this.env,
@@ -2029,6 +2138,15 @@ export class Game {
           this.settleChallenge();
           if (run.weekly) this.showShop();
           else this.showChallenge(run.c.day);
+          return { state: name };
+        }
+        if (name === 'tutorial-won') {
+          this.tutorial?.jump('round');
+          if (this.tutorial?.lesson) Object.assign(this.tutorial.lesson, { frozen: false, armed: true, done: true, after: 0 });
+          return { state: name };
+        }
+        if (name === 'tutorial') {
+          this.startTutorial();
           return { state: name };
         }
         if (name === 'shop') {
@@ -2146,6 +2264,7 @@ export class Game {
     this.royaleMenu.dispose();
     this.tournament.dispose();
     this.introUi.dispose();
+    this.tutorial?.dispose();
     this.prize.dispose();
     this.unfit();
     this.islandUi.dispose();

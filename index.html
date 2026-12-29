@@ -68,6 +68,7 @@
             </section>
           </div>
           <p class="general" data-i18n="controls.general"><kbd>Esc</kbd> o <kbd>P</kbd> Pausa · <kbd>R</kbd> Revancha (al terminar la partida)</p>
+          <button id="tutorial-again" type="button" data-i18n="tut.repeat">Repetir tutorial</button>
           <button id="controls-close" type="button" data-i18n="common.close">Cerrar</button>
         </div>
       </div>
@@ -147,6 +148,7 @@
       <div id="help" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
         <div class="panel help">
           <header>
+            <button id="help-tutorial" type="button" data-i18n="tut.repeat">Repetir tutorial</button>
             <button type="button" id="help-close" data-i18n="common.back">Volver</button>
             <h2 id="help-title" data-i18n="help.title">Dudas y quejas</h2>
           </header>
@@ -352,6 +354,18 @@
           <h2 id="prize-title"></h2>
           <p class="prize-sub"></p>
           <button type="button" class="primary" data-i18n="common.continue">Continuar <kbd>Enter</kbd></button>
+        </div>
+      </div>
+
+      <div id="tutorial" hidden>
+        <i id="tut-ring" hidden></i>
+        <div id="tut-box" role="dialog" aria-label="Tutorial" data-i18n-attr="aria-label:tut.title">
+          <p id="tut-text" aria-live="polite"></p>
+          <b id="tut-count"></b>
+          <div class="tut-actions">
+            <button type="button" id="tut-skip" data-i18n="tut.skip">Saltar tutorial</button>
+            <button type="button" id="tut-next" data-i18n="tut.next">Seguir</button>
+          </div>
         </div>
       </div>
 

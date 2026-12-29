@@ -146,3 +146,10 @@ Japón sigue México. Termina con Koi elegido y **¡Pelear!** listo. El jugador 
 - Se juega con Brick.
 - El filo claro de la cuchilla.
 - El estadio se enseña antes que el torneo, para terminar listo para pelear.
+
+## Ajustes al construirlo (2026-12-29)
+
+- **Textos:** pedido de Marco: que hasta un niño de 5 años los entienda, sin que suenen infantiles. Frases
+  cortas, palabras de todos los días y una sola idea por globo. Vale para cualquier texto nuevo del tutorial.
+- **Repetir en celular:** ahí no existe el botón de controles, así que **Repetir tutorial** también está en la
+  ayuda (botón «?»).

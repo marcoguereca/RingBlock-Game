@@ -98,7 +98,7 @@ export function createLesson(id: LessonId, arena: Arena, player: RobotStats, riv
 /** Pone a los dos robots en su lugar, sin perder lo que ya se cumplió. */
 function place(l: Lesson): void {
   const { me, rival } = LESSONS[l.id];
-  l.bout = createBout({ ...l.arena, starts: [me, rival] }, l.id === 'round' ? { ...MODES.arcade, hazards: false } : CALM, l.stats, undefined, null, 1);
+  l.bout = createBout({ ...l.arena, starts: [me, rival] }, l.id === 'round' ? { ...MODES.arcade, hazards: false } : { ...CALM, heat: l.id === 'heat' }, l.stats, undefined, null, 1);
   l.brain = createBrain(1, EASY, l.seed++);
   l.after = null;
   const robot = l.bout.match.robots[0];

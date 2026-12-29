@@ -439,6 +439,25 @@ export class IslandView {
     s.tag.material.opacity = disabled ? 0.45 : 1;
   }
 
+  /** Dónde se ve una estación (su lugar, su objeto y su letrero), en pixeles de una pantalla de w × h. */
+  spotOf(id: StationId, camera: THREE.PerspectiveCamera, w: number, h: number): { x: number; y: number; w: number; h: number } {
+    const s = this.stations.find((o) => o.info.id === id)!;
+    const p = new THREE.Vector3();
+    const { x, y, z } = s.tag.position;
+    const points = ([[s.info.at[0], 0.2, s.info.at[1]], [s.info.prop[0], 0.3, s.info.prop[1]], [s.info.prop[0], 1.6, s.info.prop[1]], [x, y, z]] as const).map(([px, py, pz]) => {
+      p.set(px, py, pz).project(camera);
+      return [((p.x + 1) / 2) * w, ((1 - p.y) / 2) * h];
+    });
+    const xs = points.map((q) => q[0]);
+    const ys = points.map((q) => q[1]);
+    const pad = h * 0.05;
+    // Que quepa también el letrero cuando todo queda en una columna.
+    const wide = Math.max(Math.max(...xs) - Math.min(...xs) + 2 * pad, h * 0.32);
+    const left = (Math.min(...xs) + Math.max(...xs) - wide) / 2;
+    const top = Math.min(...ys) - pad;
+    return { x: left, y: top, w: wide, h: Math.max(...ys) + pad - top };
+  }
+
   /**
    * Estación tocada: la más cercana al dedo en la pantalla (su plataforma, su objeto o su letrero),
    * si está a menos de ~1/8 del alto de la pantalla. Así no hay que atinarle a un bloque chiquito.

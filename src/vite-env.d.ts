@@ -4,6 +4,7 @@ interface ThreeGameDiagnostics {
   frame: number;
   tick: number;
   screen: string;
+  tutorial: string | null;
   paused: boolean;
   mode: string;
   /** Lugar de la pelea (mar, bambu, volcan...). */

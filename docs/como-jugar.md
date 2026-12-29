@@ -2,6 +2,12 @@
 
 **Objetivo:** sacar del ring al robot rival (o a todos, en Battle Royale). Gana la partida quien gane 2 asaltos.
 
+## La primera vez
+
+Al picar **Jugar** sale un tutorial: una pelea guiada, un regalo (las cuchillas laterales de **Estreno**) y un
+paseo por el taller, el estadio y el torneo. **Saltar tutorial** lo quita, pero sin el regalo. Para repetirlo:
+botón de controles en computadora o botón **?** en celular.
+
 ## Controles
 
 | | Jugador 1 | Jugador 2 |
