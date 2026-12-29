@@ -1,6 +1,8 @@
 import { TICK_RATE } from '../data/timing';
 import { timeLeftTicks, type BoutState } from '../rules/bout';
 import { t } from '../i18n';
+import type { MatchState, ModeConfig } from '../rules/types';
+import type { WaitRoom } from '../game/waitRoom';
 
 // HUD de la pelea: reloj, asalto, marcador, barras de carga, cuenta regresiva y avisos.
 // Solo lee el estado de la partida; no contiene reglas.
@@ -14,6 +16,9 @@ export interface Seat {
   /** El título si gana la partida. */
   wins: string;
 }
+
+/** La marca como se lee: bloques, o segundos con un decimal. */
+const amount = (game: 'paint' | 'falling', value: number) => (game === 'paint' ? value : (value / TICK_RATE).toFixed(1));
 
 export class Hud {
   private readonly bars: HTMLElement[];
@@ -83,10 +88,52 @@ export class Hud {
     this.last = '';
   }
 
-  update(bout: BoutState): void {
-    const { match, mode } = bout;
+  /** Colores de las tarjetas (los del piso pintado); sin nada, los de siempre. */
+  setColors(colors: string[] = []): void {
+    this.cards.forEach((card, i) => (colors[i] ? card.style.setProperty('--c', colors[i]) : card.style.removeProperty('--c')));
+  }
 
-    // Barras de carga (cambian cada cuadro).
+  /** El marcador de la sala de espera. */
+  updateWait(room: WaitRoom, bout: BoutState): void {
+    this.showBars(room.match, bout.mode);
+    const { game, score, result, phase } = room;
+    const secs = game === 'paint' ? Math.ceil(room.clock / TICK_RATE) : Math.floor(room.clock / TICK_RATE);
+    const best = room.bestOf(game);
+    const go = phase === 'play' && room.sinceStart < GO_TICKS;
+    const key = ['wait', game, room.round, phase, secs, score?.join(), best, go].join(';');
+    if (key === this.last) return;
+    this.last = key;
+
+    this.clock.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    this.clock.classList.toggle('low', game === 'paint' && phase === 'play' && secs <= 5);
+    this.roundLabel.textContent = t(`wait.${game}`);
+    this.modeLabel.textContent = best ? t(`wait.best.${game}`, { n: amount(game, best) }) : t('wait.noBest');
+    this.cards[1].hidden = !score;
+    this.names[0].textContent = score ? t('wait.you', { n: score[0] }) : t('wait.me');
+    if (score) this.names[1].textContent = t('wait.cpu', { n: score[1] });
+    this.pips.forEach((list) => list.forEach((p) => (p.hidden = true)));
+    this.alert.hidden = true;
+    this.matchOver.hidden = true;
+
+    let title = '';
+    let sub = '';
+    if (phase === 'ready') [title, sub] = [t(`wait.${game}`), t(`wait.${game}.how`)];
+    else if (go) title = t('hud.go');
+    else if (result) {
+      const { value, rival, fresh } = result;
+      const text = t(game === 'paint' ? 'wait.painted' : 'wait.lasted', { n: amount(game, value) });
+      title = rival === null ? text : t(value > rival ? 'wait.won' : value < rival ? 'wait.lost' : 'wait.tie');
+      sub = [rival === null ? '' : text, fresh ? t('wait.fresh') : ''].filter(Boolean).join(' · ');
+    }
+    this.callout.hidden = !title;
+    this.calloutTitle.textContent = title;
+    this.calloutSub.textContent = sub;
+    this.calloutTitle.dataset.who = '';
+    this.callout.dataset.kind = 'result';
+  }
+
+  /** Barras de carga y calor (cambian cada cuadro). */
+  private showBars(match: MatchState, mode: ModeConfig): void {
     match.robots.forEach((r, i) => {
       const bar = this.bars[i];
       if (!bar) return;
@@ -98,6 +145,11 @@ export class Hud {
       heat.parentElement!.parentElement!.hidden = !mode.heat;
       heat.style.transform = `scaleX(${r.heat.toFixed(3)})`;
     });
+  }
+
+  update(bout: BoutState): void {
+    const { match, mode } = bout;
+    this.showBars(match, mode);
 
     // El resto solo se toca cuando cambia algo visible.
     const secs = Math.ceil(timeLeftTicks(bout) / TICK_RATE);

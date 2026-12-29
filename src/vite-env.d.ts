@@ -5,6 +5,8 @@ interface ThreeGameDiagnostics {
   tick: number;
   screen: string;
   tutorial: string | null;
+  /** Sala de espera: minijuego, momento, vuelta, marca que llevas y bloques avisados. */
+  wait: { game: string; phase: string; round: number; value: number; floor: number } | null;
   paused: boolean;
   mode: string;
   /** Lugar de la pelea (mar, bambu, volcan...). */

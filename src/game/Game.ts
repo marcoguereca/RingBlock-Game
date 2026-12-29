@@ -33,7 +33,7 @@ import { RobotView } from '../render/robotView';
 import { parseArena } from '../rules/arena';
 import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
 import { boostStats, deriveStats } from '../rules/stats';
-import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig, type RobotState } from '../rules/types';
+import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig, type RobotState, RobotStats } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
 import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
@@ -53,7 +53,7 @@ import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
 import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, STARTER, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { grantSkin, isChampion, markTutorial, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { recordWait, grantSkin, isChampion, markTutorial, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
@@ -62,6 +62,9 @@ import { IslandScreen } from '../ui/islandScreen';
 import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
 import { TourView } from '../render/tourView';
 import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
+import { OnlinePanel } from '../ui/onlinePanel';
+import { WaitRoom } from './waitRoom';
+import { floorColor, paintRival } from '../data/floorColors';
 import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
@@ -125,6 +128,15 @@ export class Game {
   private readonly royaleMenu: RoyaleMenu;
   /** Battle Royale en curso (o por empezar), o null en las peleas de 2. */
   private royale: RoyaleSetup | null = null;
+  private readonly onlinePanel: OnlinePanel;
+  /** Se está eligiendo robot para jugar en línea. */
+  private online = false;
+  /** Sala de espera en curso, o null. */
+  private wait: WaitRoom | null = null;
+  /** Colores del piso en la sala de espera: el mío y el de la computadora. */
+  private waitColors: [number, number] = [0, 0];
+  /** Robot que tenía el segundo lugar, para devolverlo al salir de la sala. */
+  private waitSeat: FighterId = 'titan';
   /** Reto del día en curso, o null en las demás peleas. */
   private run: Run | null = null;
   private weekly: Weekly = loadWeekly(browserStorage());
@@ -353,6 +365,18 @@ export class Game {
       this.sfx.ui();
       this.showChallenge();
     });
+    this.onlinePanel = new OnlinePanel(
+      document,
+      () => {
+        this.sfx.ui();
+        this.pickOnline();
+      },
+      () => {
+        this.sfx.ui();
+        this.pickLocal();
+      },
+      () => this.showIsland(),
+    );
     this.royaleMenu = new RoyaleMenu(
       document,
       (setup) => this.startRoyale(setup),
@@ -382,9 +406,8 @@ export class Game {
         this.pendingMode = mode;
         this.sfx.ui();
       },
-      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.challengePanel.visible,
+      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.onlinePanel.visible || this.challengePanel.visible,
     );
-    if (this.isTouch) this.island.setDisabled(STATIONS.findIndex((s) => s.id === 'dos'), true);
     this.select = new SelectScreen(
       document,
       (picks, paints, blades) => {
@@ -395,10 +418,12 @@ export class Game {
       (picks, paints, blades) => {
         this.blades = blades;
         this.choose(picks, paints);
-        this.startBout(this.pendingMode);
+        if (this.online) this.startWait();
+        else this.startBout(this.pendingMode);
       },
       () => {
-        if (this.royale) this.showRoyale();
+        if (this.online) this.showOnline();
+        else if (this.royale) this.showRoyale();
         else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
         else if (this.opponent.kind === 'cpu') this.showLevel();
         else this.showIsland();
@@ -456,7 +481,8 @@ export class Game {
         resume: () => this.resume(),
         restart: () => {
           this.resume();
-          if (this.tutorial) this.tutorial.retry();
+          if (this.wait) this.wait.retry();
+          else if (this.tutorial) this.tutorial.retry();
           else this.startRematch();
         },
         settings: () => {
@@ -646,8 +672,9 @@ export class Game {
     if (this.opponent.kind === 'local' && isOriginal(picks[1] as RobotId)) this.p2Paints[picks[1] as RobotId] = paints[1];
   }
 
-  private showSelect(mode: ModeId): void {
+  private showSelect(mode: ModeId, online = false): void {
     this.leaveChallenge();
+    this.online = online;
     this.garage.hide(); // se puede llegar desde el taller con el panel de admin
     this.prize.close();
     this.pendingMode = mode;
@@ -677,8 +704,10 @@ export class Game {
       canBlades: [this.canBlades(0), this.canBlades(1)],
       paints: [this.progress.paints, p2],
       unlocked: unlockedPaints(this.progress),
-      solo: royale?.people === 1,
-      hint: royale
+      solo: this.online || royale?.people === 1,
+      hint: this.online
+        ? t('wait.pick')
+        : royale
         ? t(royale.people === 1 ? 'select.royale.one' : 'select.royale.two', { names: this.rivals.map((id) => fighterName(this.progress, id)).join(', ') })
         : undefined,
       cpuLabel: royale
@@ -712,6 +741,83 @@ export class Game {
   }
 
   /** Panel de Battle Royale, encima del estadio. */
+  /** «2 jugadores»: en línea o en este teclado. */
+  private showOnline(): void {
+    this.showIsland();
+    if (this.isTouch) return;
+    this.screen = 'menu';
+    this.onlinePanel.show(stationName('dos'));
+  }
+
+  private pickLocal(): void {
+    this.onlinePanel.hide();
+    this.opponent = { kind: 'local' };
+    this.tourIndex = null;
+    this.royale = null;
+    this.blades = [null, null];
+    this.showSelect(this.pendingMode);
+  }
+
+  /** Elegir robot para jugar en línea: siempre en Arcade, sin cambiar las reglas elegidas en el estadio. */
+  private pickOnline(): void {
+    this.onlinePanel.hide();
+    this.opponent = { kind: 'cpu', level: 'normal' };
+    this.tourIndex = null;
+    this.royale = null;
+    this.blades = [null, null];
+    const { pendingMode } = this;
+    this.showSelect('arcade', true);
+    this.pendingMode = pendingMode;
+  }
+
+  /** La sala de espera: minijuegos hasta que llegue un rival. */
+  private startWait(): void {
+    const mine = floorColor(this.buildFor(0).carcasa, this.paints[0]);
+    const cpu = paintRival(mine);
+    this.waitSeat = this.picks[1];
+    this.setPicks([this.picks[0], cpu.robot], [this.paints[0], cpu.paint]);
+    this.waitColors = [mine, floorColor(cpu.robot, cpu.paint)];
+    this.startBout('arcade');
+    this.hud.setTip(null);
+    this.hud.setNote(t('wait.room'));
+    this.hud.setColors(this.waitColors.map((c) => `#${c.toString(16).padStart(6, '0')}`));
+    const stats = [0, 1].map((i) => deriveStats(buildParts(this.buildFor(i)))) as [RobotStats, RobotStats];
+    this.wait = new WaitRoom(
+      stats,
+      this.progress.waitBest,
+      (game, value) => saveProgress(browserStorage(), (this.progress = recordWait(this.progress, game, value))),
+      () => this.takeSeed() ?? 1,
+    );
+    this.showWait();
+  }
+
+  private stepWait(): void {
+    const room = this.wait!;
+    const { round, phase } = room;
+    for (const e of room.step(this.personIntent(room.match.robots[0], 1))) this.onEvent(e);
+    if (room.phase !== phase && room.phase === 'result' && room.result!.fresh) this.sfx.saved();
+    if (room.round !== round) this.input.clear();
+    this.showWait();
+  }
+
+  /** La pelea en pantalla es la del minijuego. */
+  private showWait(): void {
+    const room = this.wait!;
+    this.bout.match = room.match;
+    this.bout.warning = room.warning;
+    this.arenaView.setOwners(room.owner, this.waitColors);
+  }
+
+  private leaveWait(): void {
+    this.online = false;
+    if (!this.wait) return;
+    this.wait.stop();
+    this.wait = null;
+    this.picks[1] = this.waitSeat;
+    this.arenaView.setOwners(null);
+    this.hud.setColors();
+  }
+
   private showRoyale(): void {
     this.showIsland();
     this.screen = 'menu';
@@ -850,6 +956,7 @@ export class Game {
     this.leaveChallenge();
     this.royale = null;
     this.royaleMenu.hide();
+    this.onlinePanel.hide();
     this.prize.close();
     this.intro.stop();
     this.introUi.hide();
@@ -897,8 +1004,7 @@ export class Game {
       garaje: t('card.workshop'),
       config: t('card.settings'),
     };
-    const can = !(st.id === 'dos' && this.isTouch);
-    this.islandUi.setStation(stationName(st.id), desc[st.id], can);
+    this.islandUi.setStation(stationName(st.id), desc[st.id], true);
   }
 
   /** Entrar a la estación donde está el robot. */
@@ -922,15 +1028,9 @@ export class Game {
         this.showRoyale();
         break;
       case 'dos':
-        if (this.isTouch) {
-          this.islandUi.note(t('card.twoNote'));
-          return;
-        }
-        this.opponent = { kind: 'local' };
-        this.tourIndex = null;
-        this.royale = null;
-        this.blades = [null, null];
-        this.showSelect(this.pendingMode);
+        // En celular no hay teclado que compartir: directo a elegir robot.
+        if (this.isTouch) this.pickOnline();
+        else this.showOnline();
         break;
       case 'garaje':
         this.showGarage();
@@ -1298,7 +1398,7 @@ export class Game {
       disposeObject3D(v.root);
     }
     this.views = match.robots.map((r) => {
-      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : t('tag.player', { n: r.id + 1 }), this.paints[r.id]);
+      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : t('tag.player', { n: r.id + 1 }), this.paints[r.id], this.wait ? this.waitColors[r.id] : undefined);
       v.snapTo(match, r);
       this.scene.add(v.root);
       return v;
@@ -1315,6 +1415,10 @@ export class Game {
     this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
+      if (this.wait) {
+        this.stepWait();
+        continue;
+      }
       if (this.tutorial) {
         if (!this.tutorial.lesson) return; // el premio, sobre el ring
         this.stepTutorial();
@@ -1556,6 +1660,7 @@ export class Game {
 
   /** Deja todo como en una pelea normal. */
   private leaveChallenge(): void {
+    this.leaveWait();
     if (this.run) this.royale = null;
     this.run = null;
     this.hud?.setNote(null);
@@ -1971,10 +2076,11 @@ export class Game {
     this.garagePreview.root.visible = inGarage;
     if (inGarage) this.garagePreview.update(dt, performance.now() / 1000);
     this.previews.forEach((p, i) => {
-      p.root.visible = selecting && !(i === 1 && this.royale?.people === 1);
+      p.root.visible = selecting && !(i === 1 && (this.online || this.royale?.people === 1));
       if (selecting) p.update(dt, performance.now() / 1000);
     });
-    if (this.screen === 'playing') this.hud.update(this.bout);
+    if (this.screen === 'playing' && this.wait) this.hud.updateWait(this.wait, this.bout);
+    else if (this.screen === 'playing') this.hud.update(this.bout);
     this.updateTouch();
     // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
     // En Arcade se apura cuando el ring está por encogerse.
@@ -2044,6 +2150,7 @@ export class Game {
       tick: b.match.tick,
       screen: this.screen,
       tutorial: this.tutorial?.step ?? null,
+      wait: this.wait && { game: this.wait.game, phase: this.wait.phase, round: this.wait.round, value: this.wait.value, floor: this.wait.warning.length },
       paused: this.userPaused,
       mode: b.mode.id,
       environment: this.env,
@@ -2269,6 +2376,7 @@ export class Game {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.menu.dispose();
     this.royaleMenu.dispose();
+    this.onlinePanel.dispose();
     this.tournament.dispose();
     this.introUi.dispose();
     this.tutorial?.dispose();

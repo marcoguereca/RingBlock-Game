@@ -33,8 +33,7 @@ export class RobotView {
   private lastX = 0;
   private lastZ = 0;
 
-  constructor(readonly id: number, build: Build = stockBuild('speedy'), tag = `J${id + 1}`, paint: PaintId = 'original') {
-    const color = PLAYER_COLORS[id % PLAYER_COLORS.length];
+  constructor(readonly id: number, build: Build = stockBuild('speedy'), tag = `J${id + 1}`, paint: PaintId = 'original', color = PLAYER_COLORS[id % PLAYER_COLORS.length]) {
     this.model = buildLook(build, paint);
     this.tilt.add(this.model.root);
     this.root.add(this.tilt);

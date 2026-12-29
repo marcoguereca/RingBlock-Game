@@ -26,6 +26,8 @@ export interface Progress {
   skins: Record<SkinId, SkinPiece[]>;
   /** Tutorial: 0 = no visto, 1 = visto, 2 = completado (con las cuchillas de estreno). */
   tutorial: TutorialState;
+  /** Mejores marcas de la sala de espera: casillas pintadas y pasos aguantados. 0 = sin marca. */
+  waitBest: { paint: number; falling: number };
 }
 
 export type TutorialState = 0 | 1 | 2;
@@ -85,6 +87,9 @@ export function deleteCombo(p: Progress, id: FighterId): Progress {
   return { ...p, saved: p.saved.filter((c) => `c:${c.id}` !== id) };
 }
 
+/** Casillas del ring clásico: no se puede pintar más que eso. */
+const RING_TILES = 69;
+
 export function newProgress(): Progress {
   return {
     beaten: 0,
@@ -94,12 +99,18 @@ export function newProgress(): Progress {
     saved: [],
     skins: newSkins(),
     tutorial: 0,
+    waitBest: { paint: 0, falling: 0 },
   };
 }
 
 /** Anota el tutorial. Nunca baja: las cuchillas ganadas no se pierden. */
 export function markTutorial(p: Progress, state: TutorialState): Progress {
   return state > p.tutorial ? { ...p, tutorial: state } : p;
+}
+
+/** Anota una marca de la sala de espera. Solo suben. */
+export function recordWait(p: Progress, game: 'paint' | 'falling', value: number): Progress {
+  return value > p.waitBest[game] ? { ...p, waitBest: { ...p.waitBest, [game]: value } } : p;
 }
 
 const newSkins = () => Object.fromEntries(SKIN_IDS.map((id) => [id, [] as SkinPiece[]])) as Record<SkinId, SkinPiece[]>;
@@ -184,6 +195,9 @@ export function sanitizeProgress(raw: unknown): Progress {
     out.beaten = Math.min(RIVALS.length, Math.max(0, Math.floor(r.beaten)));
   }
   if (r.tutorial === 1 || r.tutorial === 2) out.tutorial = r.tutorial;
+  const best = (r.waitBest && typeof r.waitBest === 'object' ? r.waitBest : {}) as Record<string, unknown>;
+  const mark = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+  out.waitBest = { paint: Math.min(RING_TILES, mark(best.paint)), falling: mark(best.falling) };
   // Cada rival ya vencido cuenta al menos una victoria (así llegan los guardados de la 1.2).
   const wins = record(r.wins);
   RIVAL_IDS.forEach((id, i) => {

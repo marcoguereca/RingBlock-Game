@@ -90,6 +90,10 @@ export class ArenaView {
     roughness: 0.6,
   });
 
+  /** «Pinta el piso»: de quién es cada casilla y el color de cada quien. null = ring normal. */
+  private owner: readonly (readonly (0 | 1 | null)[])[] | null = null;
+  private readonly ownerMats = [0, 1].map(() => new THREE.MeshStandardMaterial({ emissiveIntensity: 0.35, roughness: 0.6 }));
+
   constructor(private readonly base: Arena) {
     this.group.name = 'arena';
     const tileGeo = new THREE.BoxGeometry(0.98, TILE_HEIGHT, 0.98);
@@ -145,6 +149,14 @@ export class ArenaView {
     this.blinkSpeed = on ? 5 : 18;
   }
 
+  setOwners(owner: typeof this.owner, colors: readonly [number, number] = [0, 0]): void {
+    this.owner = owner;
+    this.ownerMats.forEach((m, i) => {
+      m.color.setHex(colors[i]);
+      m.emissive.setHex(colors[i]);
+    });
+  }
+
   /** `current` = casillas que siguen en pie este asalto; `warning` = las que van a caerse. */
   update(current: Arena, warning: readonly { x: number; y: number }[], time: number, dt: number, hazards: TileHazards = NO_HAZARDS): void {
     const key = (c: { x: number; y: number }) => c.y * current.width + c.x;
@@ -183,7 +195,7 @@ export class ArenaView {
                   ? hazards.wet
                     ? this.dripMat
                     : this.frostMat
-                  : t.baseMat;
+                  : this.materialOf(t);
         continue;
       }
       if (gone.has(k)) {
@@ -212,6 +224,11 @@ export class ArenaView {
       if (t.mesh.position.y < WATER_Y - 6) t.mesh.visible = false;
       this.syncColumn(t);
     }
+  }
+
+  private materialOf(t: TileView): THREE.Material {
+    const o = this.owner?.[t.y]?.[t.x] ?? null;
+    return o === null ? t.baseMat : this.ownerMats[o];
   }
 
   /** Pone la columna de piedra de la casilla justo debajo de ella (o la esconde si ya se hundió). */

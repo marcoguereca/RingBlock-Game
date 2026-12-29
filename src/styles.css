@@ -361,6 +361,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .panel button.choice b { font-size: 20px; font-weight: 900; }
 .panel button.choice span { font-size: 13px; font-weight: 600; opacity: 0.8; }
 .choice-row button.choice { align-items: center; text-align: center; padding: 10px 6px; }
+.choice-row.two { grid-template-columns: repeat(2, 1fr); }
 .choice-row button.choice b { font-size: 17px; }
 .choice-row button.choice span { font-size: 12px; }
 .panel button.choice.last { background: #e6eef8; }
