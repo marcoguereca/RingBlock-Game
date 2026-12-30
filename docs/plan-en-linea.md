@@ -73,12 +73,12 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 2. Retos | 1.6 | Reto del día, compartir marca, dato de minisumo, subir a itch.io y primer video | Alguien regresa al día siguiente |
 | 3. Seguidor de línea | 1.7 | Estación nueva con 3 pistas | Se gana una pista |
 | 4. Cuentas y récords | 1.12 a 1.14 | Cuentas opcionales, apodo de lista, tabla que verifica las jugadas y aviso de privacidad | No se puede inventar una marca |
-| 5. En vivo | 1.16 (construida, sin publicar) | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
+| 5. En vivo | 1.16 (publicada el 2026-12-30) | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
 
 **Métricas antes de lo demás (aprobado el 2026-12-29):** la 1.15.1 mide cuántos juegan y dónde se van
-([Métricas](metricas.md)). Está construida y **sin publicar**; desde el 2026-12-29 va junto con las peleas en
-línea, en la 1.16.
+([Métricas](metricas.md)). Va en la 1.16, pero **apagada** hasta tener las
+claves.
 
 **Por ahora (decidido el 2026-12-24):** se hacen la fase 2 (lo que falta: itch.io y primer video), la 4
 (cuentas y récords) y la 5 (en vivo). El seguidor de línea (3) y los portales (6) quedan en espera.

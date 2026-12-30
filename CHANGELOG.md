@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.16.0] — sin publicar
+## [1.16.0] — 2026-12-30
 
 - **Modo online:** busca rival o invita a un amigo con un enlace. Cada quien pelea con el robot que armó, en
   Arcade. Si se corta la conexión hay 10 segundos para volver, y al terminar se puede pedir revancha. Sin chat.
@@ -18,7 +18,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - En celular, el rival del torneo va a un lado y ya no tapa el mapa.
 - Las métricas también cuentan las esperas, las peleas en línea y las invitaciones, sin decir contra quién.
 
-## [1.15.1] — sin publicar, sale junto con la 1.16
+## [1.15.1] — va en la 1.16.0; las métricas siguen apagadas
 
 - **Métricas con GameAnalytics:** cuántos juegan, de dónde llegan, dónde se van y si vuelven
   ([guía](docs/metricas.md)). Sin las claves del servicio no se mide nada.
@@ -28,7 +28,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 - El enlace que se comparte termina en `?de=compartir`, para saber cuántos llegan por recomendación.
 - Cerrar el menú de compartir ya no cuenta como compartido.
 
-## [1.15.0] — sin publicar
+## [1.15.0] — va en la 1.16.0
 
 - **Tutorial de la primera partida:** sale solo al picar Jugar. Enseña a moverse, embestir y sacar al rival,
   y no avanza hasta que lo haces. Luego recorre el taller, el estadio y el torneo. Se puede saltar, y repetir

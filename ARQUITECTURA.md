@@ -686,7 +686,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
     464 pruebas. Publicada y comprobada en la página: la repetición de una pelea en
     Cloudflare, la tabla y el borrado. Subida a itch.io, donde la tabla se ve.
     **Sin probar en un celular real ni mandar una marca desde itch.io.**
-- **1.15.1, métricas con GameAnalytics (2026-12-29), sin publicar:**
+- **1.15.1, métricas con GameAnalytics (2026-12-29), en la 1.16 y apagadas:**
   - `src/metrics/rules.ts`: reglas puras (de dónde llega, dónde juega, cuándo se permite medir).
     `metrics.ts` decide si se manda, guarda en espera y nunca deja pasar un error al juego.
     `gameAnalytics.ts` es lo único que conoce el paquete (5.1.0 fijo, porque usa piezas internas), que se
@@ -696,13 +696,13 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   - Pruebas de reglas en `tests/rules/` y de navegador con `npm run test:metricas`.
   - **Falta para publicar:** decidir si se declara juego para niños, la respuesta de GameAnalytics, publicar antes la 1.15 y una
     visita real desde Cloudflare y otra desde itch.io.
-- **1.16, menú del gran estadio (2026-12-29, sin publicar):** Marco eligió la maqueta 14 entre 17 (`propuestas/`).
+- **1.16, menú del gran estadio (publicado el 2026-12-30):** Marco eligió la maqueta 14 entre 17 (`propuestas/`).
   La calle es un mapa de casillas (`src/data/street.ts`) con reglas puras de camino y manejo (`src/rules/street.ts`);
   `render/streetView.ts` la dibuja y reemplaza a `islandView.ts` y `stadium.ts`. Se maneja libre; tocar una opción,
   un cartel o un área lleva al robot en 1.6 s o menos. «1 jugador» y «2 jugadores» ahora son Modo solitario y Modo
   online; los identificadores `solo` y `dos` no cambian. La luz, las sombras y la niebla siguen al robot y se
   restauran al salir. Diseño y plan en `docs/superpowers/`.
-- **Etapa 15, peleas en línea (1.16, 2026-12-29, sin publicar):** salas en Durable Objects (`server/espera.ts`,
+- **Etapa 15, peleas en línea (1.16, publicada el 2026-12-30):** salas en Durable Objects (`server/espera.ts`,
   `server/sala.ts`, `server/salaCore.ts`) y el lado del juego en `src/net/`. El servidor corre las mismas reglas y
   decide; el juego manda intenciones. La espera son dos minijuegos. Marco la probó en celular y computadora por
   wifi. Sin probar: internet real, dos celulares y el gasto de una pelea en Cloudflare.

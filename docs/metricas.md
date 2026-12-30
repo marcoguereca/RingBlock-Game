@@ -1,6 +1,6 @@
 # Métricas: cuántos juegan y dónde se van
 
-Desde la versión 1.16 (**sin publicar**; se construyeron como 1.15.1) el juego puede mandar datos de uso a
+Desde la versión 1.16 (**publicada sin claves, así que todavía no mide**) el juego puede mandar datos de uso a
 [GameAnalytics](https://docs.gameanalytics.com/), un servicio para juegos, en su plan gratis. Con eso ves:
 
 1. Cuántas personas juegan y de dónde llegan (cada video, itch.io, enlaces compartidos).
@@ -42,8 +42,8 @@ leyes de privacidad infantil. Esto no es una opinión legal.
    de nuevo entre dos caminos:
    - Publicarlo **sin las claves**: el juego sale igual, pero no mide nada.
    - Construir antes una **pregunta de edad** al entrar.
-5. Con eso resuelto, publica la **1.16**, que ya trae el tutorial (1.15) y las métricas (1.15.1). El servidor de
-   cuentas va antes que el juego.
+5. Con eso resuelto, quita de `public/privacidad.html` el párrafo «Todavía no está encendido» (en los dos idiomas),
+   pon las claves y vuelve a publicar.
 
 Si el juego empieza a ganar dinero, o se anuncia como juego para niños, **primero** se revisan otra vez las
 reglas de privacidad infantil. Podrían obligar a publicar datos de quien lo opera. El detalle está en el
