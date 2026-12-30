@@ -291,6 +291,8 @@ export class Game {
   private enterOnArrive = false;
   /** Acercamiento de la cámara: 1 en el ring y el taller; más lejos para ver toda la cadena del torneo. */
   private camZoom = 1;
+  /** Pixeles que se corre la imagen a la izquierda (mapa del torneo en celular). */
+  private camLeft = 0;
   private accumulator = 0;
   private last = 0;
   private frame = 0;
@@ -2342,10 +2344,16 @@ export class Game {
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
     const wide = this.camera.aspect >= 1.9;
     const bigRing = this.bout.baseArena.id === this.bigArena.id;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : bigRing ? (wide ? 1.1 : 1.24) : 1;
+    // En celular acostado la tarjeta del rival va a la derecha (styles.css): el mapa se corre a lo que queda libre.
+    const beside = this.screen === 'tour' && this.camera.aspect > 1 && this.canvas.clientHeight <= 500;
+    // 1.45 × alto = lo que mide el mapa más ancho (México); 262 = la tarjeta y sus orillas.
+    const zoomTarget = beside ? 1.6 * Math.max(1, (this.canvas.clientHeight * 1.45) / Math.max(200, this.canvas.clientWidth - 262)) : this.screen === 'tour' ? (wide ? 1.4 : 2.05) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
-    resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
+    const leftTarget = beside ? 122 : 0;
+    this.camLeft += (leftTarget - this.camLeft) * Math.min(1, dt * 6);
+    if (Math.abs(leftTarget - this.camLeft) < 0.5) this.camLeft = leftTarget;
+    resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom, this.camLeft);
     // La niebla se aleja junto con la cámara (en celular parado la cámara está más lejos).
     const fog = this.scene.fog as THREE.Fog;
     const camDist = this.camera.position.length();

@@ -15,6 +15,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
   dentro de Modo online, en computadora.
 - El tutorial sigue la calle nueva y enseña a moverse y dónde cambiar el idioma.
 - La ayuda y el aviso de privacidad explican las peleas en línea.
+- En celular, el rival del torneo va a un lado y ya no tapa el mapa.
 - Las métricas también cuentan las esperas, las peleas en línea y las invitaciones, sin decir contra quién.
 
 ## [1.15.1] — sin publicar, sale junto con la 1.16

@@ -77,3 +77,22 @@ test('arrastrar maneja al robot y soltar sobre un letrero no entra', async ({ pa
   expect((await street(page)).station).not.toBe('torneo');
   expect(await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.screen)).toBe('island');
 });
+
+test('torneo en celular: la tarjeta del rival no tapa el mapa y se puede tocar', async ({ page }, info) => {
+  test.skip(!info.project.name.includes('mobile'), 'solo celular');
+  await page.addInitScript(() => localStorage.setItem('ringblock.progress', JSON.stringify({ version: 1, progress: { tutorial: 1 } })));
+  await page.goto('/');
+  await page.locator('#intro-play').click();
+  await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState('station:torneo'));
+  await page.locator('#station-enter').click();
+  const card = page.locator('.tour-card');
+  await expect(card).toBeVisible();
+  const box = (await card.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(box.x).toBeGreaterThan(width * 0.6);
+  expect(box.y).toBeGreaterThan(40);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  // «Pelear» cabe dentro de la tarjeta.
+  const fight = (await page.locator('#tour-fight').boundingBox())!;
+  expect(fight.x + fight.width).toBeLessThan(box.x + box.width - 6);
+});

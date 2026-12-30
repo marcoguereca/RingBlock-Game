@@ -566,6 +566,16 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   #tournament button.back { padding: 4px 10px; font-size: 13px; }
   .tour-progress { font-size: 13px; padding: 2px 8px; }
   #tournament .tour-phases button { padding: 2px 9px; font-size: 12px; }
+  /* El rival va a un lado, no abajo, para no tapar el mapa (Game.ts corre la cámara a la izquierda). */
+  .tour-card {
+    left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; width: 234px; padding: 12px;
+    display: grid; grid-template-columns: auto auto 1fr; gap: 10px 8px;
+  }
+  .tour-card .tour-info { grid-column: 1 / -1; order: -1; gap: 4px; }
+  #tour-desc { -webkit-line-clamp: 4; }
+  #tournament .tour-card button { min-height: 44px; }
+  #tournament .tour-card .arrow-btn { padding: 8px 10px; }
+  #tournament .tour-card .big { padding: 9px 8px; }
 }
 @media (max-width: 560px) {
   .island-hint { display: none; }
