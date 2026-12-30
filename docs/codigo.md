@@ -37,6 +37,8 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
 | `src/ui/` | Pantalla del menú (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
 | `src/save/` | Opciones y progreso del torneo en `localStorage`, con número de versión | Un guardado dañado nunca rompe el juego |
+| `src/net/` | Peleas en línea: mensajes, conexión, invitaciones y la pelea que avanza con lo que confirma el servidor | No decide golpes: eso es del servidor |
+| `server/` | Cuentas, récords, mensajes y salas en línea (`espera.ts` junta rivales; `sala.ts` y `salaCore.ts` llevan la pelea) | Usa las mismas reglas de `src/rules/` |
 | `src/game/` | El director: ciclo de paso fijo, cambia de pantalla y conecta todo | El único que conoce a todos |
 
 ## Dónde cambiar cada cosa

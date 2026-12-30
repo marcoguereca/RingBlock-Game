@@ -4,6 +4,18 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.16.0] — sin publicar
+
+- **Modo online:** busca rival o invita a un amigo con un enlace. Cada quien pelea con el robot que armó, en
+  Arcade. Si se corta la conexión hay 10 segundos para volver, y al terminar se puede pedir revancha. Sin chat.
+- **Dos minijuegos mientras llega el rival,** en un patio de juegos: «Pinta el piso» y «El piso se cae».
+- **Menú nuevo, el gran estadio:** una calle con Taller, Estadio, Online, Festival y el Yokozuna dorado. El
+  robot se maneja libre, y los carteles y botones de área lo llevan solo.
+- «1 jugador» y «2 jugadores» ahora son **Modo solitario** y **Modo online**. Dos en el mismo teclado está
+  dentro de Modo online, en computadora.
+- El tutorial sigue la calle nueva y enseña a moverse y dónde cambiar el idioma.
+- La ayuda y el aviso de privacidad explican las peleas en línea.
+
 ## [1.15.0] — sin publicar
 
 - **Tutorial de la primera partida:** sale solo al picar Jugar. Enseña a moverse, embestir y sacar al rival,

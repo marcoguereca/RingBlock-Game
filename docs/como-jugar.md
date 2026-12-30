@@ -143,3 +143,11 @@ progreso, elegir el lugar de esas peleas y pelear de inmediato contra cualquier 
 El botón con un globo y un «?», arriba a la derecha del estadio, abre las preguntas frecuentes y un mensaje
 privado. Solo lo lee quien hace el juego; no hay respuestas dentro del juego. Los pasos para leerlos están en
 [buzon.md](buzon.md).
+
+## Modo online (desde la versión 1.16)
+
+- **Buscar rival:** juegas dos minijuegos hasta que llega alguien; luego sale 3, 2, 1 y empieza la pelea.
+- **Invitar a un amigo:** te da un enlace que sirve 10 minutos. Quien lo abre va directo a elegir robot.
+- **Si se corta la conexión:** la pelea se detiene y cada quien tiene 10 segundos en total para volver. Si no
+  vuelve, gana el otro.
+- Se pelea en Arcade, con el robot que cada quien armó. No hay chat ni premios.

@@ -27,8 +27,8 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | 7–8 | Modos | **Arcade** (perdona errores) y **Clásico** (parecido a una pelea real; antes se llamaba "Pro", nombre decidido por Marco el 2026-12-23). Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
 | 9 | Robots | **3 robots fijos: Brick, Speedy y Titan**, inspirados en los 3 mini-sumos de Marco (similares, no idénticos; ver §2.9). Sus características se **calculan a partir de sus piezas**. El jugador no los modifica, salvo las **cuchillas laterales** en el garaje (1.1). | Variedad sin cientos de combinaciones. "Pesado, entonces lento" siempre es coherente. |
 | 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Clásico, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
-| 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. Nadie tiene ventaja en línea por haber jugado más. |
-| 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, solo contra la computadora *(provisional)*. **El modo en línea queda planeado.** | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
+| 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. **Cambio en la 1.16 (Marco):** en línea cada quien usa el robot que armó; ninguna pieza es solo ventaja. |
+| 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, contra la computadora. **Desde la 1.16, también en línea,** en computadora y celular. | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
 | 13 | Controles | Computadora: J1 `WASD` + `F` y J2 flechas + `L` *(provisional)*. Celular: **cruceta virtual + botón de embestida**. La embestida sale hacia donde mira el robot. | En una pelea la precisión importa. Mover y embestir separados no se confunden. |
 | 14 | Computadora | Cada rival del torneo tiene sus "perillas": reacción, agresividad y errores. En partida rápida eliges el rival. | Personalidad en vez de un "nivel 3". Una sola lógica con distintos números. |
 | 15–16 | Navegación | **Mapa de islitas**: taller-isla con 5 estaciones (Torneo, Partida rápida, 2 jugadores, Garaje y Opciones) y torneo como cadena de islas con niebla. **La versión 1 usa menú plano.** | Rápido como un menú, con encanto. El mapa es trabajo extra y no debe frenar la pelea. |
@@ -691,3 +691,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   un cartel o un área lleva al robot en 1.6 s o menos. «1 jugador» y «2 jugadores» ahora son Modo solitario y Modo
   online; los identificadores `solo` y `dos` no cambian. La luz, las sombras y la niebla siguen al robot y se
   restauran al salir. Diseño y plan en `docs/superpowers/`.
+- **Etapa 15, peleas en línea (1.16, 2026-12-29, sin publicar):** salas en Durable Objects (`server/espera.ts`,
+  `server/sala.ts`, `server/salaCore.ts`) y el lado del juego en `src/net/`. El servidor corre las mismas reglas y
+  decide; el juego manda intenciones. La espera son dos minijuegos. Marco la probó en celular y computadora por
+  wifi. Sin probar: internet real, dos celulares y el gasto de una pelea en Cloudflare.
