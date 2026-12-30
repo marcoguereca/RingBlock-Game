@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { stockBuild, type PartSource, type Slot } from '../data/parts';
+import type { PaintId } from '../data/paints';
+import { STARTER, stockBuild, type PartSource, type SideSource, type Slot } from '../data/parts';
 import { disposeObject3D } from './dispose';
 import { buildLook } from './models';
 
@@ -8,7 +9,13 @@ import { buildLook } from './models';
 
 const GROUP: Record<Exclude<Slot, 'laterales'>, string> = { carcasa: 'cuerpo', motores: 'motores', llantas: 'ruedas', cuchilla: 'cuchilla-central' };
 
-export type PartThumbs = (source: PartSource, slot: Slot, size?: number) => string;
+/** Quién lleva la pieza: las cuchillas de estreno toman su color. */
+export interface Wearer {
+  carcasa: PartSource;
+  paint: PaintId;
+}
+
+export type PartThumbs = (source: SideSource, slot: Slot, size?: number, wearer?: Wearer) => string;
 
 export function createPartThumbs(): PartThumbs {
   const cache = new Map<string, string>();
@@ -19,8 +26,9 @@ export function createPartThumbs(): PartThumbs {
   light.position.set(2, 4, 3);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x55607a, 1.7), light);
 
-  return (source, slot, size = 128) => {
-    const key = `${source}:${slot}:${size}`;
+  return (source, slot, size = 128, wearer = { carcasa: 'brick', paint: 'original' }) => {
+    const starter = source === STARTER;
+    const key = `${source}:${slot}:${size}${starter ? `:${wearer.carcasa}:${wearer.paint}` : ''}`;
     const done = cache.get(key);
     if (done !== undefined) return done;
     try {
@@ -30,7 +38,7 @@ export function createPartThumbs(): PartThumbs {
     }
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setSize(size, size, false);
-    const model = buildLook(stockBuild(source, true));
+    const model = starter ? buildLook({ ...stockBuild(wearer.carcasa), laterales: STARTER }, wearer.paint) : buildLook(stockBuild(source, true));
     const part = slot === 'laterales' ? model.addSideBlades().root : model.root.getObjectByName(GROUP[slot])!;
     scene.add(part);
     const sphere = new THREE.Box3().setFromObject(part).getBoundingSphere(new THREE.Sphere());

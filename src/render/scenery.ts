@@ -4,6 +4,7 @@ import { CanalScenery } from './canalScenery';
 import { DesertScenery } from './desertScenery';
 import { JungleScenery } from './jungleScenery';
 import { MarketScenery } from './marketScenery';
+import { PlaygroundScenery } from './playgroundScenery';
 import { RainScenery } from './rainScenery';
 import { RooftopScenery } from './rooftopScenery';
 import { WATER, type SeaView } from './seaView';
@@ -25,12 +26,14 @@ interface Look {
   splash: [number, number];
 }
 
-/** Los paisajes de pelea y el interior del taller. */
-type LookId = SceneryId | 'taller' | 'estadio';
+/** Los paisajes de pelea, el interior del taller, el menú y el patio de los minijuegos. */
+type LookId = SceneryId | 'taller' | 'estadio' | 'patio';
 
 const LOOKS: Record<LookId, Look> = {
   // El menú de inicio: estadio al anochecer, con sus luces.
-  estadio: { sky: 0x252c4c, hemiSky: 0xeef2ff, hemiGround: 0x3a3358, hemi: 1.5, sun: 0xfff1dc, sunPower: 2.1, splash: [0xeaf1f2, 0x7fa3c4] },
+  estadio: { sky: 0x1c2340, hemiSky: 0xf0f3ff, hemiGround: 0x5a4a52, hemi: 1.6, sun: 0xfff3dc, sunPower: 2.2, splash: [0xeaf1f2, 0x7fa3c4] },
+  // Los minijuegos de la espera: un patio de juegos de día. Se cae a una alberca de pelotas.
+  patio: { sky: 0x9fdcf5, hemiSky: 0xf8fdff, hemiGround: 0x6f9a5a, hemi: 1.55, sun: 0xfff4d6, sunPower: 2.3, splash: [0xffd23f, 0xff5d8f] },
   taller: { sky: 0x4a4038, hemiSky: 0xfff0dc, hemiGround: 0x4a3b30, hemi: 1.25, sun: 0xffe3b8, sunPower: 1.6, splash: [0xeaf1f2, 0x7fa3c4] },
   mar: { sky: 0xefe4cc, hemiSky: 0xfff6e6, hemiGround: 0x2c4670, hemi: 1.35, sun: 0xfff1dc, sunPower: 2.2, splash: [0xeaf1f2, 0x7fa3c4] },
   bambu: { sky: 0xdde6cc, hemiSky: 0xf4f8e4, hemiGround: 0x2a4a30, hemi: 1.3, sun: 0xfff4d8, sunPower: 2.0, splash: [0xd9ead2, 0x5f9a77] },
@@ -48,7 +51,7 @@ const LOOKS: Record<LookId, Look> = {
 };
 
 /** Lugares sin agua: el piso lo pone el propio paisaje. */
-const DRY: ReadonlySet<LookId> = new Set<LookId>(['estadio', 'taller', 'azotea', 'mercado', 'desierto', 'lluvia', 'piramide']);
+const DRY: ReadonlySet<LookId> = new Set<LookId>(['estadio', 'taller', 'patio', 'azotea', 'mercado', 'desierto', 'lluvia', 'piramide']);
 
 /** Azar fijo para que la decoración salga igual cada vez. */
 function rand(seed: number): () => number {
@@ -70,6 +73,7 @@ export class Scenery {
   private readonly desert: DesertScenery;
   private readonly rain: RainScenery;
   private readonly jungle: JungleScenery;
+  private readonly playground: PlaygroundScenery;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -88,7 +92,8 @@ export class Scenery {
     scene.add(this.bamboo.group, this.volcano.group, this.rooftop.group, this.snow.group);
     this.rain = new RainScenery(waterY);
     this.jungle = new JungleScenery(waterY);
-    scene.add(this.canal.group, this.market.group, this.desert.group, this.rain.group, this.jungle.group);
+    this.playground = new PlaygroundScenery(waterY);
+    scene.add(this.canal.group, this.market.group, this.desert.group, this.rain.group, this.jungle.group, this.playground.group);
     this.set('mar');
   }
 
@@ -118,6 +123,7 @@ export class Scenery {
     this.desert.group.visible = id === 'desierto';
     this.rain.group.visible = id === 'lluvia';
     this.jungle.group.visible = id === 'piramide';
+    this.playground.group.visible = id === 'patio';
   }
 
   update(dt: number, time: number): void {
@@ -130,6 +136,7 @@ export class Scenery {
     if (this.current === 'desierto') this.desert.update(time);
     if (this.current === 'lluvia') this.rain.update(dt, time);
     if (this.current === 'piramide') this.jungle.update(time);
+    if (this.current === 'patio') this.playground.update(time);
   }
 }
 

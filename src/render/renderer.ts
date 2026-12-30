@@ -11,14 +11,16 @@ export function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
 }
 
 /** Ajusta el tamaño y aleja la cámara en pantallas angostas para que siempre se vea todo el ring. */
-export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, maxDpr = 2, zoom = 1): void {
+/** `left` corre la imagen esos pixeles a la izquierda, y un poco abajo, para dejar libre el lado derecho y el título. */
+export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, maxDpr = 2, zoom = 1, left = 0): void {
   const canvas = renderer.domElement;
   const width = Math.max(1, Math.floor(canvas.clientWidth));
   const height = Math.max(1, Math.floor(canvas.clientHeight));
   const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   const sized = canvas.width === Math.floor(width * dpr) && canvas.height === Math.floor(height * dpr);
-  if (sized && camera.userData.zoom === zoom) return;
+  if (sized && camera.userData.zoom === zoom && camera.userData.left === left) return;
   camera.userData.zoom = zoom;
+  camera.userData.left = left;
   if (!sized) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
@@ -33,5 +35,7 @@ export function resizeRenderer(renderer: THREE.WebGLRenderer, camera: THREE.Pers
   camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist + 0.6);
   // En pantalla muy ancha se mira un poco más atrás: el ring baja y deja libre la franja del marcador.
   camera.lookAt(0, -0.6, wide ? -0.2 : 0.3);
+  if (left) camera.setViewOffset(width, height, left, -left * 0.15, width, height);
+  else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }

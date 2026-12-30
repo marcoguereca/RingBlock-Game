@@ -1,19 +1,23 @@
 {
   "name": "ringblock",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vitest run && tsc && vite build",
+    "build:itch": "vitest run && tsc && vite build --mode itch",
     "preview": "vite preview --host 127.0.0.1",
     "celular": "vite build && vite preview --host 0.0.0.0 --port 4188",
     "test": "vitest run",
     "verify:visual": "playwright test tests/e2e/visual.spec.ts",
     "inspect:canvas": "node scripts/inspect-threejs-canvas.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:pruebas": "tsc --noEmit && vite build --mode pruebas --outDir dist-pruebas && node -e \"fs.writeFileSync('dist-pruebas/_headers', '/*\\n  X-Robots-Tag: noindex\\n')\"",
+    "test:metricas": "playwright test -c playwright.metricas.config.ts"
   },
   "dependencies": {
+    "gameanalytics": "5.1.0",
     "lil-gui": "^0.21.0",
     "three": "^0.184.0"
   },

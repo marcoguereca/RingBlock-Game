@@ -28,6 +28,7 @@ export class HelpPanel {
     root: Document,
     private readonly send: (kind: NewMessage['kind'], text: string) => Promise<SendResult>,
     private readonly onOpen: () => void,
+    onTutorial: () => void,
   ) {
     const el = <T extends HTMLElement>(id: string) => root.getElementById(id) as T;
     this.button = el('help-button');
@@ -40,6 +41,11 @@ export class HelpPanel {
     this.field.maxLength = MAX_TEXT;
     this.button.addEventListener('click', () => this.setOpen(true));
     this.close.addEventListener('click', () => this.setOpen(false));
+    // En celular no hay botón de controles: el tutorial se repite desde aquí.
+    el('help-tutorial').addEventListener('click', () => {
+      this.setOpen(false);
+      onTutorial();
+    });
     this.panel.addEventListener('click', (e) => {
       if (e.target === this.panel) this.setOpen(false);
     });

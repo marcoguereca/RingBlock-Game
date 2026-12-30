@@ -13,6 +13,10 @@ async function open(page: Page, language?: 'es' | 'en'): Promise<void> {
       localStorage.setItem('ringblock.settings', JSON.stringify({ version: 1, settings: { language: lang } }));
     }, language);
   }
+  // El tutorial tiene su propia prueba: aquí ya está visto.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ringblock.progress')) localStorage.setItem('ringblock.progress', JSON.stringify({ version: 1, progress: { tutorial: 1 } }));
+  });
   await page.goto('/?tactil=1');
   await page.locator('#intro-play').click();
 }
@@ -41,8 +45,7 @@ const covered = (page: Page) =>
 
 /** Abre Configuración desde el estadio. */
 async function openSettings(page: Page, station: string): Promise<void> {
-  await go(page, 'island');
-  await page.keyboard.press('ArrowLeft');
+  await go(page, 'station:config');
   await expect(page.locator('#station-name')).toHaveText(station);
   await page.locator('#station-enter').click();
 }
@@ -115,6 +118,7 @@ test('sin poder guardar, el idioma se puede cambiar igual', async ({ page }) => 
     };
   });
   await open(page);
+  await page.locator('#tut-skip').click(); // sin guardado, para el juego es la primera vez
   const first = await page.locator('html').getAttribute('lang');
   const other = first === 'es' ? 'en' : 'es';
   await openSettings(page, first === 'es' ? 'Configuración' : 'Settings');

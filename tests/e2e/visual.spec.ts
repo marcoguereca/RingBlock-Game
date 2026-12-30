@@ -16,8 +16,15 @@ async function canvasIsDrawn(page: Page): Promise<boolean> {
 
 const diag = (page: Page) => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!);
 
+/** Pone el robot en una opción del menú. */
+const station = (page: Page, id: string) => page.evaluate((s) => window.__THREE_GAME_TEST_HOOKS__!.setState(`station:${s}`), id);
+
 /** Abre el juego y pasa la pantalla de bienvenida. */
 async function open(page: Page): Promise<void> {
+  // El tutorial tiene su propia prueba: aquí ya está visto.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ringblock.progress')) localStorage.setItem('ringblock.progress', JSON.stringify({ version: 1, progress: { tutorial: 1 } }));
+  });
   await page.goto('/');
   await page.locator('#intro-play').click();
 }
@@ -31,7 +38,7 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   expect(await canvasIsDrawn(page)).toBe(true);
 
-  // Al abrir se ve el taller-isla (etapa 8), con el robot en la estación del Torneo.
+  // Al abrir se ve la calle del gran estadio, con el robot en el Torneo.
   await expect(page.locator('#island-ui')).toBeVisible();
   await expect(page.locator('#station-name')).toHaveText('Torneo');
 
@@ -39,14 +46,15 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
     // Celular (etapa 5): solo contra la computadora, con cruceta y botón de embestida.
     const frames = (n: number) => page.evaluate((f) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(f), n);
     await page.locator('#island-ui [data-rules="pro"]').tap();
-    // 2 jugadores no se puede en celular: su estación queda apagada.
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowDown'); // pasa por la tienda
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('#station-name')).toHaveText('2 jugadores');
-    await expect(page.locator('#station-enter')).toBeDisabled();
-    await page.keyboard.press('ArrowUp');
-    await expect(page.locator('#station-name')).toHaveText('1 jugador');
+    // En celular, Modo online es solo en línea: no hay teclado que compartir.
+    await station(page, 'dos');
+    await expect(page.locator('#station-name')).toHaveText('Modo online');
+    await page.locator('#station-enter').tap();
+    await expect(page.locator('#online-invite')).toBeVisible();
+    await expect(page.locator('#online-local')).toBeHidden();
+    await page.locator('#online .back').tap();
+    await station(page, 'solo');
+    await expect(page.locator('#station-name')).toHaveText('Modo solitario');
     await page.locator('#station-enter').tap();
     await page.locator('[data-level="facil"]').tap();
     await page.locator('#pick-0 .ready').tap();
@@ -74,8 +82,8 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
   // El juego se avanza cuadro por cuadro (60/s) para no depender de la velocidad de la máquina.
   const frames = (n: number) => page.evaluate((f) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(f), n);
   // Contra la computadora (Difícil): elegir robot con F y dejar que juegue sola hasta ganar.
-  await page.keyboard.press('ArrowRight'); // Torneo → 1 jugador
-  await expect(page.locator('#station-name')).toHaveText('1 jugador');
+  await station(page, 'solo');
+  await expect(page.locator('#station-name')).toHaveText('Modo solitario');
   await page.locator('#station-enter').click();
   await page.locator('[data-level="dificil"]').click();
   await expect(page.locator('#pick-1 .who')).toHaveText('Computadora · Difícil');
@@ -89,10 +97,10 @@ test('se dibuja el ring y dos jugadores pueden pelear con el teclado', async ({ 
 
   // Elegir robot (2 jugadores): Jugar abre la pantalla, cada jugador cambia y confirma, y empieza la pelea.
   await expect(page.locator('#island-ui')).toBeVisible();
-  await page.keyboard.press('ArrowDown'); // 1 jugador → tienda
-  await page.keyboard.press('ArrowDown'); // tienda → 2 jugadores
-  await expect(page.locator('#station-name')).toHaveText('2 jugadores');
+  await station(page, 'dos');
+  await expect(page.locator('#station-name')).toHaveText('Modo online');
   await page.keyboard.press('Enter');
+  await page.locator('#online-local').click();
   await expect(page.locator('#select')).toBeVisible();
   await page.keyboard.press('KeyD');
   await expect(page.locator('#pick-0 .name')).toHaveText('Speedy');
@@ -186,6 +194,7 @@ test('torneo: perder no avanza, el progreso se guarda y un guardado dañado no r
     }
   });
   await open(page);
+  await page.locator('#tut-skip').click(); // sin avance que leer, para el juego es la primera vez
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setPausedForScreenshot(true));
   const frames = (n: number) => page.evaluate((k) => window.__THREE_GAME_TEST_HOOKS__!.advanceFrames(k), n);

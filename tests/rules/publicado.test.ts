@@ -20,3 +20,24 @@ describe('publicado sin el nombre del autor', () => {
     expect((config as { build?: { sourcemap?: unknown } }).build?.sourcemap ?? false).toBe(false);
   });
 });
+
+describe('aviso de privacidad', () => {
+  const [spanish, english] = published['../../public/privacidad.html'].split('<hr');
+
+  it('dice en los dos idiomas a quién se mandan los datos de uso', () => {
+    expect(spanish).toContain('GameAnalytics');
+    expect(english).toContain('GameAnalytics');
+  });
+
+  it('dice que puede mandar datos, qué incluyen y cuánto se guarda la dirección recortada', () => {
+    for (const text of ['puede mandar datos de uso', 'Cuántas veces has entrado', 'la versión del juego', 'cuánto tarda en abrir', 'hasta 30 días'])
+      expect(spanish).toContain(text);
+    for (const text of ['may send usage data', 'How many times you have visited', 'the game version', 'how long it takes to open', 'up to 30 days'])
+      expect(english).toContain(text);
+  });
+
+  it('ya no dice que no hay seguimiento', () => {
+    expect(spanish).not.toContain('ni herramientas de seguimiento');
+    expect(english).not.toContain('or tracking tools');
+  });
+});

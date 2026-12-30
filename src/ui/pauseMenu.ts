@@ -5,13 +5,14 @@ export interface PauseActions {
   restart: () => void;
   settings: () => void;
   quit: () => void;
+  surrender: () => void;
 }
 
 export class PauseMenu {
   private readonly panel: HTMLElement;
   private readonly resume: HTMLButtonElement;
 
-  constructor(root: Document, actions: PauseActions, onButton: () => void) {
+  constructor(private readonly root: Document, actions: PauseActions, onButton: () => void) {
     this.panel = root.getElementById('pause')!;
     this.resume = root.getElementById('resume-button') as HTMLButtonElement;
     root.getElementById('pause-button')!.addEventListener('click', onButton);
@@ -19,6 +20,7 @@ export class PauseMenu {
     root.getElementById('restart-button')!.addEventListener('click', actions.restart);
     root.getElementById('pause-settings-button')!.addEventListener('click', actions.settings);
     root.getElementById('quit-button')!.addEventListener('click', actions.quit);
+    root.getElementById('surrender-button')!.addEventListener('click', actions.surrender);
   }
 
   get isOpen(): boolean {
@@ -28,6 +30,12 @@ export class PauseMenu {
   show(): void {
     this.panel.hidden = false;
     this.resume.focus();
+  }
+
+  /** En una pelea en línea no se puede reiniciar ni irse sin más, y la pelea no se detiene. */
+  setOnline(online: boolean): void {
+    for (const id of ['restart-button', 'quit-button']) this.root.getElementById(id)!.hidden = online;
+    for (const id of ['surrender-button', 'pause-note']) this.root.getElementById(id)!.hidden = !online;
   }
 
   hide(): void {

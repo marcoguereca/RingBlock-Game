@@ -1,0 +1,20 @@
+// La página de pruebas: un Worker aparte de `mini-rumble`, con sus propias salas. Sin base de datos: las cuentas,
+// los récords y los mensajes no funcionan ahí. Se sube con `npm run build:pruebas` y `wrangler deploy -c wrangler.pruebas.jsonc`.
+{
+  "name": "mini-rumble-pruebas",
+  "compatibility_date": "2026-12-23",
+  "main": "server/juego.ts",
+  "assets": { "directory": "./dist-pruebas" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "SALA", "class_name": "Sala" },
+      { "name": "ESPERA", "class_name": "Espera" }
+    ]
+  },
+  "exports": {
+    "Sala": { "type": "durable-object", "storage": "sqlite" },
+    "Espera": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "ratelimits": [{ "name": "LIMITE_SALAS", "namespace_id": "1104", "simple": { "limit": 40, "period": 60 } }],
+  "send_metrics": false
+}

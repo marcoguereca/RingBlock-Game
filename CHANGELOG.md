@@ -4,6 +4,42 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.16.0] — 2026-12-30
+
+- **Modo online:** busca rival o invita a un amigo con un enlace. Cada quien pelea con el robot que armó, en
+  Arcade. Si se corta la conexión hay 10 segundos para volver, y al terminar se puede pedir revancha. Sin chat.
+- **Dos minijuegos mientras llega el rival,** en un patio de juegos: «Pinta el piso» y «El piso se cae».
+- **Menú nuevo, el gran estadio:** una calle con Taller, Estadio, Online, Festival y el Yokozuna dorado. El
+  robot se maneja libre, y los carteles y botones de área lo llevan solo.
+- «1 jugador» y «2 jugadores» ahora son **Modo solitario** y **Modo online**. Dos en el mismo teclado está
+  dentro de Modo online, en computadora.
+- El tutorial sigue la calle nueva y enseña a moverse y dónde cambiar el idioma.
+- La ayuda y el aviso de privacidad explican las peleas en línea.
+- En celular, el rival del torneo va a un lado y ya no tapa el mapa.
+- Las métricas también cuentan las esperas, las peleas en línea y las invitaciones, sin decir contra quién.
+
+## [1.15.1] — va en la 1.16.0; las métricas siguen apagadas
+
+- **Métricas con GameAnalytics:** cuántos juegan, de dónde llegan, dónde se van y si vuelven
+  ([guía](docs/metricas.md)). Sin las claves del servicio no se mide nada.
+- Casilla **«Mandar datos de uso»** en Configuración. Viene marcada; al quitarla deja de mandar en el momento,
+  en todas las pestañas abiertas del juego. En Europa y Reino Unido, o si el navegador pide no ser seguido, no se mide.
+- El aviso de privacidad explica qué se manda, a quién y cómo apagarlo.
+- El enlace que se comparte termina en `?de=compartir`, para saber cuántos llegan por recomendación.
+- Cerrar el menú de compartir ya no cuenta como compartido.
+
+## [1.15.0] — va en la 1.16.0
+
+- **Tutorial de la primera partida:** sale solo al picar Jugar. Enseña a moverse, embestir y sacar al rival,
+  y no avanza hasta que lo haces. Luego recorre el taller, el estadio y el torneo. Se puede saltar, y repetir
+  desde los controles o, en celular, desde la ayuda.
+- **Cuchillas laterales de Estreno**, de regalo al terminar la pelea guiada. Toman el color principal del
+  robot que las lleva y pegan igual que las de Brick, Speedy y Titan.
+- **Cara nueva para todo el juego,** a juego con el logo: títulos en Kanit con colores de fuego, textos en
+  Baloo 2 y tarjetas azul noche con orilla amarilla. El menú ya muestra el logo.
+- Al publicar, el servidor de cuentas va **antes** que el juego: el anterior no conoce estas cuchillas y las
+  quitaría de las partidas guardadas en internet.
+
 ## [1.14.0] — 2026-12-29
 
 - **Récords del reto del día:** podio de tres, cuarto y quinto, y tu lugar, cada quien con su robot y su

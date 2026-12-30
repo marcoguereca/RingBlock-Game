@@ -1,6 +1,6 @@
 import { isSkinPaint, PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
 import { isSkin } from '../data/skins';
-import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, type PartSource, type RivalId, type Slot } from '../data/parts';
+import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, STARTER, type RivalId, type SideSource, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
 import { RIVALS } from '../data/tournament';
 import type { PartThumbs } from '../render/partThumbs';
@@ -17,7 +17,7 @@ import { t } from '../i18n';
 export interface WorkshopHandlers {
   /** Cambió el robot que se está viendo. */
   robot(id: FighterId): void;
-  equip(id: FighterId, slot: Slot, source: PartSource | null): Progress;
+  equip(id: FighterId, slot: Slot, source: SideSource | null): Progress;
   paint(id: FighterId, paint: PaintId): Progress;
   reset(id: FighterId): Progress;
   save(id: FighterId, name: string): { progress: Progress; id: FighterId | null };
@@ -29,7 +29,7 @@ export interface WorkshopHandlers {
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-const sourceName = (s: PartSource) => (isOriginal(s) ? ROBOTS[s].name : isSkin(s) ? t(`skin.${s}`) : RIVALS.find((r) => r.id === s)!.name);
+const sourceName = (s: SideSource) => (s === STARTER ? t('workshop.gift') : isOriginal(s) ? ROBOTS[s].name : isSkin(s) ? t(`skin.${s}`) : RIVALS.find((r) => r.id === s)!.name);
 
 export class WorkshopScreen {
   private readonly panel: HTMLElement;
@@ -114,7 +114,7 @@ export class WorkshopScreen {
     window.addEventListener('resize', () => this.showMore());
     this.el('.options').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-source]');
-      if (btn) this.choose((btn.dataset.source || null) as PartSource | null);
+      if (btn) this.choose((btn.dataset.source || null) as SideSource | null);
     });
     this.el('.bars').innerHTML = barLabels().map((label) => `<div class="bar"><span>${label}</span><i><b></b></i></div>`).join('');
     const paints = this.el('.paints');
@@ -189,7 +189,7 @@ export class WorkshopScreen {
   }
 
   /** Las opciones de la casilla elegida; `null` = sin cuchillas laterales. */
-  private options(): (PartSource | null)[] {
+  private options(): (SideSource | null)[] {
     return this.slot === 'laterales' ? [null, ...SIDE_SOURCES] : PART_SOURCES;
   }
 
@@ -207,11 +207,13 @@ export class WorkshopScreen {
     this.apply(this.on.paint(this.robot, list[(i + 1) % list.length]));
   }
 
-  private choose(source: PartSource | null): void {
+  private choose(source: SideSource | null): void {
     if (source !== null && !owns(this.progress, source, this.slot)) {
       this.noteLocked = true;
       this.note = isOriginal(source)
         ? t('workshop.lockedSides')
+        : source === STARTER
+        ? t('workshop.lockedStarter')
         : isSkin(source)
         ? t('workshop.lockedSkin', { part: t('part.label', { slot: slotName(this.slot), name: partName(source, this.slot)! }) })
         : t('workshop.lockedPart', { part: t('part.label', { slot: slotName(this.slot), name: partName(source, this.slot)! }), rival: sourceName(source) });
@@ -231,8 +233,8 @@ export class WorkshopScreen {
     const build = fighterBuild(progress, robot);
     const usable = isUsable(progress, robot);
     const owned = ownedSlots(progress, robot);
-    const name = (s: PartSource | null, sl: Slot) => (s === null ? t('workshop.none') : partName(s, sl)!);
-    const img = (s: PartSource | null, sl: Slot) => (s === null ? '<i class="none">✕</i>' : `<img src="${this.on.thumb(s, sl)}" alt="" />`);
+    const name = (s: SideSource | null, sl: Slot) => (s === null ? t('workshop.none') : partName(s, sl)!);
+    const img = (s: SideSource | null, sl: Slot) => (s === null ? '<i class="none">✕</i>' : `<img src="${this.on.thumb(s, sl, undefined, { carcasa: build.carcasa, paint: fighterPaint(progress, robot) })}" alt="" />`);
     this.el('.name').textContent = fighterName(progress, robot);
 
     const rival = RIVALS.find((r) => r.id === robot);

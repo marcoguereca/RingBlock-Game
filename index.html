@@ -34,6 +34,23 @@
       </header>
       <div id="alert" hidden></div>
       <p id="rule-note" hidden></p>
+      <div id="net-bar" hidden>
+        <span id="net-text" role="status"></span>
+        <button type="button" id="net-share" data-i18n="net.share">Compartir enlace</button>
+        <button type="button" id="net-retry" data-i18n="net.retry">Reintentar</button>
+        <button type="button" id="net-search" data-i18n="online.net">Buscar rival</button>
+        <button type="button" id="net-leave" data-i18n="net.leave">Salir</button>
+      </div>
+      <div id="net-found" role="status" hidden>
+        <strong data-i18n="net.found">¡Rival encontrado!</strong>
+        <div class="versus">
+          <div class="net-player" id="net-player-0"><img alt="" /><b></b><span data-i18n="wait.me">Tú</span></div>
+          <i data-i18n="net.versus">VS</i>
+          <div class="net-player" id="net-player-1"><img alt="" /><b></b><span data-i18n="net.rival">Tu rival</span></div>
+        </div>
+        <p id="net-how"></p>
+      </div>
+      <div id="net-away" hidden><span id="net-away-text" role="status"></span><strong id="net-away-secs"></strong></div>
       <div id="callout" hidden><strong id="callout-title"></strong><span id="callout-sub"></span></div>
 
       <p id="fps" hidden aria-hidden="true"></p>
@@ -68,6 +85,7 @@
             </section>
           </div>
           <p class="general" data-i18n="controls.general"><kbd>Esc</kbd> o <kbd>P</kbd> Pausa · <kbd>R</kbd> Revancha (al terminar la partida)</p>
+          <button id="tutorial-again" type="button" data-i18n="tut.repeat">Repetir tutorial</button>
           <button id="controls-close" type="button" data-i18n="common.close">Cerrar</button>
         </div>
       </div>
@@ -101,7 +119,9 @@
             <button id="restart-button" type="button" data-i18n="pause.restart">Reiniciar partida</button>
             <button id="pause-settings-button" type="button" data-i18n="settings.title">Configuración</button>
             <button id="quit-button" type="button" data-i18n="pause.quit">Salir al menú</button>
+            <button id="surrender-button" type="button" data-i18n="net.surrender" hidden>Rendirse</button>
           </div>
+          <p id="pause-note" data-i18n="net.pauseNote" hidden>La pelea sigue mientras lees esto.</p>
         </div>
       </div>
 
@@ -115,7 +135,7 @@
             <label class="slider"><span data-i18n="settings.music">Música</span> <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
             <p class="note" data-i18n="settings.soundNote">La música y los efectos se fabrican con código dentro del juego.</p>
           </fieldset>
-          <fieldset>
+          <fieldset class="settings-image">
             <legend data-i18n="settings.image">Imagen</legend>
             <label class="select"><span data-i18n="settings.quality">Calidad gráfica</span>
               <select id="set-quality">
@@ -135,6 +155,11 @@
             <label class="check"><input id="set-fps" type="checkbox" /> <span data-i18n="settings.fps">Mostrar cuadros por segundo</span></label>
             <button id="set-fullscreen" type="button" data-i18n="settings.fullscreen">Pantalla completa</button>
           </fieldset>
+          <fieldset>
+            <legend data-i18n="settings.privacy">Privacidad</legend>
+            <label class="check"><input id="set-usage" type="checkbox" /> <span data-i18n="settings.usage">Mandar datos de uso</span> <small data-i18n="settings.usageHint">Nos ayuda a mejorar el juego. No lleva tu nombre.</small></label>
+            <a class="usage-privacy" href="privacidad.html" target="_blank" rel="noopener" data-i18n="account.privacy">Privacidad</a>
+          </fieldset>
           <div class="actions">
             <button id="settings-sound" type="button" data-i18n="settings.testSound">Probar sonido</button>
             <button id="settings-reset" type="button" data-i18n="settings.defaults">Valores por defecto</button>
@@ -147,6 +172,7 @@
       <div id="help" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
         <div class="panel help">
           <header>
+            <button id="help-tutorial" type="button" data-i18n="tut.repeat">Repetir tutorial</button>
             <button type="button" id="help-close" data-i18n="common.back">Volver</button>
             <h2 id="help-title" data-i18n="help.title">Dudas y quejas</h2>
           </header>
@@ -165,6 +191,18 @@
               <details name="faq">
                 <summary data-i18n="help.q.save"></summary>
                 <p data-i18n="help.a.save"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.online"></summary>
+                <p data-i18n="help.a.online"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.cut"></summary>
+                <p data-i18n="help.a.cut"></p>
+              </details>
+              <details name="faq">
+                <summary data-i18n="help.q.language"></summary>
+                <p data-i18n="help.a.language"></p>
               </details>
               <details name="faq">
                 <summary data-i18n="help.q.sound"></summary>
@@ -345,6 +383,19 @@
         </div>
       </div>
 
+      <div id="net-result" class="overlay" role="dialog" aria-modal="true" aria-labelledby="net-title" hidden>
+        <div class="panel result">
+          <h1 id="net-title"></h1>
+          <p id="net-score" class="score"></p>
+          <p id="net-sub" role="status"></p>
+          <div class="actions">
+            <button id="net-again" type="button" class="primary" data-i18n="result.rematch">Revancha <kbd>R</kbd></button>
+            <button id="net-other" type="button" data-i18n="net.other">Buscar otro</button>
+            <button id="net-menu" type="button" data-i18n="result.menu">Menú</button>
+          </div>
+        </div>
+      </div>
+
       <div id="prize" class="overlay" role="dialog" aria-modal="true" aria-labelledby="prize-title" hidden>
         <div class="prize-box">
           <div class="prize-stage"><i class="rays"></i><i class="halo"></i><img alt="" /></div>
@@ -352,6 +403,19 @@
           <h2 id="prize-title"></h2>
           <p class="prize-sub"></p>
           <button type="button" class="primary" data-i18n="common.continue">Continuar <kbd>Enter</kbd></button>
+        </div>
+      </div>
+
+      <div id="tutorial" hidden>
+        <i id="tut-ring" hidden></i>
+        <div id="tut-box" role="dialog" aria-label="Tutorial" data-i18n-attr="aria-label:tut.title">
+          <b id="tut-title"></b>
+          <p id="tut-text" aria-live="polite"></p>
+          <b id="tut-count"></b>
+          <div class="tut-actions">
+            <button type="button" id="tut-skip" data-i18n="tut.skip">Saltar tutorial</button>
+            <button type="button" id="tut-next" data-i18n="tut.next">Seguir</button>
+          </div>
         </div>
       </div>
 
@@ -370,7 +434,7 @@
           </svg>
         </button>
         <header class="island-top">
-          <h1 id="island-title">Mini Rumble</h1>
+          <h1 id="island-title"><img src="./nombre.png" alt="Mini Rumble" width="951" height="234" /></h1>
           <div class="rules" role="radiogroup" aria-label="Reglas de la pelea" data-i18n-attr="aria-label:island.rules">
             <button type="button" role="radio" data-rules="arcade">Arcade</button>
             <button type="button" role="radio" data-rules="pro" data-i18n="rules.classic">Clásico</button>
@@ -378,6 +442,13 @@
           <p id="rules-desc" class="rules-desc"></p>
           <button type="button" id="challenge-open"><i class="flame" aria-hidden="true"></i><b id="challenge-open-streak"></b></button>
         </header>
+        <nav class="areas" aria-label="Áreas del estadio" data-i18n-attr="aria-label:area.label">
+          <button type="button" data-area="taller" data-i18n="area.taller">Taller</button>
+          <button type="button" data-area="estadio" data-i18n="area.estadio">Estadio</button>
+          <button type="button" data-area="online" data-i18n="area.online">Online</button>
+          <button type="button" data-area="festival" data-i18n="area.festival">Festival</button>
+          <button type="button" data-area="yokozuna" data-i18n="area.yokozuna">Yokozuna</button>
+        </nav>
         <div class="station-card" aria-live="polite">
           <div class="station-text">
             <b id="station-name"></b>
@@ -385,7 +456,7 @@
           </div>
           <button type="button" id="station-enter" class="big" data-i18n="island.enter">Entrar <kbd>Enter</kbd></button>
         </div>
-        <p class="island-hint" data-i18n="island.hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en una estación</p>
+        <p class="island-hint" data-i18n="island.hint"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> entrar · <kbd>M</kbd> Arcade/Clásico · o haz clic en un letrero</p>
       </div>
 
       <div id="tournament" hidden>
@@ -494,6 +565,20 @@
             <p id="challenge-milestone" class="reward" hidden></p>
             <p id="challenge-fact"></p>
             <button type="button" id="challenge-continue" class="ref-big blue" data-i18n="challenge.continue">Continuar</button>
+          </div>
+        </div>
+      </div>
+      <div id="online" class="overlay" role="dialog" aria-modal="true" aria-labelledby="online-title" hidden>
+        <div class="panel menu">
+          <div class="step-head">
+            <button type="button" id="online-back" class="ico-left back" aria-label="Volver" data-i18n-attr="aria-label:common.back"><kbd>Esc</kbd></button>
+            <h2 id="online-title"></h2>
+          </div>
+          <p class="step-label" data-i18n="online.desc">En línea se pelea en Arcade, con el robot que armaste.</p>
+          <div class="choice-row" id="online-options">
+            <button type="button" class="choice" id="online-net"><b data-i18n="online.net">Buscar rival</b><span data-i18n="online.net.desc">Juega minijuegos mientras llega</span></button>
+            <button type="button" class="choice" id="online-invite"><b data-i18n="online.invite">Invitar a un amigo</b><span data-i18n="online.invite.desc">Mándale un enlace para pelear</span></button>
+            <button type="button" class="choice" id="online-local"><b data-i18n="online.local">En este teclado</b><span data-i18n="online.local.desc">Dos personas, una computadora</span></button>
           </div>
         </div>
       </div>

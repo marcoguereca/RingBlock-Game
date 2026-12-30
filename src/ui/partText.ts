@@ -1,4 +1,4 @@
-import { CATALOG, type PartSource, type Slot } from '../data/parts';
+import { CATALOG, sideCharge, type PartSource, type SideSource, type Slot } from '../data/parts';
 import { t } from '../i18n';
 
 // Qué hace cada pieza, en palabras. Las barras muestran cuánto; esto, lo que las barras no dicen.
@@ -6,8 +6,8 @@ import { t } from '../i18n';
 const times = (n: number) => `×${Number(n.toFixed(2))}`;
 const charge = (n: number | undefined) => (n === undefined || n === 1 ? [] : [t(n > 1 ? 'desc.slowCharge' : 'desc.fastCharge')]);
 
-export function describePart(source: PartSource, slot: Slot): string {
-  const kit = CATALOG[source];
+export function describePart(source: SideSource, slot: Slot): string {
+  const kit = CATALOG[source as PartSource]; // las de estreno solo pasan por la última rama
   let out: string[] = [];
   if (slot === 'carcasa') {
     const w = kit.chassis.weight;
@@ -30,7 +30,7 @@ export function describePart(source: PartSource, slot: Slot): string {
     const speed = chargeMaxTicks <= 20 ? 'desc.chargeVeryFast' : chargeMaxTicks <= 26 ? 'desc.chargeFast' : chargeMaxTicks <= 31 ? 'desc.chargeSlow' : 'desc.chargeVerySlow';
     out = [t('desc.push', { n: times(force) }), t(speed), t('desc.reach', { n: reach })];
   } else {
-    out = [t('desc.sideWidth'), t('desc.sideCharge', { n: Math.round(((kit.side ?? 1) - 1) * 100) })];
+    out = [t('desc.sideWidth'), t('desc.sideCharge', { n: Math.round(((sideCharge(source) ?? 1) - 1) * 100) })];
   }
   const text = out.join(' · ');
   return text.charAt(0).toUpperCase() + text.slice(1);

@@ -27,8 +27,8 @@ revisión de errores) y **Vite** (arma y sirve el juego). Pruebas con **Vitest**
 | 7–8 | Modos | **Arcade** (perdona errores) y **Clásico** (parecido a una pelea real; antes se llamaba "Pro", nombre decidido por Marco el 2026-12-23). Solo cambian las reglas, guardadas en una tabla de ajustes. La física realista queda como idea lejana. | Dos formas de jugar casi sin costo extra. La física realista sería otro juego. |
 | 9 | Robots | **3 robots fijos: Brick, Speedy y Titan**, inspirados en los 3 mini-sumos de Marco (similares, no idénticos; ver §2.9). Sus características se **calculan a partir de sus piezas**. El jugador no los modifica, salvo las **cuchillas laterales** en el garaje (1.1). | Variedad sin cientos de combinaciones. "Pesado, entonces lento" siempre es coherente. |
 | 10 | Arenas | Ring clásico + 1 o 2 arenas con peligros (versión 1.1). Las arenas se describen como **mapas en archivos de datos**. En Clásico, lo "serio" usa el ring clásico. | Agregar arenas cuesta poco. Los peligros son reglas nuevas y van después. |
-| 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. Nadie tiene ventaja en línea por haber jugado más. |
-| 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, solo contra la computadora *(provisional)*. **El modo en línea queda planeado.** | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
+| 11 | Progreso | **Torneo de 5 rivales** que desbloquea apariencias (y arenas en la 1.1). Los robots están disponibles desde el inicio. | Da un objetivo al jugar solo. **Cambio en la 1.16 (Marco):** en línea cada quien usa el robot que armó; ninguna pieza es solo ventaja. |
+| 12 | Quién juega | Contra la computadora + **2 jugadores en la misma computadora**. En celular, contra la computadora. **Desde la 1.16, también en línea,** en computadora y celular. | Una persona real como rival sin servidor. Todo funciona con "intenciones", así que el modo en línea es otra fuente de intenciones. |
 | 13 | Controles | Computadora: J1 `WASD` + `F` y J2 flechas + `L` *(provisional)*. Celular: **cruceta virtual + botón de embestida**. La embestida sale hacia donde mira el robot. | En una pelea la precisión importa. Mover y embestir separados no se confunden. |
 | 14 | Computadora | Cada rival del torneo tiene sus "perillas": reacción, agresividad y errores. En partida rápida eliges el rival. | Personalidad en vez de un "nivel 3". Una sola lógica con distintos números. |
 | 15–16 | Navegación | **Mapa de islitas**: taller-isla con 5 estaciones (Torneo, Partida rápida, 2 jugadores, Garaje y Opciones) y torneo como cadena de islas con niebla. **La versión 1 usa menú plano.** | Rápido como un menú, con encanto. El mapa es trabajo extra y no debe frenar la pelea. |
@@ -213,6 +213,7 @@ RingBlock/
 │  ├─ audio/                ← efectos con Web Audio
 │  ├─ ui/                   ← menús, HUD y cruceta
 │  ├─ save/                 ← localStorage con versión
+│  ├─ metrics/              ← datos de uso (GameAnalytics)
 │  └─ data/                 ← piezas, robots, arenas, rivales y modos
 ├─ tests/
 │  ├─ rules/                ← pruebas de reglas (Vitest)
@@ -672,7 +673,7 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
   dominio `gema-studio.workers.dev` aceptado y sin logo (subirlo obligaría a pedir revisión).
 - **Google probado de verdad (2026-12-27):** claves como Secret en Cloudflare e inicio de sesión hecho en la
   página publicada. La 1.13 queda completa.
-- **1.14, récords del reto del día (2026-12-27), sin publicar:**
+- **1.14, récords del reto del día (2026-12-27), publicada el 2026-12-29:**
   - `src/rules/replay.ts`: la pelea del reto se arma y avanza igual en el juego y en el servidor (`createRun`,
     `stepRun`), con `RULES_VERSION` y una prueba que falla si las reglas cambian sin subirlo. El juego anota lo
     que aprieta la persona en cada paso y al ganar lo manda.
@@ -682,4 +683,26 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
     quinto y tu lugar. Decidido con Marco: la tabla se ve sin cuenta.
   - Probado en desarrollo, en computadora y celular acostado, español e inglés: tres tipos de reto con el mismo
     tiempo en el juego y en el servidor, tabla llena, vacía, sin conexión y crear la cuenta desde la tabla.
-    464 pruebas. **Sin probar en Cloudflare de verdad ni en un celular real.**
+    464 pruebas. Publicada y comprobada en la página: la repetición de una pelea en
+    Cloudflare, la tabla y el borrado. Subida a itch.io, donde la tabla se ve.
+    **Sin probar en un celular real ni mandar una marca desde itch.io.**
+- **1.15.1, métricas con GameAnalytics (2026-12-29), en la 1.16 y apagadas:**
+  - `src/metrics/rules.ts`: reglas puras (de dónde llega, dónde juega, cuándo se permite medir).
+    `metrics.ts` decide si se manda, guarda en espera y nunca deja pasar un error al juego.
+    `gameAnalytics.ts` es lo único que conoce el paquete (5.1.0 fijo, porque usa piezas internas), que se
+    baja cuando el juego ya se puede usar.
+  - Claves en `VITE_GA_KEY` y `VITE_GA_SECRET`, fuera del repositorio; sin ellas no se mide. Guía en
+    `docs/metricas.md`, diseño en `docs/superpowers/specs/2026-12-29-metricas-design.md`.
+  - Pruebas de reglas en `tests/rules/` y de navegador con `npm run test:metricas`.
+  - **Falta para publicar:** decidir si se declara juego para niños, la respuesta de GameAnalytics, publicar antes la 1.15 y una
+    visita real desde Cloudflare y otra desde itch.io.
+- **1.16, menú del gran estadio (publicado el 2026-12-30):** Marco eligió la maqueta 14 entre 17 (`propuestas/`).
+  La calle es un mapa de casillas (`src/data/street.ts`) con reglas puras de camino y manejo (`src/rules/street.ts`);
+  `render/streetView.ts` la dibuja y reemplaza a `islandView.ts` y `stadium.ts`. Se maneja libre; tocar una opción,
+  un cartel o un área lleva al robot en 1.6 s o menos. «1 jugador» y «2 jugadores» ahora son Modo solitario y Modo
+  online; los identificadores `solo` y `dos` no cambian. La luz, las sombras y la niebla siguen al robot y se
+  restauran al salir. Diseño y plan en `docs/superpowers/`.
+- **Etapa 15, peleas en línea (1.16, publicada el 2026-12-30):** salas en Durable Objects (`server/espera.ts`,
+  `server/sala.ts`, `server/salaCore.ts`) y el lado del juego en `src/net/`. El servidor corre las mismas reglas y
+  decide; el juego manda intenciones. La espera son dos minijuegos. Marco la probó en celular y computadora por
+  wifi. Sin probar: internet real, dos celulares y el gasto de una pelea en Cloudflare.

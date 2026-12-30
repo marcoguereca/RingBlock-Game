@@ -12,5 +12,6 @@ hasta que uno cae al agua.
 | [Reglas](reglas.md) | Jugadores y quien ajuste el juego | Empujes, embestidas, asaltos, Arcade y Clásico, robots |
 | [Cómo está hecho el código](codigo.md) | Programadores | Las partes, cómo se conectan y dónde cambiar cada cosa |
 | [Versiones y publicación](versiones.md) | Quien mantiene el proyecto | Ramas, etiquetas, Releases y publicación automática |
+| [Métricas](metricas.md) | Quien publica el juego | Cuántos juegan, de dónde llegan y dónde se van (en la 1.16, apagadas) |
 | [ARQUITECTURA.md](../ARQUITECTURA.md) | Todos | Todas las decisiones, sus motivos y el plan por etapas |
 | [CHANGELOG.md](../CHANGELOG.md) | Todos | Qué trae cada versión |

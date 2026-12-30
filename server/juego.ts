@@ -1,12 +1,17 @@
 // Worker del juego (mini-rumble). Los archivos los sirve Cloudflare solo; aquí llega únicamente lo que
 // no es un archivo: mandar un mensaje (no tiene forma de leer lo que otros mandaron), las cuentas,
-// donde cada quien solo alcanza la suya, y los récords del reto del día.
+// donde cada quien solo alcanza la suya, los récords del reto del día y las peleas en línea.
+import { isCode } from '../src/net/protocol';
 import { handleAccount } from './cuentas';
+import { isUpgrade, type Rooms } from './enLinea';
+import { openRoom } from './espera';
 import { parseMessage, purgeOld, saveMessage, type Db } from './mensajes';
 import type { Net } from './proveedores';
 import { handleRecords, purgeRecords } from './records';
 
+export { Espera } from './espera';
 export { Repetidor } from './repetidor';
+export { Sala } from './sala';
 
 export interface GameEnv {
   DB?: Db;
@@ -24,6 +29,11 @@ export interface GameEnv {
   CLAVE_HUELLAS?: string;
   /** El Durable Object que repite las peleas. Sin él (pruebas y desarrollo) se repiten aquí mismo. */
   REPETIDOR?: ReplayRooms;
+  /** Las salas y la fila de las peleas en línea. */
+  SALA?: Rooms;
+  ESPERA?: Rooms;
+  /** Buscar rival, invitar y entrar a una sala, por dirección. */
+  LIMITE_SALAS?: Limit;
 }
 
 export interface ReplayRooms {
@@ -41,11 +51,27 @@ const reply = (status: number) => new Response(null, { status, headers: CORS });
 
 const internet: Net = { fetch: (input, init) => fetch(input, init) };
 
+/** Peleas en línea: abrir una invitación, entrar a una sala o formarse. */
+async function handleOnline(request: Request, env: GameEnv, pathname: string): Promise<Response> {
+  const { SALA, ESPERA } = env;
+  if (request.method === 'OPTIONS') return reply(204);
+  if (!SALA || !ESPERA) return reply(503);
+  const code = pathname.slice('/api/sala/'.length);
+  const opens = pathname === '/api/sala';
+  if (opens ? request.method !== 'POST' : !isUpgrade(request) || (pathname !== '/api/espera' && !isCode(code))) return reply(opens ? 405 : 400);
+  const key = request.headers.get('cf-connecting-ip') ?? 'sin-direccion';
+  if (env.LIMITE_SALAS && !(await env.LIMITE_SALAS.limit({ key })).success) return reply(429);
+  if (opens) return Response.json({ codigo: await openRoom(SALA, 'invitacion') }, { headers: CORS });
+  return pathname === '/api/espera' ? ESPERA.get(ESPERA.idFromName('fila')).fetch(request) : SALA.get(SALA.idFromName(code)).fetch(request);
+}
+
 export async function handle(request: Request, env: GameEnv, now: Date, net: Net = internet): Promise<Response> {
   const { pathname } = new URL(request.url);
   const account = pathname === '/api/cuenta' || pathname.startsWith('/api/cuenta/');
-  if (account || pathname === '/api/records') {
+  const online = pathname === '/api/sala' || pathname.startsWith('/api/sala/') || pathname === '/api/espera';
+  if (account || online || pathname === '/api/records') {
     try {
+      if (online) return await handleOnline(request, env, pathname);
       return await (account ? handleAccount(request, env, now, net) : handleRecords(request, env, now));
     } catch (error) {
       console.error(error);

@@ -7,7 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
-import { oldCopy, PUBLIC_URL, shareResult } from '../ui/share';
+import { oldCopy, PUBLIC_URL, SHARE_URL, shareResult, type ShareWays } from '../ui/share';
 import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
@@ -33,7 +33,7 @@ import { RobotView } from '../render/robotView';
 import { parseArena } from '../rules/arena';
 import { createBout, rematch, stepBout, timeLeftTicks, type BoutEvent, type BoutState } from '../rules/bout';
 import { boostStats, deriveStats } from '../rules/stats';
-import { DIR_VECTORS, type Intent, type MatchState, type ModeConfig, type RobotState } from '../rules/types';
+import { DIR_VECTORS, NO_INTENT, type Intent, type MatchState, type ModeConfig, type RobotState, RobotStats } from '../rules/types';
 import { ControlsPanel } from '../ui/controlsPanel';
 import { messagesUrl, sendMessage } from '../feedback/send';
 import { HelpPanel } from '../ui/helpPanel';
@@ -43,22 +43,36 @@ import { RecordsPanel } from '../ui/recordsPanel';
 import { robotPhoto } from '../render/robotPhoto';
 import type { SaveData } from '../save/merge';
 import { version } from '../../package.json';
+import { Tutorial } from './Tutorial';
+import type { Lesson } from '../rules/tutorial';
+import { isHalfway, needsTutorial, setHalfway } from '../save/tutorial';
 import { Hud, type Seat } from '../ui/hud';
 import { Menu, type Opponent } from '../ui/menu';
 import { createBrain, think, type AiBrain } from '../ai/brain';
 import { AI_LEVELS } from '../data/ai';
 import { PAINTS, paintSwatch, type PaintId } from '../data/paints';
-import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
+import { buildParts, DROPS, isOriginal, PART_SOURCES, SLOTS, STARTER, stockBuild, withSides, type Build, type RivalId, type Slot } from '../data/parts';
 import { PHASES, phaseOf, rivalKnobs, RIVALS } from '../data/tournament';
-import { grantSkin, isChampion, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
+import { recordWait, grantSkin, isChampion, markTutorial, loadProgress, partCount, owns, sanitizeProgress as loadProgressFrom, recordWin, saveProgress, setPaint, setPart, resetBuild, unlockedEnvironments, unlockedPaints, deleteCombo, saveCombo, type FighterId, type Progress } from '../save/progress';
 import { fighterBuild, duelPicks, fighterName, fighterPaint, fighterTagline, isUsable, ownedSlots, rivalStock, roster } from '../save/roster';
 import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
 import { TournamentScreen } from '../ui/tournamentScreen';
 import { IslandScreen } from '../ui/islandScreen';
-import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
+import { StreetView } from '../render/streetView';
+import type { StationId } from '../data/street';
 import { TourView } from '../render/tourView';
 import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
+import { OnlinePanel } from '../ui/onlinePanel';
+import { nickOf, OnlineView } from '../ui/onlineView';
+import { Online, type OnlineState } from '../net/online';
+import { boutHash } from '../net/fight';
+import { AWAY_MS, type Player, type Start } from '../net/protocol';
+import { homeUrl, inviteCode, inviteLink } from '../net/invite';
+import { randomNickname, type Nickname } from '../i18n/nicknames';
+import { OnlineMode, type How } from './onlineMode';
+import { WaitRoom } from './waitRoom';
+import { floorColor, paintRival } from '../data/floorColors';
 import { RoyaleMenu, type RoyaleSetup } from '../ui/royaleMenu';
 import { PauseMenu } from '../ui/pauseMenu';
 import { SettingsPanel } from '../ui/settingsPanel';
@@ -73,14 +87,15 @@ import { bestFor, dayKey, grantShield, loadDaily, recordChallenge, saveDaily, st
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
-import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
+import { SETTINGS_KEY, browserStorage, languageReloadUrl, saveSettings, startSettings, storedUsage, type Settings } from '../save/settings';
 import { getLang, resolveLang, t } from '../i18n';
+import type { Metrics } from '../metrics/metrics';
 import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
 const TICK = 1 / TICK_RATE;
-/** island = taller-isla · menu = dificultad o Battle Royale (sobre la isla) · tour = islitas del torneo. */
+/** island = la calle del gran estadio · menu = dificultad o Battle Royale (sobre la calle) · tour = islitas del torneo. */
 type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
 
@@ -122,15 +137,40 @@ export class Game {
   private readonly royaleMenu: RoyaleMenu;
   /** Battle Royale en curso (o por empezar), o null en las peleas de 2. */
   private royale: RoyaleSetup | null = null;
+  private readonly onlinePanel: OnlinePanel;
+  /** Se está eligiendo robot para jugar en línea. */
+  private online = false;
+  private readonly onlineView: OnlineView;
+  /** Buscar, invitar o entrar con un enlace. */
+  private how: How = { kind: 'buscar' };
+  /** Modo en línea en curso: la sala de espera y después la pelea. */
+  private net: OnlineMode | null = null;
+  /** La última pelea en línea cuyo final ya se contó. */
+  private countedDuel: Start | null = null;
+  /** Colores del piso en la sala de espera: el mío y el de la computadora. */
+  private waitColors: [number, number] = [0, 0];
+  /** Robot que tenía el segundo lugar, para devolverlo al salir de la sala. */
+  private waitSeat: FighterId = 'titan';
+  /** Los minijuegos de la espera, o null. */
+  private get wait(): WaitRoom | null {
+    return this.net?.wait ?? null;
+  }
+
+  /** La pelea en línea, o null si todavía no hay rival. */
+  private get duel(): OnlineMode | null {
+    return this.net?.fighting ? this.net : null;
+  }
+
   /** Reto del día en curso, o null en las demás peleas. */
   private run: Run | null = null;
   private weekly: Weekly = loadWeekly(browserStorage());
+  /** Tutorial en curso, o null. */
+  private tutorial: Tutorial | null = null;
   private readonly shopPanel: ShopPanel;
   private readonly shopView = new ShopView();
   /** La vitrina enseña la skin completa en vez de lo que ya tienes. */
   private shopFull = false;
   /** Hacia dónde mira la cámara que sigue al robot en el menú (celular). */
-  private readonly follow = { x: 0, z: 0 };
   /** Lo que la tienda dice sobre la última pelea, y la pieza que cae si se ganó. */
   private shopResult: { banner: string; piece: SkinPiece | null } | null = null;
   private daily: Daily = loadDaily(browserStorage());
@@ -188,8 +228,23 @@ export class Game {
   private records: RecordsPanel | null = null;
   /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
   private readonly onVisibility = () => {
-    if (document.visibilityState === 'hidden') this.syncCloud(true);
-    else void this.cloud?.start().then(() => this.account?.paint());
+    if (document.visibilityState === 'hidden') {
+      this.metrics.hidden();
+      this.syncCloud(true);
+    } else {
+      // Antes de volver a mandar: a una pestaña congelada el aviso de las otras le puede llegar tarde.
+      this.syncUsage();
+      this.metrics.visible();
+      void this.cloud?.start().then(() => this.account?.paint());
+    }
+  };
+  /** Otra pestaña cambió las opciones (sin clave: se borró todo el guardado). */
+  private readonly onStorage = (e: StorageEvent) => {
+    if (e.key === SETTINGS_KEY || e.key === null) this.syncUsage();
+  };
+  /** Al volver de otra aplicación (por ejemplo, de compartir el enlace) la conexión pudo cortarse. */
+  private readonly onBack = () => {
+    if (document.visibilityState === 'visible') this.net?.net.wake();
   };
   private settings: Settings = startSettings(browserStorage(), window.location.search);
   private readonly sun: THREE.DirectionalLight;
@@ -229,13 +284,15 @@ export class Game {
   private shownMatch: MatchState | null = null;
   private views: RobotView[] = [];
   private screen: Screen = 'island';
-  private readonly island = new IslandView();
+  private readonly island = new StreetView();
   private readonly tourView = new TourView();
   private readonly islandUi: IslandScreen;
   /** Al llegar el robot a la estación, entrar (se pidió con clic o toque). */
   private enterOnArrive = false;
   /** Acercamiento de la cámara: 1 en el ring y el taller; más lejos para ver toda la cadena del torneo. */
   private camZoom = 1;
+  /** Pixeles que se corre la imagen a la izquierda (mapa del torneo en celular). */
+  private camLeft = 0;
   private accumulator = 0;
   private last = 0;
   private frame = 0;
@@ -248,7 +305,10 @@ export class Game {
   private readonly intro = new IntroView((kind) => this.introSound(kind));
   private introUi!: IntroScreen;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly metrics: Metrics,
+  ) {
     this.renderer = createRenderer(canvas);
     // Cielo y lejanía color papel, como un grabado antiguo: el mar se pierde en el papel.
     this.scene.background = new THREE.Color(0xefe4cc);
@@ -260,7 +320,7 @@ export class Game {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
-    this.scene.add(sun);
+    this.scene.add(sun, sun.target);
     this.arenaView = new ArenaView(this.arena);
     this.scene.add(this.arenaView.group);
     this.bigArenaView = new ArenaView(this.bigArena);
@@ -275,15 +335,16 @@ export class Game {
     this.island.group.visible = false;
     this.tourView.group.visible = false;
     this.scene.add(this.island.group, this.tourView.group);
-    this.island.onArrive = (i) => {
-      this.updateStationCard();
-      if (this.enterOnArrive) {
-        this.enterOnArrive = false;
-        this.enterStation(i);
-      }
+    this.island.onArrive = (id) => {
+      if (!this.enterOnArrive) return;
+      this.enterOnArrive = false;
+      if (this.screen === 'island' && !this.tutorial) this.enterStation(id);
     };
+    this.island.onPlace = () => this.updateStationCard();
     canvas.addEventListener('pointerdown', this.onCanvasDown);
+    canvas.addEventListener('pointermove', this.onCanvasMove);
     canvas.addEventListener('pointerup', this.onCanvasUp);
+    canvas.addEventListener('pointercancel', this.onCanvasCancel);
 
     this.input = new KeyboardInput(window, undefined, (code) => {
       if (code === 'KeyR' && this.screen === 'playing' && this.bout.phase === 'matchOver' && !this.prize.open && !this.panelOpen && !this.settingsPanel.isOpen) this.rematchAction();
@@ -303,7 +364,7 @@ export class Game {
     this.controls = new ControlsPanel(document, (open) => {
       this.panelOpen = open;
       this.input.clear();
-    });
+    }, () => this.startTutorial());
     this.menu = new Menu(
       document,
       (mode, opponent) => {
@@ -348,6 +409,40 @@ export class Game {
       this.sfx.ui();
       this.showChallenge();
     });
+    this.onlinePanel = new OnlinePanel(
+      document,
+      () => {
+        this.sfx.ui();
+        this.pickOnline({ kind: 'buscar' });
+      },
+      () => {
+        this.sfx.ui();
+        this.pickOnline({ kind: 'invitar' });
+      },
+      () => {
+        this.sfx.ui();
+        this.pickLocal();
+      },
+      () => this.showIsland(),
+    );
+    this.onlineView = new OnlineView(document, this.isTouch, {
+      leave: () => {
+        this.sfx.ui();
+        this.showIsland();
+      },
+      share: () => this.shareInvite(),
+      retry: () => {
+        this.net?.net.again();
+        this.canvas.focus();
+      },
+      search: () => {
+        this.sfx.ui();
+        this.searchAgain();
+      },
+      rematch: () => this.rematchAction(),
+    });
+    document.addEventListener('visibilitychange', this.onBack);
+    window.addEventListener('pagehide', this.onPageHide);
     this.royaleMenu = new RoyaleMenu(
       document,
       (setup) => this.startRoyale(setup),
@@ -363,23 +458,24 @@ export class Game {
     );
     this.islandUi = new IslandScreen(
       document,
-      ({ dx, dz }) => {
-        this.enterOnArrive = false;
-        this.island.goTo(stationInDirection(this.island.index, dx, dz));
-        this.updateStationCard();
-        this.sfx.ui();
-      },
       () => {
+        const id = this.island.station;
+        if (!id) return;
         if (this.island.moving) this.enterOnArrive = true;
-        else this.enterStation(this.island.index);
+        else this.enterStation(id);
+      },
+      (area) => {
+        if (this.tutorial) return;
+        this.enterOnArrive = false;
+        this.island.goToArea(area);
+        this.sfx.ui();
       },
       (mode) => {
         this.pendingMode = mode;
         this.sfx.ui();
       },
-      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.challengePanel.visible,
+      () => this.screen !== 'island' || !!this.tutorial || this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.onlinePanel.visible || this.challengePanel.visible,
     );
-    if (this.isTouch) this.island.setDisabled(STATIONS.findIndex((s) => s.id === 'dos'), true);
     this.select = new SelectScreen(
       document,
       (picks, paints, blades) => {
@@ -390,10 +486,12 @@ export class Game {
       (picks, paints, blades) => {
         this.blades = blades;
         this.choose(picks, paints);
-        this.startBout(this.pendingMode);
+        if (this.online) this.startWait();
+        else this.startBout(this.pendingMode);
       },
       () => {
-        if (this.royale) this.showRoyale();
+        if (this.online) this.showOnline();
+        else if (this.royale) this.showRoyale();
         else if (this.tourIndex !== null) this.showTournament(this.pendingMode);
         else if (this.opponent.kind === 'cpu') this.showLevel();
         else this.showIsland();
@@ -444,6 +542,7 @@ export class Game {
         }
       },
       () => this.testSound(),
+      this.metrics.available,
     );
     this.pauseMenu = new PauseMenu(
       document,
@@ -451,7 +550,9 @@ export class Game {
         resume: () => this.resume(),
         restart: () => {
           this.resume();
-          this.startRematch();
+          if (this.wait) this.wait.retry();
+          else if (this.tutorial) this.tutorial.retry();
+          else this.startRematch();
         },
         settings: () => {
           this.pauseMenu.setVisible(false);
@@ -459,7 +560,14 @@ export class Game {
         },
         quit: () => {
           this.resume();
-          this.backFromMatch();
+          if (this.tutorial) this.tutorial.skip();
+          else this.backFromMatch();
+        },
+        surrender: () => {
+          this.resume();
+          // Sin conexión no hay a quién avisarle: se sale y el otro gana al acabarse el tiempo.
+          if (this.net?.net.state.s === 'pausa' && !this.net.net.online) this.showIsland();
+          else this.net?.net.surrender();
         },
       },
       () => (this.userPaused ? this.resume() : this.pause()),
@@ -468,17 +576,32 @@ export class Game {
       document,
       (kind, text) => sendMessage({ kind, text, lang: getLang(), version, touch: this.isTouch }, messagesUrl(import.meta.env.DEV)),
       () => this.input.clear(),
+      () => this.startTutorial(),
     );
     this.startCloud();
     this.scene.add(this.intro.group);
     this.introUi = new IntroScreen(document, () => {
-      this.showIsland();
+      const first = !this.accountReturn && needsTutorial(this.progress, this.daily, this.weekly, isHalfway(browserStorage()));
+      if (first) this.startTutorial();
+      else this.showIsland();
       this.sfx.ui();
     });
     window.addEventListener('keydown', this.onGlobalKey);
+    window.addEventListener('storage', this.onStorage);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
-    this.showIntro();
+    const code = inviteCode(window.location.search);
+    const ticket = this.takeTicket();
+    if (ticket) {
+      this.pickOnline({ kind: 'entrar', ...ticket });
+      this.startWait();
+    } else if (code) {
+      // Que al recargar no vuelva a entrar a la misma sala.
+      const address = new URL(window.location.href);
+      address.searchParams.delete('sala');
+      history.replaceState(history.state, '', address);
+      this.pickOnline({ kind: 'entrar', codigo: code });
+    } else this.showIntro();
     // Atajos de prueba (cambiar el torneo, avanzar cuadros...): solo al programar o con ?pruebas=1
     // en una dirección local, para que el juego publicado no los tenga.
     if (hooksAllowed(import.meta.env.DEV, window.location.hostname, window.location.search)) this.installDebugHooks();
@@ -503,6 +626,7 @@ export class Game {
     this.userPaused = true;
     this.input.clear();
     this.bout.match.robots.forEach((_, i) => this.sfx.chargeStop(i));
+    this.pauseMenu.setOnline(!!this.duel);
     this.pauseMenu.show();
   }
 
@@ -514,10 +638,26 @@ export class Game {
     this.canvas.focus();
   }
 
+  /** La casilla de datos de uso vale para todas las pestañas: aquí se pone como quedó guardada. */
+  private syncUsage(): void {
+    const usage = storedUsage(browserStorage(), this.settings.usage);
+    if (usage === this.settings.usage) return;
+    this.settings = { ...this.settings, usage };
+    this.settingsPanel.showUsage(usage);
+    this.metrics.setOn(usage);
+  }
+
   /** Devuelve false si había que guardar y el navegador no dejó. */
   private applySettings(s: Settings, save: boolean): boolean {
+    if (save && s.usage === this.settings.usage) {
+      // Cambió otra cosa: que guardar el volumen no vuelva a encender lo que se apagó en otra pestaña.
+      this.syncUsage();
+      s = { ...s, usage: this.settings.usage };
+    }
     this.settings = s;
     const saved = !save || saveSettings(browserStorage(), s);
+    // También al abrir: pudo apagarse en otra pestaña mientras esta cargaba.
+    this.metrics.setOn(s.usage);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -528,6 +668,7 @@ export class Game {
     this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
     this.island.calm = s.reducedMotion;
+    this.island.setQuality(s.quality);
     document.body.classList.toggle('calm', s.reducedMotion); // para las animaciones hechas con estilos
     return saved;
   }
@@ -559,6 +700,7 @@ export class Game {
    * haya pedido en el botón de cuchillas laterales.
    */
   private buildFor(player: number, id: FighterId = this.idAt(player)): Build {
+    if (this.tutorial?.lesson) return player > 0 ? stockBuild('speedy') : { ...stockBuild('brick'), laterales: this.tutorial.bladed ? STARTER : null };
     if (this.run && player > 0) {
       const r = RIVALS.find((x) => x.id === id)!;
       return stockBuild(r.id, !!r.blades);
@@ -635,8 +777,9 @@ export class Game {
     if (this.opponent.kind === 'local' && isOriginal(picks[1] as RobotId)) this.p2Paints[picks[1] as RobotId] = paints[1];
   }
 
-  private showSelect(mode: ModeId): void {
+  private showSelect(mode: ModeId, online = false): void {
     this.leaveChallenge();
+    this.online = online;
     this.garage.hide(); // se puede llegar desde el taller con el panel de admin
     this.prize.close();
     this.pendingMode = mode;
@@ -666,8 +809,10 @@ export class Game {
       canBlades: [this.canBlades(0), this.canBlades(1)],
       paints: [this.progress.paints, p2],
       unlocked: unlockedPaints(this.progress),
-      solo: royale?.people === 1,
-      hint: royale
+      solo: this.online || royale?.people === 1,
+      hint: this.online
+        ? t('wait.pick')
+        : royale
         ? t(royale.people === 1 ? 'select.royale.one' : 'select.royale.two', { names: this.rivals.map((id) => fighterName(this.progress, id)).join(', ') })
         : undefined,
       cpuLabel: royale
@@ -700,6 +845,256 @@ export class Game {
     return Array.from({ length: count }, (_, i) => pool[i % pool.length]);
   }
 
+  /** «2 jugadores»: buscar rival, invitar o en este teclado. */
+  private showOnline(): void {
+    this.showIsland();
+    this.screen = 'menu';
+    // En celular no hay teclado que compartir.
+    this.onlinePanel.show(stationName('dos'), !this.isTouch);
+  }
+
+  private pickLocal(): void {
+    this.onlinePanel.hide();
+    this.opponent = { kind: 'local' };
+    this.tourIndex = null;
+    this.royale = null;
+    this.blades = [null, null];
+    this.showSelect(this.pendingMode);
+  }
+
+  /** Elegir robot para jugar en línea: siempre en Arcade, sin cambiar las reglas elegidas en el estadio. */
+  private pickOnline(how: How): void {
+    this.how = how;
+    this.onlinePanel.hide();
+    this.opponent = { kind: 'cpu', level: 'normal' };
+    this.tourIndex = null;
+    this.royale = null;
+    this.blades = [null, null];
+    const { pendingMode } = this;
+    this.showSelect('arcade', true);
+    this.pendingMode = pendingMode;
+  }
+
+  /** La sala de espera: minijuegos hasta que llegue un rival. */
+  private startWait(): void {
+    const player = { robot: this.buildFor(0), pintura: this.paints[0], apodo: this.nickname() };
+    const mine = floorColor(player.robot.carcasa, player.pintura);
+    const cpu = paintRival(mine);
+    this.waitSeat = this.picks[1];
+    this.setPicks([this.picks[0], cpu.robot], [this.paints[0], cpu.paint]);
+    this.waitColors = [mine, floorColor(cpu.robot, cpu.paint)];
+    this.startBout('arcade');
+    // Con pase se regresa a una pelea que ya se contó.
+    if (!('pase' in this.how)) this.metrics.track(`espera:${this.how.kind}`);
+    // Un patio de juegos, para que no parezca que ya empezó la pelea.
+    this.scenery.set('patio');
+    this.effects.splashColors = this.scenery.splashColors;
+    this.arenaView.setPlayground(true);
+    this.hud.setTip(null);
+    this.hud.setColors(this.waitColors.map((c) => `#${c.toString(16).padStart(6, '0')}`));
+    const stats = [0, 1].map((i) => deriveStats(buildParts(this.buildFor(i)))) as [RobotStats, RobotStats];
+    const room = new WaitRoom(
+      stats,
+      this.progress.waitBest,
+      (game, value) => saveProgress(browserStorage(), (this.progress = recordWait(this.progress, game, value))),
+      () => this.takeSeed() ?? 1,
+    );
+    this.net = new OnlineMode(this.how, room, (hooks) => new Online({ url: homeUrl(window.location), player, ...hooks }), {
+      onState: (state) => this.onNet(state),
+      onEvents: (events) => {
+        this.showDuel();
+        for (const e of events) this.onEvent(e);
+      },
+    });
+    this.showWait();
+    this.onlineView.waiting(this.how, this.net.net.state);
+    this.net.begin();
+  }
+
+  /** Se recarga o se cierra la página a media pelea: queda con qué volver. */
+  private readonly onPageHide = () => {
+    const ticket = this.net?.net.ticket;
+    try {
+      if (ticket) sessionStorage.setItem('ringblock.pelea', JSON.stringify({ ...ticket, at: Date.now() }));
+    } catch {
+      // Sin dónde guardarlo no se puede volver.
+    }
+  };
+
+  private takeTicket(): { codigo: string; pase: string } | null {
+    try {
+      const raw = sessionStorage.getItem('ringblock.pelea');
+      sessionStorage.removeItem('ringblock.pelea');
+      const kept = JSON.parse(raw ?? 'null') as { codigo: string; pase: string; at: number } | null;
+      return kept && Date.now() - kept.at < AWAY_MS ? { codigo: kept.codigo, pase: kept.pase } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** El de la cuenta o, sin cuenta, uno sorteado que se queda en el aparato. */
+  private nickname(): Nickname {
+    const mine = this.cloud?.state().nickname;
+    if (mine) return mine;
+    const key = 'ringblock.apodo';
+    try {
+      const kept = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown;
+      if (Array.isArray(kept) && kept.length === 3 && kept.every((n) => Number.isInteger(n))) return kept as Nickname;
+    } catch {
+      // Dañado o sin permiso para guardar: se sortea otro.
+    }
+    const fresh = randomNickname();
+    try {
+      localStorage.setItem(key, JSON.stringify(fresh));
+    } catch {
+      // Sin dónde guardarlo, dura lo que dure la página.
+    }
+    return fresh;
+  }
+
+  /** Cambió la conexión: llegó alguien, se cortó o terminó la pelea. */
+  private onNet(state: OnlineState): void {
+    const net = this.net!;
+    switch (state.s) {
+      case 'encontrado':
+        // Con órdenes es una pelea a la que se vuelve después de recargar.
+        if (!state.inicio.ordenes[0]) this.metrics.track('pelea:empieza:enlinea');
+        this.startDuel(state.inicio.jugadores, state.inicio.lugar);
+        this.onlineView.found(state.inicio.jugadores, state.inicio.lado, (p) => robotPhoto(p.robot, p.pintura));
+        this.sfx.matchWin();
+        break;
+      case 'peleando':
+        this.onlineView.fighting();
+        break;
+      case 'pausa':
+        this.showDuel();
+        this.onlineView.paused(state.lado, state.quedanMs);
+        break;
+      default:
+        if (!net.fighting) {
+          this.onlineView.waiting(this.how, state);
+          break;
+        }
+        if (state.s !== 'fin' && state.s !== 'adios') break;
+        if (state.s === 'fin' && this.countedDuel !== net.start) {
+          // El aviso se repite cuando alguien pide revancha.
+          this.countedDuel = net.start;
+          const how = state.ganador === -1 ? 'empate' : state.ganador === net.start!.lado ? 'gana' : 'pierde';
+          this.metrics.track(`pelea:termina:enlinea:${how}`);
+          this.metrics.fightOver();
+        }
+        this.closePanels();
+        this.showDuel();
+        {
+          const { wins } = net.net.fight!.bout;
+          const side = net.start!.lado;
+          if (state.s === 'fin' && state.pide === null) this.sfx.matchWin();
+          this.onlineView.result(state, [wins[side], wins[1 - side]]);
+        }
+    }
+  }
+
+  /** Nada puede quedar tapando la pelea que empieza ni su resultado. */
+  private closePanels(): void {
+    if (this.settingsPanel.isOpen) this.settingsPanel.close();
+    if (this.controls.isOpen) this.controls.setOpen(false);
+    this.resume();
+  }
+
+  private startDuel(players: [Player, Player], place: EnvironmentId): void {
+    this.closePanels();
+    this.arenaView.setOwners(null);
+    this.hud.setColors();
+    this.setEnvironment(place);
+    this.showDuel();
+    this.shownMatch = null;
+    this.brains = [null, null];
+    const me = this.net!.start!.lado;
+    this.hud.setSeats(
+      players.map((p, i): Seat => {
+        const name = i === me ? t('wait.me') : nickOf(p);
+        return { label: name, spoken: i === me ? t('net.spokenMe') : name, wins: '' };
+      }),
+    );
+    this.input.clear();
+    this.accumulator = 0;
+    this.canvas.focus();
+  }
+
+  /** Un cuadro de la pelea en línea. No se detiene con la pausa: solo dejo de mandar órdenes. */
+  private updateDuel(duel: OnlineMode, dt: number): void {
+    const busy = this.panelOpen || this.userPaused || this.settingsPanel.isOpen;
+    this.elapsed += dt;
+    this.accumulator += dt;
+    while (this.accumulator >= TICK) {
+      this.accumulator -= TICK;
+      duel.net.sample(busy ? NO_INTENT : this.personIntent(duel.net.view()!.robots[duel.start!.lado], 1));
+    }
+    this.showDuel();
+    this.onlineView.tick(duel.net.startsIn());
+  }
+
+  /** La pelea en pantalla: la confirmada, con mi robot adelantado. */
+  private showDuel(): void {
+    const { net, over } = this.duel!;
+    this.bout = { ...net.fight!.bout, match: net.view()! };
+    if (over) Object.assign(this.bout, { phase: 'matchOver', matchWinner: null });
+    // Arcade no trae cuenta regresiva: aquí hace falta, para que nadie empiece distraído.
+    else if (net.state.s === 'encontrado') Object.assign(this.bout, { phase: 'countdown', phaseTicks: Math.min(90, Math.max(1, Math.ceil(net.startsIn() / 1000) * TICK_RATE)) });
+  }
+
+  private searchAgain(): void {
+    if (!this.net) return;
+    this.leaveWait();
+    this.online = true;
+    this.how = { kind: 'buscar' };
+    this.setPicks(this.picks, this.picks.map((id, i) => this.paintFor(i, id)));
+    this.startWait();
+  }
+
+  private shareInvite(): void {
+    const { state } = this.net!.net;
+    if (state.s !== 'invitando') return;
+    const text = t('net.shareText');
+    const url = inviteLink(state.codigo, homeUrl(window.location));
+    void shareResult(text, this.shareWays(), url).then((result) => {
+      if (result === 'shared' || result === 'copied') this.metrics.track('invitacion');
+      if (!this.wait) return;
+      if (result === 'copied') this.onlineView.note(t('net.copied'));
+      else if (result === 'manual') this.onlineView.note(url);
+      this.canvas.focus();
+    });
+  }
+
+  private stepWait(): void {
+    const room = this.wait!;
+    const { round, phase } = room;
+    for (const e of room.step(this.personIntent(room.match.robots[0], 1))) this.onEvent(e);
+    if (room.phase !== phase && room.phase === 'result' && room.result!.fresh) this.sfx.saved();
+    if (room.round !== round) this.input.clear();
+    this.showWait();
+  }
+
+  /** La pelea en pantalla es la del minijuego. */
+  private showWait(): void {
+    const room = this.wait!;
+    this.bout.match = room.match;
+    this.bout.warning = room.warning;
+    this.arenaView.setOwners(room.owner, this.waitColors);
+  }
+
+  private leaveWait(): void {
+    this.online = false;
+    if (!this.net) return;
+    this.net.leave();
+    this.net = null;
+    this.onlineView.hide();
+    this.shownMatch = null;
+    this.picks[1] = this.waitSeat;
+    this.arenaView.setOwners(null);
+    this.hud.setColors();
+  }
+
   /** Panel de Battle Royale, encima del estadio. */
   private showRoyale(): void {
     this.showIsland();
@@ -721,6 +1116,7 @@ export class Game {
     this.env = id;
     const env = ENVIRONMENTS[id];
     this.scenery.set(env.scenery);
+    this.arenaView.setPlayground(false);
     this.effects.splashColors = this.scenery.splashColors;
     this.hud.setTip(envTip(id) ?? null);
   }
@@ -781,7 +1177,7 @@ export class Game {
       read: () => ({ progress: this.progress, daily: this.daily, weekly: this.weekly }),
       apply: (save) => this.applySave(save),
       // Ni a media pelea ni con el taller abierto.
-      canApply: () => this.screen === 'island' || this.screen === 'intro',
+      canApply: () => !this.tutorial && (this.screen === 'island' || this.screen === 'intro'),
     });
     this.account = new AccountPanel(
       document,
@@ -839,6 +1235,7 @@ export class Game {
     this.leaveChallenge();
     this.royale = null;
     this.royaleMenu.hide();
+    this.onlinePanel.hide();
     this.prize.close();
     this.intro.stop();
     this.introUi.hide();
@@ -871,7 +1268,12 @@ export class Game {
 
   /** Texto de la tarjeta según la estación donde está el robot. */
   private updateStationCard(): void {
-    const st = STATIONS[this.island.index];
+    const id = this.island.station;
+    this.islandUi.setArea(this.island.area);
+    if (!id) {
+      this.islandUi.setStation(t('card.roam'), t(this.isTouch ? 'card.roamTouch' : 'card.roamKeys'), false);
+      return;
+    }
     const b = this.progress.beaten;
     const next = phaseOf(b);
     const desc: Record<StationId, string> = {
@@ -886,15 +1288,13 @@ export class Game {
       garaje: t('card.workshop'),
       config: t('card.settings'),
     };
-    const can = !(st.id === 'dos' && this.isTouch);
-    this.islandUi.setStation(stationName(st.id), desc[st.id], can);
+    this.islandUi.setStation(stationName(id), desc[id], true);
   }
 
   /** Entrar a la estación donde está el robot. */
-  private enterStation(index: number): void {
-    const st = STATIONS[index];
+  private enterStation(id: StationId): void {
     this.sfx.ui();
-    switch (st.id) {
+    switch (id) {
       case 'torneo':
         this.showTournament(this.pendingMode);
         break;
@@ -911,15 +1311,7 @@ export class Game {
         this.showRoyale();
         break;
       case 'dos':
-        if (this.isTouch) {
-          this.islandUi.note(t('card.twoNote'));
-          return;
-        }
-        this.opponent = { kind: 'local' };
-        this.tourIndex = null;
-        this.royale = null;
-        this.blades = [null, null];
-        this.showSelect(this.pendingMode);
+        this.showOnline();
         break;
       case 'garaje':
         this.showGarage();
@@ -931,27 +1323,57 @@ export class Game {
   }
 
   private readonly downAt = { x: 0, y: 0 };
+  /** Dedo o ratón que maneja al robot por la calle: a dónde se arrastró desde que se apoyó. */
+  private drag: { id: number; dx: number; dy: number; on: boolean } | null = null;
   private readonly onCanvasDown = (e: PointerEvent) => {
     this.downAt.x = e.clientX;
     this.downAt.y = e.clientY;
+    if (this.screen !== 'island' || this.drag) return;
+    this.drag = { id: e.pointerId, dx: 0, dy: 0, on: false };
+    this.canvas.setPointerCapture(e.pointerId);
+  };
+  private readonly onCanvasMove = (e: PointerEvent) => {
+    const { drag } = this;
+    if (drag?.id !== e.pointerId) return;
+    drag.dx = e.clientX - this.downAt.x;
+    drag.dy = e.clientY - this.downAt.y;
+    if (Math.hypot(drag.dx, drag.dy) > 16) drag.on = true;
+  };
+  private readonly onCanvasCancel = () => {
+    this.drag = null;
   };
 
-  /** Clic o toque en la escena: en el taller va a la estación; en el torneo elige la islita. */
+  /** Hacia dónde maneja el jugador en la calle: arrastrando o con las teclas. */
+  private streetDirection(): { dx: number; dz: number } | null {
+    if (this.screen !== 'island' || this.tutorial || this.settingsPanel.isOpen) return null;
+    const { drag } = this;
+    const dir = drag?.on ? { dx: drag.dx, dz: drag.dy } : this.islandUi.direction;
+    if (dir) this.enterOnArrive = false;
+    return dir;
+  }
+
+  /** Clic o toque en la escena: en la calle va a la opción, al cartel o a la casilla; en el torneo elige la islita. */
   private readonly onCanvasUp = (e: PointerEvent) => {
+    const dragged = this.drag?.id === e.pointerId && this.drag.on;
+    if (this.drag?.id === e.pointerId) this.drag = null;
+    if (dragged) return;
     if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 12) return;
     if (this.settingsPanel.isOpen) return;
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     if (this.screen === 'island') {
-      const i = this.island.hit(ndc, this.camera);
-      if (i === null) return;
-      if (i === this.island.index && !this.island.moving) {
-        this.enterStation(i);
+      const tap = this.island.hit(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, this.camera);
+      if (!tap) return;
+      if ('stop' in tap) {
+        this.enterOnArrive = false;
+        this.island.travel(tap.stop);
+      } else if (tap.station === this.island.station && !this.island.moving) {
+        this.enterStation(tap.station);
         return;
+      } else {
+        this.enterOnArrive = true;
+        this.island.goTo(tap.station);
       }
-      this.enterOnArrive = true;
-      this.island.goTo(i);
-      this.updateStationCard();
       this.sfx.ui();
     } else if (this.screen === 'menu' && this.challengePanel.visible) {
       if (this.refereeView.hitsMine(ndc, this.camera)) this.pickChallengeRobot(1);
@@ -997,6 +1419,11 @@ export class Game {
 
   /** Botón "Revancha" / "Siguiente rival" (o la tecla R) al terminar la partida. */
   private rematchAction(): void {
+    if (this.duel) {
+      this.sfx.ui();
+      this.duel.net.rematch();
+      return;
+    }
     if (this.tourIndex !== null && this.tourWon && this.tourIndex + 1 < RIVALS.length) {
       // Al terminar un país se ve primero el mapa del que sigue.
       if (phaseOf(this.tourIndex + 1) !== phaseOf(this.tourIndex)) {
@@ -1026,6 +1453,10 @@ export class Game {
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
   private onMatchOver(): void {
     if (this.run) return; // el reto muestra su propio resultado
+    if (!this.tutorial) {
+      this.countFight('termina');
+      this.metrics.fightOver();
+    }
     const reward = document.getElementById('match-reward')!;
     const rematchBtn = document.getElementById('rematch-button')!;
     const menuBtn = document.getElementById('menu-button')!;
@@ -1073,9 +1504,24 @@ export class Game {
     rematchBtn.firstChild!.textContent = `${trip ? t('result.goTo', { phase: phaseName(phaseOf(this.tourIndex! + 1).id) }) : t(next ? 'result.nextRival' : 'result.rematchWord')} `;
   }
 
+  /** Le cuenta al medidor que empezó o terminó una pelea (los retos van aparte). */
+  private countFight(step: 'empieza' | 'termina'): void {
+    const won = this.bout.matchWinner === 0;
+    if (this.tourIndex !== null) {
+      this.metrics.progress(step === 'empieza' ? step : won ? 'gana' : 'pierde', 'torneo', RIVALS[this.tourIndex].id);
+      return;
+    }
+    const two = this.royale ? this.royale.people === 2 : this.opponent.kind === 'local';
+    const mode = this.royale ? 'royale' : two ? 'dos' : 'solo';
+    // Entre dos personas no hay un ganador «de casa».
+    this.metrics.track(step === 'empieza' ? `pelea:empieza:${mode}` : `pelea:termina:${mode}:${two ? 'fin' : won ? 'gana' : 'pierde'}`);
+  }
+
   private startBout(mode: ModeId): void {
     this.prize.close();
     this.newBout(mode);
+    // La sala de espera son minijuegos; la pelea se cuenta cuando llega el rival.
+    if (!this.online) this.countFight('empieza');
     this.screen = 'playing';
     this.menu.hide();
     this.select.hide();
@@ -1093,6 +1539,7 @@ export class Game {
     }
     this.prize.close();
     this.bout = rematch(this.bout, this.takeSeed());
+    this.countFight('empieza');
     this.makeBrain();
     this.screen = 'playing';
     this.menu.hide();
@@ -1175,6 +1622,102 @@ export class Game {
     return stepRun(daily.run, intent);
   }
 
+  /** Empieza el tutorial desde el principio (la primera vez, o al repetirlo). */
+  private startTutorial(): void {
+    const storage = browserStorage();
+    // Quien ya lo había terminado recupera su Brick como lo tenía armado.
+    const keep = this.progress.tutorial === 2 && !isHalfway(storage) ? this.progress.builds.brick : null;
+    const { pendingMode } = this;
+    const pick = this.picks[0];
+    this.metrics.track('tutorial:empieza');
+    this.pendingMode = 'arcade';
+    this.picks[0] = 'brick';
+    const save = (p: Progress) => saveProgress(storage, (this.progress = p));
+    const stats = (id: RobotId, blades = false) => deriveStats(buildParts({ ...stockBuild(id), laterales: blades ? STARTER : null }));
+    this.tutorial = new Tutorial(document, {
+      touch: this.isTouch,
+      arena: this.arena,
+      stats: (blades) => [stats('brick', blades), stats('speedy')],
+      fight: (lesson) => this.showLesson(lesson),
+      givePrize: () => {
+        if (this.progress.tutorial === 2) return; // ya son suyas: directo al taller
+        setHalfway(storage, true);
+        save(markTutorial(this.progress, 2));
+        this.prize.show({
+          image: this.thumbs(STARTER, 'laterales', 360, { carcasa: 'brick', paint: fighterPaint(this.progress, 'brick') }),
+          title: slotName('laterales'),
+          sub: t('tut.prize'),
+          still: this.settings.reducedMotion,
+        });
+        this.sfx.saved();
+      },
+      prizeOpen: () => this.prize.open,
+      garage: () => this.showGarage(),
+      island: () => this.showIsland(),
+      goTo: (id) => {
+        this.island.goTo(id);
+        this.sfx.ui();
+      },
+      arriveAtWorkshop: () => {
+        this.island.snapTo('config');
+        this.island.goTo('garaje');
+      },
+      stationSpot: (id) => this.island.spotOf(id, this.camera, this.canvas.clientWidth, this.canvas.clientHeight),
+      tournament: () => {
+        this.tourIndex = null;
+        this.showTournament('arcade');
+      },
+      step: (id) => this.metrics.track(`tutorial:paso:${id}`),
+      end: (skipped) => {
+        this.metrics.track(skipped ? 'tutorial:salta' : 'tutorial:termina');
+        this.tutorial = null;
+        setHalfway(storage, false);
+        this.pendingMode = pendingMode;
+        this.picks[0] = pick;
+        save(markTutorial(keep ? { ...this.progress, builds: { ...this.progress.builds, brick: keep } } : this.progress, 1));
+        if (skipped) this.showIsland();
+      },
+    });
+    this.tutorial.start();
+  }
+
+  /** Una lección del tutorial en el ring: Brick contra un rival que no molesta, en el mar. */
+  private showLesson(lesson: Lesson): void {
+    this.leaveChallenge();
+    this.intro.stop();
+    this.introUi.hide();
+    this.camera.userData.zoom = undefined; // la animación movió la cámara
+    this.garage.hide();
+    this.prize.close();
+    this.menu.hide();
+    this.select.hide();
+    this.islandUi.hide();
+    this.tournament.hide();
+    document.getElementById('match-over')!.hidden = true;
+    this.royale = null;
+    this.tourIndex = null;
+    this.blades = [null, null];
+    this.opponent = { kind: 'cpu', level: 'facil' };
+    this.setEnvironment('mar');
+    this.hud.setTip(null);
+    this.setPicks(['brick', 'speedy'], [fighterPaint(this.progress, 'brick'), 'original']);
+    this.bout = lesson.bout;
+    this.makeBrain();
+    this.input.clear();
+    this.accumulator = 0;
+    this.screen = 'playing';
+    this.shownMatch = null;
+  }
+
+  private stepTutorial(): void {
+    const lesson = this.tutorial!.lesson!;
+    const events = this.tutorial!.stepFight(this.personIntent(lesson.bout.match.robots[0], 1));
+    // Si ya pasó a otra lección, la pelea en pantalla es la nueva.
+    if (this.tutorial?.lesson !== lesson) return;
+    for (const e of events) this.onEvent(e);
+    this.bout = lesson.bout;
+  }
+
   private takeSeed(): number | undefined {
     const seed = this.nextSeed === 'fixed' ? undefined : (this.nextSeed ?? Math.floor(Math.random() * 2 ** 31));
     this.nextSeed = null;
@@ -1184,14 +1727,20 @@ export class Game {
   /** Cada asalto nuevo trae robots en otra posición: se recrean sus vistas. */
   private syncViews(): void {
     const match = this.bout.match;
-    if (match === this.shownMatch) return;
-    this.shownMatch = match;
+    // En línea lo que se dibuja es una copia nueva en cada cuadro: cuenta la pelea confirmada.
+    const { duel } = this;
+    const shown = duel ? duel.net.fight!.bout.match : match;
+    if (shown === this.shownMatch) return;
+    this.shownMatch = shown;
     for (const v of this.views) {
       this.scene.remove(v.root);
       disposeObject3D(v.root);
     }
     this.views = match.robots.map((r) => {
-      const v = new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : t('tag.player', { n: r.id + 1 }), this.paints[r.id]);
+      const p = duel?.start!.jugadores[r.id];
+      const v = p
+        ? new RobotView(r.id, p.robot, r.id === duel!.start!.lado ? t('wait.me') : nickOf(p), p.pintura)
+        : new RobotView(r.id, this.buildFor(r.id), this.brains[r.id] ? 'CPU' : t('tag.player', { n: r.id + 1 }), this.paints[r.id], this.wait ? this.waitColors[r.id] : undefined);
       v.snapTo(match, r);
       this.scene.add(v.root);
       return v;
@@ -1199,6 +1748,12 @@ export class Game {
   }
 
   private update(dt: number): void {
+    this.tutorial?.update();
+    if (this.duel) {
+      this.updateDuel(this.duel, dt);
+      this.beepCountdown();
+      return;
+    }
     if (this.screen !== 'playing' || this.panelOpen || this.userPaused || this.settingsPanel.isOpen) return;
     this.elapsed += dt;
     // Battle Royale: si ya no queda ninguna persona en el ring, lo que falta se ve 3 veces más rápido.
@@ -1207,11 +1762,25 @@ export class Game {
     this.accumulator += watching ? dt * 3 : dt;
     while (this.accumulator >= TICK) {
       this.accumulator -= TICK;
+      if (this.wait) {
+        this.stepWait();
+        continue;
+      }
+      if (this.tutorial) {
+        if (!this.tutorial.lesson) return; // el premio, sobre el ring
+        this.stepTutorial();
+        if (this.screen !== 'playing') return;
+        continue;
+      }
       const events = this.run?.daily ? this.stepDaily(this.run.daily) : this.stepOther();
       for (const e of events) this.onEvent(e);
       if (this.run && this.stepChallenge(events)) return;
     }
-    // Cuenta regresiva de Clásico: un pitido por segundo.
+    this.beepCountdown();
+  }
+
+  /** Cuenta regresiva: un pitido por segundo. */
+  private beepCountdown(): void {
     const count = this.bout.phase === 'countdown' ? Math.ceil(this.bout.phaseTicks / TICK_RATE) : -1;
     if (count !== this.lastCount && count > 0) this.sfx.countdown();
     this.lastCount = count;
@@ -1235,21 +1804,6 @@ export class Game {
       { build: fighterBuild(this.progress, id), paint: fighterPaint(this.progress, id) },
       challengeFor(this.panelDay).rivals.map((rival) => ({ build: stockBuild(rival, !!RIVALS.find((r) => r.id === rival)!.blades), paint: 'original' as const })),
     );
-  }
-
-  /** En celular la arena se ve de cerca y la cámara acompaña a tu robot. */
-  private followCamera(dt: number): void {
-    const [x, z] = this.island.robotAt;
-    const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
-    const k = Math.min(1, dt * 4);
-    this.follow.x += (clamp(x * 0.7, 2.4) - this.follow.x) * k;
-    this.follow.z += (clamp(z * 0.8 + 0.6, 3.4) - this.follow.z) * k;
-    const aspect = this.camera.aspect;
-    const dist = aspect >= 1.25 ? 17 : (17 * 1.25) / Math.max(0.5, aspect);
-    const tilt = THREE.MathUtils.degToRad(46);
-    this.camera.position.set(this.follow.x, Math.sin(tilt) * dist, this.follow.z + Math.cos(tilt) * dist);
-    this.camera.lookAt(this.follow.x, 0, this.follow.z);
-    this.camera.userData.zoom = undefined; // al salir del menú se vuelve a calcular
   }
 
   /** El botón del menú lleva el fuego y los días de racha. */
@@ -1342,6 +1896,7 @@ export class Game {
 
   private startRun(run: Run, note: string, bout: (arena: typeof this.arena, player: ReturnType<typeof deriveStats>) => BoutState): void {
     const { c } = run;
+    this.metrics.progress('empieza', run.weekly ? 'semanal' : 'reto');
     this.challengePanel.hide();
     this.shopPanel.hide();
     this.prize.close();
@@ -1394,6 +1949,8 @@ export class Game {
   }
 
   private settleChallenge(): void {
+    this.metrics.progress(this.run!.verdict === 'won' ? 'gana' : 'pierde', this.run!.weekly ? 'semanal' : 'reto');
+    this.metrics.fightOver();
     if (this.run!.weekly) {
       this.settleWeekly();
       return;
@@ -1442,6 +1999,7 @@ export class Game {
 
   /** Deja todo como en una pelea normal. */
   private leaveChallenge(): void {
+    this.leaveWait();
     if (this.run) this.royale = null;
     this.run = null;
     this.hud?.setNote(null);
@@ -1627,15 +2185,20 @@ export class Game {
       streak: streakAt(this.daily, today),
       robot: t(this.daily.stock ? 'challenge.stock' : 'challenge.upgraded'),
     });
-    void shareResult(text, {
+    void shareResult(text, this.shareWays()).then((result) => {
+      if (result === 'shared' || result === 'copied') this.metrics.track('compartir');
+      if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
+      else if (result === 'manual') this.challengePanel.note(`${text} ${SHARE_URL}`);
+    });
+  }
+
+  private shareWays(): ShareWays {
+    return {
       menu: this.isTouch && navigator.share ? (data) => navigator.share(data) : undefined,
       // Sin https (por ejemplo, por la red de la casa) no hay portapapeles.
       clipboard: navigator.clipboard ? (full) => navigator.clipboard.writeText(full) : undefined,
       oldCopy: (full) => oldCopy(document, full),
-    }).then((result) => {
-      if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
-      else if (result === 'manual') this.challengePanel.note(`${text} ${PUBLIC_URL}`);
-    });
+    };
   }
 
   /** Lo que pasó en las reglas se convierte en chispas y sonidos. */
@@ -1766,6 +2329,7 @@ export class Game {
         if (e.result.winner >= 0) this.sfx.roundWin();
         break;
       case 'matchOver':
+        if (this.duel) break; // el resultado lo dice el servidor
         this.sfx.matchWin();
         this.onMatchOver();
         break;
@@ -1778,13 +2342,18 @@ export class Game {
   private render(dt: number, animDt = this.paused ? 0 : dt): void {
     this.frame++;
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
-    // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
     const bigRing = this.bout.baseArena.id === this.bigArena.id;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 1.2 : 1.55) : bigRing ? (wide ? 1.1 : 1.24) : 1;
+    // En celular acostado la tarjeta del rival va a la derecha (styles.css): el mapa se corre a lo que queda libre.
+    const beside = this.screen === 'tour' && this.camera.aspect > 1 && this.canvas.clientHeight <= 500;
+    // 1.45 × alto = lo que mide el mapa más ancho (México); 262 = la tarjeta y sus orillas.
+    const zoomTarget = beside ? 1.6 * Math.max(1, (this.canvas.clientHeight * 1.45) / Math.max(200, this.canvas.clientWidth - 262)) : this.screen === 'tour' ? (wide ? 1.4 : 2.05) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
-    resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
+    const leftTarget = beside ? 122 : 0;
+    this.camLeft += (leftTarget - this.camLeft) * Math.min(1, dt * 6);
+    if (Math.abs(leftTarget - this.camLeft) < 0.5) this.camLeft = leftTarget;
+    resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom, this.camLeft);
     // La niebla se aleja junto con la cámara (en celular parado la cámara está más lejos).
     const fog = this.scene.fog as THREE.Fog;
     const camDist = this.camera.position.length();
@@ -1799,7 +2368,8 @@ export class Game {
     }
     this.syncViews();
     const match = this.bout.match;
-    const alpha = this.paused ? 0 : this.accumulator / TICK;
+    const mine = this.accumulator / TICK;
+    const alpha = this.paused ? 0 : this.duel ? this.duel.net.alpha(mine) : mine;
     const hz = this.bout.hazard;
     const kind = hz.def?.kind;
     const ringView = bigRing ? this.bigArenaView : this.arenaView;
@@ -1848,18 +2418,19 @@ export class Game {
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
     this.island.group.visible = inIsland;
-    if (inIsland && this.isTouch) this.followCamera(dt);
     this.tourView.group.visible = inTour;
-    if (inIsland) this.island.update(animDt);
+    if (inIsland) this.island.update(animDt, this.streetDirection());
+    this.lightStreet(inIsland, dt);
     if (inTour) this.tourView.update(animDt);
     for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage && !inIntro;
     this.garagePreview.root.visible = inGarage;
     if (inGarage) this.garagePreview.update(dt, performance.now() / 1000);
     this.previews.forEach((p, i) => {
-      p.root.visible = selecting && !(i === 1 && this.royale?.people === 1);
+      p.root.visible = selecting && !(i === 1 && (this.online || this.royale?.people === 1));
       if (selecting) p.update(dt, performance.now() / 1000);
     });
-    if (this.screen === 'playing') this.hud.update(this.bout);
+    if (this.screen === 'playing' && this.wait) this.hud.updateWait(this.wait, this.bout);
+    else if (this.screen === 'playing') this.hud.update(this.bout, !!this.duel);
     this.updateTouch();
     // Música: la tranquila en el taller y los menús; en la pelea, la del país del lugar.
     // En Arcade se apura cuando el ring está por encogerse.
@@ -1871,12 +2442,34 @@ export class Game {
     this.publishDiagnostics();
   }
 
+  private streetLit = false;
+  /** La calle es larga: la cámara, el sol, las sombras y la niebla siguen al robot. Al salir, todo vuelve a su lugar. */
+  private lightStreet(on: boolean, dt: number): void {
+    const { sun } = this;
+    if (on !== this.streetLit) {
+      this.streetLit = on;
+      const s = on ? 15 : 10;
+      Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: on ? 60 : 40 });
+      sun.shadow.camera.updateProjectionMatrix();
+      this.island.snapCamera();
+      if (!on) {
+        sun.position.set(-6, 12, 7);
+        sun.target.position.set(0, 0, 0);
+      }
+    }
+    if (!on) return;
+    this.island.applyCamera(this.camera, sun, dt, this.canvas.clientHeight < 500, this.tutorial?.step === 'garaje' ? 'garaje' : null);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = 60;
+    fog.far = 170;
+  }
+
   /** Controles táctiles: visibles solo peleando (sin pausa) y el botón se llena con la carga. */
   private updateTouch(): void {
     const show = this.isTouch && this.screen === 'playing' && !this.userPaused && !this.settingsPanel.isOpen && this.bout.phase !== 'matchOver';
     if (show === this.touch.root.hidden) this.touch.setVisible(show);
     if (!show) return;
-    const r = this.bout.match.robots[0];
+    const r = this.bout.match.robots[this.duel?.start!.lado ?? 0];
     const mode = this.bout.mode;
     const max = Math.round(r.stats.chargeMaxTicks * mode.chargeTimeMult);
     const min = Math.round(r.stats.chargeMinTicks * mode.chargeTimeMult);
@@ -1928,6 +2521,10 @@ export class Game {
       frame: this.frame,
       tick: b.match.tick,
       screen: this.screen,
+      tutorial: this.tutorial?.step ?? null,
+      wait: this.wait && { game: this.wait.game, phase: this.wait.phase, round: this.wait.round, value: this.wait.value, floor: this.wait.warning.length },
+      net: this.net && { state: this.net.net.state.s, side: this.net.start?.lado ?? null, steps: this.net.net.fight?.steps ?? 0, rtt: Math.round(this.net.net.rtt) },
+      street: { area: this.island.area, station: this.island.station, moving: this.island.moving },
       paused: this.userPaused,
       mode: b.mode.id,
       environment: this.env,
@@ -2031,8 +2628,23 @@ export class Game {
           else this.showChallenge(run.c.day);
           return { state: name };
         }
+        if (name === 'tutorial-won') {
+          this.tutorial?.jump('round');
+          if (this.tutorial?.lesson) Object.assign(this.tutorial.lesson, { frozen: false, armed: true, done: true, after: 0 });
+          return { state: name };
+        }
+        if (name === 'tutorial') {
+          this.startTutorial();
+          return { state: name };
+        }
         if (name === 'shop') {
           this.showShop();
+          return { state: name };
+        }
+        // Pone el robot en una opción de la calle: 'station:solo', 'station:torneo'...
+        if (name.startsWith('station:')) {
+          this.showIsland();
+          this.island.snapTo(name.slice(8) as StationId);
           return { state: name };
         }
         if (name === 'menu' || name === 'island') {
@@ -2127,6 +2739,11 @@ export class Game {
           this.render(1 / 60, 1 / 60);
         }
       },
+      onlineHash: () => {
+        // Para comparar la pelea confirmada de los dos juegos en el mismo paso.
+        const fight = this.net?.net.fight;
+        return fight ? { steps: fight.steps, hash: boutHash(fight.bout), wins: fight.bout.wins.slice() } : null;
+      },
       setReducedMotion: () => {},
       hideDebugUi: () => {},
     };
@@ -2142,15 +2759,23 @@ export class Game {
     this.records?.dispose();
     clearInterval(this.cloudTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('visibilitychange', this.onBack);
+    window.removeEventListener('pagehide', this.onPageHide);
+    this.net?.leave();
+    window.removeEventListener('storage', this.onStorage);
     this.menu.dispose();
     this.royaleMenu.dispose();
+    this.onlinePanel.dispose();
     this.tournament.dispose();
     this.introUi.dispose();
+    this.tutorial?.dispose();
     this.prize.dispose();
     this.unfit();
     this.islandUi.dispose();
     this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
+    this.canvas.removeEventListener('pointermove', this.onCanvasMove);
     this.canvas.removeEventListener('pointerup', this.onCanvasUp);
+    this.canvas.removeEventListener('pointercancel', this.onCanvasCancel);
     this.select.dispose();
     this.music.dispose();
     this.sfx.dispose();

@@ -15,6 +15,9 @@ const COLORS = {
   baseDark: 0x5f5a52,
 };
 
+/** El ring de los minijuegos: piso de hule morado con orilla crema, sobre columnas de colores. */
+const PLAY: typeof COLORS = { ...COLORS, tileA: 0x46325e, tileB: 0x523c6c, edge: 0xfff1c9, base: 0xff7a45, baseDark: 0x35b6e6 };
+
 export const TILE_HEIGHT = 0.5;
 export const WATER_Y = -3.2;
 
@@ -60,6 +63,7 @@ export class ArenaView {
   readonly group = new THREE.Group();
   private readonly tiles: TileView[] = [];
   private blinkSpeed = 18;
+  private readonly mats: Record<keyof typeof COLORS, THREE.MeshStandardMaterial>;
   /** Columnas de piedra bajo las casillas: dos grupos de instancias (2 dibujos en vez de uno por casilla). */
   private readonly upper: THREE.InstancedMesh;
   private readonly lower: THREE.InstancedMesh;
@@ -90,6 +94,10 @@ export class ArenaView {
     roughness: 0.6,
   });
 
+  /** «Pinta el piso»: de quién es cada casilla y el color de cada quien. null = ring normal. */
+  private owner: readonly (readonly (0 | 1 | null)[])[] | null = null;
+  private readonly ownerMats = [0, 1].map(() => new THREE.MeshStandardMaterial({ emissiveIntensity: 0.35, roughness: 0.6 }));
+
   constructor(private readonly base: Arena) {
     this.group.name = 'arena';
     const tileGeo = new THREE.BoxGeometry(0.98, TILE_HEIGHT, 0.98);
@@ -98,20 +106,13 @@ export class ArenaView {
     const lowerH = -WATER_Y - TILE_HEIGHT - upperH + 1.5; // se hunde un poco bajo el agua
     const upperGeo = new THREE.BoxGeometry(1, upperH, 1);
     const lowerGeo = new THREE.BoxGeometry(1, lowerH, 1);
-    const mats = new Map<number, THREE.MeshStandardMaterial>();
-    const mat = (color: number) => {
-      let m = mats.get(color);
-      if (!m) {
-        m = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05 });
-        mats.set(color, m);
-      }
-      return m;
-    };
+    const mat = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05 });
+    const mats = (this.mats = { tileA: mat(COLORS.tileA), tileB: mat(COLORS.tileB), edge: mat(COLORS.edge), warn: this.warnMat, base: mat(COLORS.base), baseDark: mat(COLORS.baseDark) });
 
     let count = 0;
     for (let y = 0; y < base.height; y++) for (let x = 0; x < base.width; x++) if (isTile(base, x, y)) count++;
-    this.upper = new THREE.InstancedMesh(upperGeo, mat(COLORS.base), count);
-    this.lower = new THREE.InstancedMesh(lowerGeo, mat(COLORS.baseDark), count);
+    this.upper = new THREE.InstancedMesh(upperGeo, mats.base, count);
+    this.lower = new THREE.InstancedMesh(lowerGeo, mats.baseDark, count);
     for (const m of [this.upper, this.lower]) {
       m.receiveShadow = true;
       m.frustumCulled = false; // las instancias se mueven al caer
@@ -124,7 +125,7 @@ export class ArenaView {
       for (let x = 0; x < base.width; x++) {
         if (!isTile(base, x, y)) continue;
         const edge = !isTile(base, x + 1, y) || !isTile(base, x - 1, y) || !isTile(base, x, y + 1) || !isTile(base, x, y - 1);
-        const baseMat = mat(edge ? COLORS.edge : (x + y) % 2 ? COLORS.tileA : COLORS.tileB);
+        const baseMat = edge ? mats.edge : (x + y) % 2 ? mats.tileA : mats.tileB;
         const mesh = new THREE.Mesh(tileGeo, baseMat);
         mesh.receiveShadow = true;
         mesh.castShadow = true;
@@ -143,6 +144,20 @@ export class ArenaView {
   /** Con "reducir movimiento" la orilla que va a caerse parpadea más despacio. */
   setReducedMotion(on: boolean): void {
     this.blinkSpeed = on ? 5 : 18;
+  }
+
+  /** Los colores del patio de juegos (minijuegos) o los de siempre. */
+  setPlayground(on: boolean): void {
+    const colors = on ? PLAY : COLORS;
+    for (const k of ['tileA', 'tileB', 'edge', 'base', 'baseDark'] as const) this.mats[k].color.setHex(colors[k]);
+  }
+
+  setOwners(owner: typeof this.owner, colors: readonly [number, number] = [0, 0]): void {
+    this.owner = owner;
+    this.ownerMats.forEach((m, i) => {
+      m.color.setHex(colors[i]);
+      m.emissive.setHex(colors[i]);
+    });
   }
 
   /** `current` = casillas que siguen en pie este asalto; `warning` = las que van a caerse. */
@@ -183,7 +198,7 @@ export class ArenaView {
                   ? hazards.wet
                     ? this.dripMat
                     : this.frostMat
-                  : t.baseMat;
+                  : this.materialOf(t);
         continue;
       }
       if (gone.has(k)) {
@@ -212,6 +227,11 @@ export class ArenaView {
       if (t.mesh.position.y < WATER_Y - 6) t.mesh.visible = false;
       this.syncColumn(t);
     }
+  }
+
+  private materialOf(t: TileView): THREE.Material {
+    const o = this.owner?.[t.y]?.[t.x] ?? null;
+    return o === null ? t.baseMat : this.ownerMats[o];
   }
 
   /** Pone la columna de piedra de la casilla justo debajo de ella (o la esconde si ya se hundió). */

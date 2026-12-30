@@ -9,6 +9,10 @@ import { SKIN_IDS, type SkinId } from './skins';
 export type RivalId = 'koi' | 'tanuki' | 'kitsune' | 'saru' | 'ryu' | 'axolotl' | 'colibri' | 'coyote' | 'quetzal' | 'jaguar';
 /** De qué robot sale una pieza. */
 export type PartSource = RobotId | RivalId | SkinId;
+/** Las cuchillas laterales que regala el tutorial (1.15). Solo existen en esa casilla. */
+export const STARTER = 'estreno';
+/** De dónde salen unas cuchillas laterales. */
+export type SideSource = PartSource | typeof STARTER;
 
 export const RIVAL_IDS: RivalId[] = ['koi', 'tanuki', 'kitsune', 'saru', 'ryu', 'axolotl', 'colibri', 'coyote', 'quetzal', 'jaguar'];
 export const PART_SOURCES: PartSource[] = [...ROBOT_ORDER, ...RIVAL_IDS, ...SKIN_IDS];
@@ -22,7 +26,7 @@ export interface Build {
   llantas: PartSource;
   cuchilla: PartSource;
   /** null = sin cuchillas laterales. */
-  laterales: PartSource | null;
+  laterales: SideSource | null;
 }
 
 interface Kit {
@@ -81,7 +85,10 @@ export const CATALOG: Record<PartSource, Kit> = {
   abeja: rival('abeja', 0.7, { power: 1.8, force: 0.75 }, { steps: -1, grip: 'bajo' }, [0.9, 6, 16, 5], 1.2),
 };
 
-export const SIDE_SOURCES: PartSource[] = PART_SOURCES.filter((id) => CATALOG[id].side !== undefined);
+/** Cuánto hacen más lenta la carga esas laterales. Las de estreno son como las de Brick, sin ventaja. */
+export const sideCharge = (id: SideSource): number | undefined => (id === STARTER ? STOCK_SIDE : CATALOG[id].side);
+
+export const SIDE_SOURCES: SideSource[] = [STARTER, ...PART_SOURCES.filter((id) => CATALOG[id].side !== undefined)];
 
 /** En qué orden suelta sus piezas cada rival, victoria tras victoria. */
 export const DROPS: Record<RivalId, Slot[]> = {
@@ -97,7 +104,7 @@ export const DROPS: Record<RivalId, Slot[]> = {
   jaguar: ['cuchilla', 'motores', 'llantas', 'carcasa'],
 };
 
-export const isOriginal = (id: PartSource): id is RobotId => (ROBOT_ORDER as PartSource[]).includes(id);
+export const isOriginal = (id: SideSource): id is RobotId => (ROBOT_ORDER as SideSource[]).includes(id);
 
 /** El robot completo, tal como viene. */
 export function stockBuild(id: PartSource, blades = false): Build {
@@ -121,7 +128,7 @@ export function buildParts(b: Build): RobotParts {
   };
   if (b.laterales !== null) {
     parts.blades = true;
-    parts.bladeCharge = CATALOG[b.laterales].side;
+    parts.bladeCharge = sideCharge(b.laterales);
   }
   return parts;
 }

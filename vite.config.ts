@@ -10,6 +10,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5188,
     strictPort: true,
+    // Las peleas en línea necesitan Cloudflare: si está corriendo `wrangler dev` en el 8788, se usan sus salas.
+    proxy: Object.fromEntries(['/api/sala', '/api/espera'].map((path) => [path, { target: 'http://127.0.0.1:8788', ws: true }])),
   },
   preview: {
     host: '127.0.0.1',

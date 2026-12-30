@@ -22,6 +22,12 @@ export const RING_CLASICO: ArenaMap = {
   ],
 };
 
+/** El mismo ring para una sola persona, que sale al centro («El piso se cae»). */
+export const RING_SOLO: ArenaMap = {
+  id: 'ring-solo',
+  rows: RING_CLASICO.rows.map((row, y) => (y === 4 ? '####1####' : row)),
+};
+
 /** Battle Royale: 3 o 4 robots. Las salidas van en molinete para que nadie empiece en línea con otro. */
 export const RING_GRANDE: ArenaMap = {
   id: 'ring-grande',

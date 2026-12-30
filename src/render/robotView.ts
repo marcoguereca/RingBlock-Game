@@ -33,8 +33,7 @@ export class RobotView {
   private lastX = 0;
   private lastZ = 0;
 
-  constructor(readonly id: number, build: Build = stockBuild('speedy'), tag = `J${id + 1}`, paint: PaintId = 'original') {
-    const color = PLAYER_COLORS[id % PLAYER_COLORS.length];
+  constructor(readonly id: number, build: Build = stockBuild('speedy'), tag = `J${id + 1}`, paint: PaintId = 'original', color = PLAYER_COLORS[id % PLAYER_COLORS.length]) {
     this.model = buildLook(build, paint);
     this.tilt.add(this.model.root);
     this.root.add(this.tilt);
@@ -184,22 +183,25 @@ export class RobotView {
 
 function makeLabel(text: string, color: number): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 64;
+  const font = '800 40px "Rumble Texto", "Segoe UI", sans-serif';
   const ctx = canvas.getContext('2d')!;
+  ctx.font = font;
+  // Un apodo no cabe en el letrero de «J1».
+  canvas.width = Math.max(128, Math.ceil(ctx.measureText(text).width) + 44);
+  canvas.height = 64;
   ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
   ctx.beginPath();
-  ctx.roundRect(8, 6, 112, 52, 14);
+  ctx.roundRect(8, 6, canvas.width - 16, 52, 14);
   ctx.fill();
   ctx.fillStyle = '#10131a';
-  ctx.font = '900 38px "Segoe UI", sans-serif';
+  ctx.font = font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 64, 34);
+  ctx.fillText(text, canvas.width / 2, 34);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  sprite.scale.set(0.5, 0.25, 1);
+  sprite.scale.set((0.25 * canvas.width) / 64, 0.25, 1);
   sprite.renderOrder = 10;
   return sprite;
 }

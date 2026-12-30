@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { en, es } from '../../src/i18n/texts';
-import { STATIONS } from '../../src/render/islandView';
+import { STATIONS } from '../../src/data/street';
 import { KINDS } from '../../src/rules/challenge';
 import { stageOf } from '../../src/ui/challengeStage';
 
 // El puesto del referee: un edificio aparte para el reto del día y su pantalla sencilla.
 
 describe('puesto del referee', () => {
-  it('es una estación propia, lejos de la tienda y dentro de la arena', () => {
+  it('es una estación propia, lejos de la tienda', () => {
     const referee = STATIONS.find((s) => s.id === 'referee')!;
     const shop = STATIONS.find((s) => s.id === 'retos')!;
     expect(referee).toBeTruthy();
-    expect(Math.hypot(referee.prop[0] - shop.prop[0], referee.prop[1] - shop.prop[1])).toBeGreaterThan(4);
-    expect(Math.abs(referee.prop[0]) <= 8 && Math.abs(referee.prop[1]) <= 6).toBe(true);
+    expect(Math.hypot(referee.at[0] - shop.at[0], referee.at[1] - shop.at[1])).toBeGreaterThan(4);
   });
 
   it('cada tipo de reto se dice en una sola frase corta, en los dos idiomas', () => {
