@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { BoxBatch } from '../src/render/boxBatch';
 import { buildFlags } from '../src/render/flags';
+import { buildLook } from '../src/render/models';
+import { stockBuild, withSides } from '../src/data/parts';
 import { dish, pit } from './mezclas';
 import { block, board, C, crowd, dohyo, duel, falling, floor, glowMat, house, key, lantern, nobori, npc, pine, rand, sakura, stand, tiledRoof, torii, tyres, type Cell, type Place, type Sign, type World } from './kit';
 
@@ -28,6 +30,8 @@ interface Theme {
   ground: Record<Area, Tone>;
   ring: Tone;
   look: Pick<World, 'sky' | 'fog' | 'hemi' | 'sun'>;
+  /** Cámara más baja, para ver el horizonte. */
+  low?: boolean;
   /** Plazas en los extremos: el mini-sumo dorado al inicio y el Yokozuna dorado al final. */
   ends?: boolean;
   /** Color de la pista y de la línea (de noche, la línea brilla); `false` la quita. */
@@ -93,7 +97,7 @@ function linea(t: Theme): World {
   return {
     ...t.look, cells, places, signs, start: 'solo',
     zones: [...ORDER.map((k, i): Zone => ({ name: t.names[k], at: [t.ends && !i ? 3 : A[k][0], 1], has: (x) => x >= [-9, 11.5, 30.5, 43.5][i] && x < [11.5, 30.5, 43.5, last][i] })), ...(t.ends ? [{ name: 'Yokozuna', at: [64, 1], has: (x: number) => x >= last } as Zone] : [])],
-    view: (x, _y, z) => ({ x: t.ends ? clamp(x, 0, 62) : clamp(x, 5, 50), y: 1.5, z: 0.1 + Math.min(0, z + 2) * 0.35, dist: 20.4, tilt: 27 }),
+    view: (x, _y, z) => ({ x: t.ends ? clamp(x, 0, 62) : clamp(x, 5, 50), y: t.low ? 3.2 : 1.5, z: 0.1 + Math.min(0, z + 2) * 0.35, dist: 20.4, tilt: t.low ? 14 : 27 }),
     build(g) {
       const b = new BoxBatch();
       const glow = new BoxBatch();
@@ -148,16 +152,21 @@ function arcs(g: THREE.Group, x0: number, x1: number, y: number, z: number): (t:
 const PARTY = [C.red, C.yellow, C.blue, C.green];
 
 // 8. La villa en línea: las islas de la 7, una tras otra.
-const villa = (barrio: boolean): World => linea({
-  ends: barrio, track: barrio ? false : undefined,
+export interface Backdrop {
+  look: Theme['look'];
+  low?: boolean;
+  build(g: THREE.Group, b: BoxBatch, glow: BoxBatch, seats: [number, number, number][]): ((t: number) => void)[];
+}
+export const villa = (barrio?: Backdrop): World => linea({
+  ends: !!barrio, low: barrio?.low, track: barrio ? false : undefined,
   names: { taller: 'Taller', estadio: 'Estadio', online: 'Online', fiesta: 'Festival' },
   street: mix(0xe0d3b4, 0xd6c7a4), bridge: mix(0xc84a3a, 0xbb4133), ring: mix(C.clay, 0xc3935a),
   ground: { taller: mix(0x8b93a3, 0x828a9a), estadio: mix(0xd2a06a, 0xc89560), online: (x, z) => (!(x % 3) || !(z % 3) ? 0x40469a : 0x1e2148), fiesta: mix(0xb99a78, 0xae8f6d) },
-  look: { sky: 0xa8dcf4, fog: [44, 92], hemi: [0xf4faff, barrio ? 0x6f7a55 : 0x55708a, 1.55], sun: [0xfff3dc, 2.4] },
+  look: barrio?.look ?? { sky: 0xa8dcf4, fog: [44, 92], hemi: [0xf4faff, 0x55708a, 1.55], sun: [0xfff3dc, 2.4] },
   icons: { garaje: null }, tags: { garaje: [6, 4.4, -4.6] },
   build(g, b, glow, seats) {
     const r = rand(31);
-    const extra = barrio ? town(g, b, glow) : [];
+    const extra = barrio ? barrio.build(g, b, glow, seats) : [];
     if (!barrio) {
     b.add(170, 0.4, 100, 27, -2.4, -20, 0x3f94c9);
     for (let i = 0; i < 200; i++) b.add(1.4 + r() * 2, 0.08, 0.3, -25 + r() * 105, -2.15, -50 + r() * 62, r() < 0.5 ? 0x86c8ea : 0x5aa8d8);
@@ -186,9 +195,9 @@ const villa = (barrio: boolean): World => linea({
   },
 });
 
-export const villaLinea = (): World => villa(false);
+export const villaLinea = (): World => villa();
 // 12. La misma villa, en un barrio de sumo: sin mar ni pista, con las dos estatuas doradas.
-export const barrioSumo = (): World => villa(true);
+export const barrioSumo = (): World => villa({ look: { sky: 0xa8dcf4, fog: [44, 92], hemi: [0xf4faff, 0x6f7a55, 1.55], sun: [0xfff3dc, 2.4] }, build: town });
 
 // 9. La expo de robótica: bajo techo, como un torneo internacional de verdad.
 export const expo = (): World => linea({
@@ -302,7 +311,7 @@ export const mundo = (): World => linea({
   },
 });
 
-function put(g: THREE.Group, m: THREE.Object3D, x: number, y: number, z: number): void { m.position.set(x, y, z); g.add(m); }
+export function put(g: THREE.Group, m: THREE.Object3D, x: number, y: number, z: number): void { m.position.set(x, y, z); g.add(m); }
 
 const goldMat = () => new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.45, emissive: 0x5a3a00 });
 /** Pedestal de dos escalones con placa al frente. */
@@ -310,26 +319,18 @@ function plinth(g: THREE.Group, b: BoxBatch, x: number, z: number, w: number, te
   b.add(w + 0.8, 0.4, 3, x, 0.2, z, C.stoneDark); b.add(w, 0.6, 2.3, x, 0.7, z, C.cream); b.add(w + 0.1, 0.1, 2.4, x, 0.98, z, 0x8e2f36);
   put(g, board(text, w * 0.8), x, 0.52, z + 1.52);
 }
-/** Yokozuna en la pose de entrada al ring: piernas abiertas, brazos extendidos y la cuerda blanca de campeón. */
+/** Yokozuna: el robot Titan dorado con sus tres cuchillas (la de enfrente y las dos laterales). */
 function yokozuna(g: THREE.Group, x: number, y: number, z: number, scale: number): void {
-  const b = new BoxBatch();
-  const [G, D, L] = [0xffcf4a, 0xe0a52c, 0xffe48a];
-  for (const s of [-1, 1]) {
-    b.add(1, 0.28, 1.2, s * 1.25, 0.14, 0.15, D); b.add(0.8, 0.9, 0.85, s * 1.2, 0.7, 0, G); b.add(1.15, 0.8, 1.1, s * 0.8, 1.35, 0, G);
-    b.add(0.95, 0.5, 0.2, s * 0.52, 3.2, 0.72, L); b.add(0.8, 0.75, 0.9, s * 1.3, 3.35, 0, G); b.add(1, 0.55, 0.6, s * 2, 3.25, 0.1, G); b.add(0.5, 0.95, 0.5, s * 2.6, 3.55, 0.15, G); b.add(0.55, 0.45, 0.25, s * 2.6, 4.15, 0.15, L);
-    b.add(0.16, 0.32, 0.3, s * 0.58, 4.3, 0, D); b.add(0.16, 0.14, 0.05, s * 0.24, 4.36, 0.5, 0x3a2408); b.add(0.32, 0.08, 0.06, s * 0.25, 4.52, 0.5, 0x3a2408, 0, s * 0.2);
-  }
-  b.add(2.3, 1.2, 1.7, 0, 2.3, 0.1, G); b.add(2.5, 0.9, 1.35, 0, 3.15, 0, G); b.add(0.14, 0.14, 0.06, 0, 2.3, 0.97, D);
-  b.add(0.7, 0.3, 0.7, 0, 3.7, 0, D); b.add(1.05, 0.95, 0.95, 0, 4.25, 0, G); b.add(0.2, 0.2, 0.12, 0, 4.24, 0.52, L); b.add(0.36, 0.08, 0.06, 0, 4, 0.49, 0x3a2408);
-  b.add(1.15, 0.35, 1.05, 0, 4.78, -0.04, D); b.add(1.15, 0.5, 0.3, 0, 4.5, -0.42, D); b.add(0.34, 0.24, 0.9, 0, 5.04, 0.02, D); b.add(0.5, 0.12, 0.3, 0, 5.1, 0.4, D);
-  // Mandil bordado, cuerda trenzada y tiras de papel.
-  b.add(1.1, 1, 0.12, 0, 1.05, 0.72, D); b.add(0.7, 0.6, 0.06, 0, 1.1, 0.8, L);
-  for (let i = -5; i <= 5; i++) b.add(0.3, 0.46, 0.42, i * 0.23, 1.72 - Math.cos(i * 0.3) * 0.06, 0.95 - Math.abs(i) * 0.02, i % 2 ? 0xfff6d8 : 0xf0dca0, 0, 0.4);
-  for (const x of [-0.8, -0.3, 0.3, 0.8]) for (let k = 0; k < 3; k++) b.add(0.17, 0.2, 0.05, x + (k % 2 ? 0.08 : -0.04), 1.36 - k * 0.2, 1.1, 0xfffbea);
-  const m = b.build(true, goldMat()); m.position.set(x, y, z); m.scale.setScalar(scale); g.add(m);
+  const robot = buildLook(withSides(stockBuild('titan'), true));
+  const sides = robot.addSideBlades();
+  for (let i = 0; i < 90; i++) sides.update(true, []);
+  const m = robot.root;
+  const gold = goldMat(); gold.color.set(0xffcf4a);
+  m.traverse((o) => { if (o instanceof THREE.Mesh) o.material = gold; });
+  m.position.set(x, y, z); m.rotation.y = 0.25; m.scale.setScalar(scale); g.add(m);
 }
 /** Pagoda de tres pisos. */
-function pagoda(b: BoxBatch, x: number, z: number, s = 1): void {
+export function pagoda(b: BoxBatch, x: number, z: number, s = 1): void {
   const v = b.at(x, -0.5, z, 0, s); [3.6, 3, 2.4].forEach((w, i) => { v(w, 1.7, w, 0, 0.85 + i * 2.1, 0, i % 2 ? C.cream : C.red); v(w * 0.4, 1, 0.1, 0, 0.8 + i * 2.1, w / 2 + 0.02, 0x3a2a22); tiledRoof((a, h, d, px, py, pz, c) => v(a, h, d, px, py, pz, c), w + 1.5, w + 1.5, 1.8 + i * 2.1, C.roof, 2); }); v(0.16, 1.6, 0.16, 0, 7.6, 0, C.gold);
 }
 /** El barrio: pasto, arroyos de arena rastrillada, casas, cerezos y jardín al frente de la calle. */
@@ -337,11 +338,7 @@ function town(g: THREE.Group, b: BoxBatch, glow: BoxBatch): ((t: number) => void
   const r = rand(77);
   b.add(190, 0.4, 110, 30, -0.75, -25, C.grass);
   for (let i = 0; i < 260; i++) b.add(1.5, 0.05, 1.5, -40 + r() * 140, -0.53, -34 + r() * 46, r() < 0.5 ? C.grass2 : 0x8abb72);
-  // Base de piedra de toda la calle y de cada área, con su orilla de color.
-  b.add(79, 0.5, 3.6, 30.5, -0.47, 1, C.stoneDark);
-  const edge = [C.yellow, C.red, 0x4fe0ff, 0xf28bab];
-  ORDER.forEach((k, i) => { const [c, w] = A[k]; const d = k === 'estadio' ? 9.6 : 4.6; b.add(w * 2 + 1.4, 0.42, d, c, -0.42, -0.4 - d / 2, edge[i]); });
-  for (const [c, w] of [[-5.5, 6.6], [64, 11.6]]) b.add(w, 0.42, 4.6, c, -0.42, -2.7, C.gold);
+  const steps = base(g, b);
   // Arroyos de arena bajo los puentes, como los jardines japoneses, y camino de tierra al fondo.
   for (const x of [11.5, 30.5, 43.5, 58]) { b.add(2.3, 0.1, 46, x, -0.5, -14, 0xefe5cb); for (const d of [-0.7, 0, 0.7]) b.add(0.12, 0.12, 46, x + d, -0.49, -14, 0xd8cba8); for (let i = 0; i < 7; i++) b.add(0.5 + r() * 0.5, 0.5, 0.6, x + (i % 2 ? 1.2 : -1.2), -0.4, -4 - i * 3 - r(), C.stone, r()); }
   b.add(120, 0.08, 2.4, 30, -0.5, -18, 0xd8bd8c);
@@ -358,10 +355,18 @@ function town(g: THREE.Group, b: BoxBatch, glow: BoxBatch): ((t: number) => void
   for (let x = -12; x < 74; x += 1.3) { if ([11.5, 30.5, 43.5, 58].some((s) => Math.abs(x - s) < 1.6)) continue; b.add(1.24, 0.42, 0.6, x, -0.32, 3.3, Math.round(x) % 2 ? 0x4f8f50 : 0x5a9c58); if (r() < 0.6) for (let k = 0; k < 3; k++) b.add(0.16, 0.12, 0.16, x - 0.4 + k * 0.4, -0.06, 3.2 + r() * 0.3, [C.pink, C.red, C.yellow, C.cream][Math.floor(r() * 4)]); }
   for (let x = -12; x < 74; x += 1.1) b.add(0.85, 0.08, 0.7 + r() * 0.3, x, -0.5, 4.8 + Math.sin(x * 0.5) * 0.3, r() < 0.5 ? C.stone : 0xb0a998, (r() - 0.5) * 0.4);
   for (const x of [-1, 9.4, 14.6, 27.4, 33, 41, 46.6, 55.4, 61, 67.6]) { b.add(0.5, 0.5, 0.5, x, -0.25, 4, C.stone); glow.add(0.34, 0.26, 0.34, x, 0.12, 4, 0xffd98a); b.add(0.66, 0.14, 0.66, x, 0.32, 4, C.stoneDark); }
+  return steps;
+}
+/** Lo que no cambia con el fondo: base de la calle, estatuas doradas y mesa de práctica del Taller. */
+export function base(g: THREE.Group, b: BoxBatch): ((t: number) => void)[] {
+  b.add(79, 0.5, 3.6, 30.5, -0.47, 1, C.stoneDark);
+  const edge = [C.yellow, C.red, 0x4fe0ff, 0xf28bab];
+  ORDER.forEach((k, i) => { const [c, w] = A[k]; const d = k === 'estadio' ? 9.6 : 4.6; b.add(w * 2 + 1.4, 0.42, d, c, -0.42, -0.4 - d / 2, edge[i]); });
+  for (const [c, w] of [[-5.5, 6.6], [64, 11.6]]) b.add(w, 0.42, 4.6, c, -0.42, -2.7, C.gold);
   // Estatuas doradas: el mini-sumo al inicio de la calle y el Yokozuna al final.
   plinth(g, b, -5.4, -3.3, 3, 'Campeón mini-sumo'); const bot = npc(g, 'speedy', -5.4, 1.03, -3.4, 0.6, 2.2); const gold = goldMat(); gold.color.set(0xffcf4a); bot.traverse((o) => { if (o instanceof THREE.Mesh) o.material = gold; });
-  plinth(g, b, 64, -3.4, 4.2, 'Yokozuna'); yokozuna(g, 64, 1.03, -3.5, 0.78);
-  for (const [x, c] of [[60.4, C.red], [67.2, C.blue]]) nobori(b.at(x, 0, -4, 0, 1), c);
+  plinth(g, b, 64, -3.4, 4.2, 'Yokozuna'); yokozuna(g, 64, 1.03, -3.5, 2.7);
+  for (const [x, c] of [[59.9, C.red], [67.7, C.blue]]) nobori(b.at(x, 0, -4, 0, 1), c);
   // Mesa de práctica del Taller: un seguidor de línea dando vueltas.
   b.add(2, 0.5, 1.5, 2.1, 0.25, -3.9, C.woodDark); b.add(2, 0.08, 1.5, 2.1, 0.54, -3.9, 0xf4f4ef);
   for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; b.add(0.13, 0.03, 0.07, 2.1 + Math.cos(a) * 0.7, 0.59, -3.9 + Math.sin(a) * 0.48, C.ink, -Math.atan2(Math.cos(a) * 0.48, -Math.sin(a) * 0.7)); }
