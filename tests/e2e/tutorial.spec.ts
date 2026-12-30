@@ -168,9 +168,10 @@ test('se juega completo y termina listo para pelear', async ({ page }, info) => 
   await shot(page, info, lang);
   await next(page);
 
-  for (const id of ['solo', 'royale', 'dos', 'retos', 'referee', 'rules', 'map', 'win']) {
+  for (const id of ['config', 'solo', 'royale', 'dos', 'retos', 'referee', 'rules', 'areas', 'map', 'win']) {
     expect(await step(page)).toBe(id);
-    await frames(page, 20);
+    // El robot ya llegó: lo que se explica se ve completo.
+    await frames(page, 110);
     await shot(page, info, lang);
     await next(page);
   }

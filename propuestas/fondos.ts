@@ -117,7 +117,7 @@ const estadioFondo: Backdrop = {
     const s = b.at(56, S, -11); s(3.6, 2.6, 0.3, 0, 1.6, 0, C.ink); s(1.6, 0.5, 1.2, 0, 0.3, 1, C.steel); glow.add(3.2, 0.3, 0.06, 56, 1.9, -10.8, C.green); glow.add(2.2, 0.3, 0.06, 55.5, 1.3, -10.8, C.red); glow.add(2.8, 0.3, 0.06, 55.8, 0.7, -10.8, C.blue);
     [1.4, 1, 0.7].forEach((h, i) => b.add(1.5, h, 1.5, 71 + [0, -1.6, 1.6][i], S + h / 2, -9, [C.gold, C.steel, 0xb5754a][i])); npc(g, 'brick', 71, 0.92, -9, 0.3, 1); npc(g, 'koi', 69.4, 0.52, -9, 0.3, 0.9);
     // Barrera de publicidad al frente.
-    ['Mini Rumble', 'Tuercas Pérez', 'Voltio', 'Llantas Gordas', 'Mini Rumble', 'Taller 24 horas', 'Rueda y Gana', 'Voltio'].forEach((t, i) => { const x = -9 + i * 11; b.add(9.6, 0.86, 0.3, x, -0.3, 4.4, C.ink); put(g, board(t, 3.2, { bg: ['#b02a35', '#1f56a8', '#2b7a4a', '#5a3a94'][i % 4], fg: '#ffffff' }), x, -0.28, 4.57); for (const d of [-3.4, 3.4]) glow.add(1.8, 0.1, 0.05, x + d, -0.28, 4.56, C.yellow); });
+    ['Mini Rumble', 'Partes de repuesto', 'Voltio', 'Las mejores llantas', 'Mini Rumble', 'Taller 24 horas', 'Rueda y Gana', 'Voltio'].forEach((t, i) => { const x = -9 + i * 11; b.add(9.6, 0.86, 0.3, x, -0.3, 4.4, C.ink); put(g, board(t, 3.2, { bg: ['#b02a35', '#1f56a8', '#2b7a4a', '#5a3a94'][i % 4], fg: '#ffffff' }), x, -0.28, 4.57); for (const d of [-3.4, 3.4]) glow.add(1.8, 0.1, 0.05, x + d, -0.28, 4.56, C.yellow); });
     steps.push(walkers(g, 5, -8.6, -14, 78));
     return steps;
   },

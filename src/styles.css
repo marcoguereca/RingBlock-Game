@@ -1150,7 +1150,8 @@ body:not(.touch) .panel.help p.touch-only, body.touch .panel.help p.keys-only { 
 #tut-skip { min-height: 32px; padding: 4px 8px; border: 0; background: none; font-size: 14px; font-weight: 700; text-decoration: underline; opacity: 0.75; }
 .tut-actions button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
 /* En las lecciones estorban el reloj, los avisos y los botones de otras cosas. */
-body[data-tutorial] :is(.areas, #controls-button, #help-button, #account-button, #challenge-open, .station-card, .island-hint, .rules-desc, #admin-button) { visibility: hidden; }
+body[data-tutorial]:not([data-tutorial="areas"]) .areas,
+body[data-tutorial] :is(#controls-button, #help-button, #account-button, #challenge-open, .station-card, .island-hint, .rules-desc, #admin-button) { visibility: hidden; }
 body[data-tutorial]:not([data-tutorial="round"]) :is(#round-info, #callout, #alert, .pips) { visibility: hidden; }
 body[data-tutorial="round"] :is(#round-info, #callout) { visibility: hidden; }
 body:not([data-screen="island"]) #tutorial-again { display: none; }

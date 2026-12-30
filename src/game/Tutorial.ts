@@ -32,7 +32,7 @@ type Step =
   | { scene: 'fight'; id: LessonId }
   | { scene: 'prize'; id: 'prize' }
   | { scene: 'garage'; id: 'bench' | 'slot' | 'part' | 'slow' }
-  | { scene: 'island'; id: StationId | 'rules' }
+  | { scene: 'island'; id: StationId | 'rules' | 'areas' }
   | { scene: 'tour'; id: 'map' | 'win' | 'go' };
 
 const fight = (...ids: LessonId[]): Step[] => ids.map((id) => ({ scene: 'fight', id }));
@@ -50,12 +50,14 @@ const STEPS: Step[] = [
   { scene: 'garage', id: 'slow' },
   ...fight(...BLADED),
   // En el orden del camino, para que el robot no vaya y venga.
+  { scene: 'island', id: 'config' },
   { scene: 'island', id: 'solo' },
   { scene: 'island', id: 'royale' },
   { scene: 'island', id: 'dos' },
   { scene: 'island', id: 'retos' },
   { scene: 'island', id: 'referee' },
   { scene: 'island', id: 'rules' },
+  { scene: 'island', id: 'areas' },
   { scene: 'tour', id: 'map' },
   { scene: 'tour', id: 'win' },
   { scene: 'tour', id: 'go' },
@@ -67,6 +69,7 @@ const TARGETS: Record<string, string> = {
   part: '#garage .options [data-source="estreno"]',
   slow: '#garage .bars',
   rules: '#island-ui .rules',
+  areas: '#island-ui .areas',
   win: '#tour-prize',
   go: '#tour-fight',
 };
@@ -165,11 +168,11 @@ export class Tutorial {
     }
     if (from !== s.scene) host[s.scene === 'garage' ? 'garage' : s.scene === 'island' ? 'island' : 'tournament']();
     const { id } = s;
-    const station = s.scene === 'island' && id !== 'rules' ? (id as StationId) : null;
+    const station = s.scene === 'island' && id !== 'rules' && id !== 'areas' ? (id as StationId) : null;
     if (station === 'garaje') host.arriveAtWorkshop();
     else if (station) host.goTo(station);
     this.panel.show({
-      text: t(`tut.${id}` as TextKey),
+      text: t((id === 'areas' ? `tut.areas.${host.touch ? 'touch' : 'keys'}` : `tut.${id}`) as TextKey),
       target: TARGETS[id],
       spot: station ? () => host.stationSpot(station) : undefined,
       press: PRESS.includes(id),

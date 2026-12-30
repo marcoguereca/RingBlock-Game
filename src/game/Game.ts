@@ -446,6 +446,7 @@ export class Game {
         else this.enterStation(id);
       },
       (area) => {
+        if (this.tutorial) return;
         this.enterOnArrive = false;
         this.island.goToArea(area);
         this.sfx.ui();
