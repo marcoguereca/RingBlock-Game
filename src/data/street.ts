@@ -39,7 +39,8 @@ export interface AreaInfo {
 export const AREAS: readonly AreaInfo[] = [
   { id: 'taller', until: 11.5, stop: [3, 1] },
   { id: 'estadio', until: 30.5, stop: [21, 1] },
-  { id: 'online', until: 43.5, stop: [37, 1] },
+  // Aquí solo hay una opción: se para en ella, para que salga «Entrar».
+  { id: 'online', until: 43.5, stop: [37, -2] },
   { id: 'festival', until: 58, stop: [51, 1] },
   { id: 'yokozuna', until: Infinity, stop: [64, 1] },
 ];
