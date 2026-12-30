@@ -18,6 +18,8 @@ interface ThreeGameDiagnostics {
   hazard: { kind: string | null; warning: number; gone: number; blocks: number };
   phase: string;
   winner: number | null;
+  /** La calle del menú: en qué área y opción está el robot. */
+  street: { area: string; station: string | null; moving: boolean };
   bout: {
     phase: string;
     round: number;

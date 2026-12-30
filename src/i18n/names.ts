@@ -3,7 +3,7 @@ import type { Country, EnvironmentId } from '../data/environments';
 import type { PaintId } from '../data/paints';
 import { isOriginal, type SideSource, type RivalId, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
-import type { StationId } from '../render/islandView';
+import type { StationId } from '../data/street';
 import { t, type TextKey } from '.';
 import { es } from './texts';
 

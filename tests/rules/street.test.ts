@@ -33,15 +33,16 @@ describe('calle del menú', () => {
   });
 
   it('desde cualquier casilla libre, ningún viaje tarda más de 1.6 segundos', () => {
+    const stops = [...new Map(GOALS.map((g) => [String(g.at), g.at])).values()];
+    const bad: string[] = [];
     for (const [k, c] of CELLS) {
       if (c.block) continue;
-      const from = k.split(',').map(Number) as Point;
-      for (const goal of GOALS) {
-        const n = pathTo(from, goal.at).length;
-        if (!n) expect(from, `${k} → ${goal.name}`).toEqual(goal.at);
-        else expect(n / rollSpeed(n), `${k} → ${goal.name}`).toBeLessThanOrEqual(1.6);
+      for (const to of stops) {
+        const n = pathTo(k.split(',').map(Number) as Point, to).length;
+        if (n ? n / rollSpeed(n) > 1.6 : k !== String(to)) bad.push(`${k} → ${to}`);
       }
     }
+    expect(bad).toEqual([]);
   });
 
   it('manejando a cualquier lado no se sale de la calle ni entra a lo bloqueado', () => {

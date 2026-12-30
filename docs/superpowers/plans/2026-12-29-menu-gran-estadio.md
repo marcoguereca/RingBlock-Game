@@ -24,9 +24,9 @@
 
 ## Tasks
 
-- [ ] **1. Calle y movimiento.** `src/data/street.ts`: `StationId`, `AreaId`, `STATIONS`, `AREAS`, `SIGNS`, `CELLS`, `areaAt(x)`. `src/rules/street.ts`: `pathTo(from, to)`, `drive(pos, dx, dz, step)`, `rollSpeed(cells)`. Prueba `tests/rules/street.test.ts`: todo destino es alcanzable desde todos, nada cruza casillas bloqueadas, no se sale de la calle, ningún viaje pasa de 1.6 s. Sustituye a `island.test.ts` (la prueba del control se conserva).
-- [ ] **2. Dibujo.** `stationProps.ts` y `land.ts` salen de `islandView.ts`; `streetPieces.ts`, `streetAreas.ts` y `bigStadium.ts` salen de la maqueta; `streetView.ts` reemplaza a `islandView.ts`. Se borran `islandView.ts` y `stadium.ts`. Público a la mitad en calidad media; sin reflectores en baja.
-- [ ] **3. Pantalla.** `IslandScreen` con dirección sostenida, fila de áreas y tarjeta sin opción. `Game.ts`: arrastrar, tocar, cámara, luz y niebla. Nombres nuevos en los dos idiomas.
-- [ ] **4. Tutorial.** Orden de la calle y aro que rodea cada opción.
-- [ ] **5. Revisión.** `tests/e2e/menu.spec.ts` (8 opciones, 8 carteles, 5 áreas, volver al mismo lugar), pruebas existentes, fotos en computadora y celular, y tiempo de arranque.
-- [ ] **6. Documentos.** `como-jugar.md`, `codigo.md`, `ARQUITECTURA.md`.
+- [x] **1. Calle y movimiento.** `src/data/street.ts`: `StationId`, `AreaId`, `STATIONS`, `AREAS`, `SIGNS`, `CELLS`, `areaAt(x)`. `src/rules/street.ts`: `pathTo(from, to)`, `drive(pos, dx, dz, step)`, `rollSpeed(cells)`. Prueba `tests/rules/street.test.ts`: todo destino es alcanzable desde todos, nada cruza casillas bloqueadas, no se sale de la calle, ningún viaje pasa de 1.6 s. Sustituye a `island.test.ts` (la prueba del control se conserva).
+- [x] **2. Dibujo.** `stationProps.ts` y `land.ts` salen de `islandView.ts`; `streetPieces.ts`, `streetAreas.ts` y `bigStadium.ts` salen de la maqueta; `streetView.ts` reemplaza a `islandView.ts`. Se borran `islandView.ts` y `stadium.ts`. Público a la mitad en calidad media; sin reflectores en baja.
+- [x] **3. Pantalla.** `IslandScreen` con dirección sostenida, fila de áreas y tarjeta sin opción. `Game.ts`: arrastrar, tocar, cámara, luz y niebla. Nombres nuevos en los dos idiomas.
+- [x] **4. Tutorial.** Orden de la calle y aro que rodea cada opción.
+- [x] **5. Revisión.** `tests/e2e/menu.spec.ts` (8 opciones, 8 carteles, 5 áreas, volver al mismo lugar), pruebas existentes, fotos en computadora y celular, y tiempo de arranque.
+- [x] **6. Documentos.** `como-jugar.md`, `codigo.md`, `ARQUITECTURA.md`.

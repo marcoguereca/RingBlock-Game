@@ -33,9 +33,9 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | `src/data/` | Robots y piezas, ring, modos, tiempos, rivales, pinturas, niveles de la computadora | Solo números y mapas |
 | `src/ai/` | Cerebro de la computadora: lee el estado y entrega intenciones | No hace trampa: usa las mismas intenciones que un jugador |
 | `src/input/` | Teclado, palanca y botón táctiles → intenciones | No toca el estado |
-| `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, taller-isla (`islandView.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
+| `src/render/` | Escena, mar, ring, robots de bloques (`models/`), pinturas, efectos, cámara, calle del menú (`streetView.ts`, `streetAreas.ts`, `bigStadium.ts`; sus datos están en `src/data/street.ts` y su movimiento en `src/rules/street.ts`), mapas de Japón y México del torneo (`tourView.ts`), paisajes de cada lugar (`scenery.ts` y un archivo `...Scenery.ts` por lugar; `boxBatch.ts` junta muchos bloques en un solo dibujo) y el tallo o las cajas que caen, las flechas del viento y el remolino (`hazardView.ts`) | Solo lee el estado |
 | `src/audio/` | Efectos de sonido (`sfx.ts`) y música (`music.ts`) hechos con Web Audio | Solo reacciona a eventos |
-| `src/ui/` | Tarjetas del taller (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
+| `src/ui/` | Pantalla del menú (`islandScreen.ts`) y del torneo, dificultad, elegir robot, taller (`workshopScreen.ts`), HUD, pausa, configuración | Sin reglas del juego |
 | `src/save/` | Opciones y progreso del torneo en `localStorage`, con número de versión | Un guardado dañado nunca rompe el juego |
 | `src/game/` | El director: ciclo de paso fijo, cambia de pantalla y conecta todo | El único que conoce a todos |
 
@@ -46,7 +46,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 | Que un robot sea más rápido o pesado | `src/data/robots.ts` (sus piezas) |
 | Las piezas de los rivales: números, nombres y en qué orden se sueltan | `src/data/parts.ts` |
 | El cuarto del taller | `src/render/workshopView.ts` |
-| El estadio del menú de inicio | `src/render/stadium.ts` |
+| El estadio del menú de inicio | `src/render/bigStadium.ts` (alrededor) y `src/render/streetAreas.ts` (la calle) |
 | Battle Royale y calor | `src/ui/royaleMenu.ts`, `RING_GRANDE` en `src/data/arenas.ts`, `HEAT` en `src/data/modes.ts` |
 | La palanca del celular | `src/input/stick.ts`, `src/input/touch.ts` |
 | El ajuste de ventanas al tamaño de la pantalla | `src/ui/fit.ts` |
@@ -68,7 +68,7 @@ también podrá venir de internet: el servidor correrá **las mismas reglas** y 
 
 | Comando | Qué revisa |
 |---|---|
-| `npm test` | 274 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos de la isla (Vitest, en segundos) |
+| `npm test` | 274 pruebas de reglas, piezas, peligros, computadora, torneo, guardado, modelos y caminos del menú (Vitest, en segundos) |
 | `npm run build` | Pruebas + revisión de tipos + compilación en `dist/` |
 | `npm run test:e2e` | Robot probador: abre el juego en un navegador y juega (Playwright) |
 

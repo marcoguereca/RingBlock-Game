@@ -45,8 +45,7 @@ const covered = (page: Page) =>
 
 /** Abre Configuración desde el estadio. */
 async function openSettings(page: Page, station: string): Promise<void> {
-  await go(page, 'island');
-  await page.keyboard.press('ArrowLeft');
+  await go(page, 'station:config');
   await expect(page.locator('#station-name')).toHaveText(station);
   await page.locator('#station-enter').click();
 }

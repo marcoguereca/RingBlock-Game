@@ -59,7 +59,8 @@ import { createPartThumbs } from '../render/partThumbs';
 import { PrizeScreen } from '../ui/prizeScreen';
 import { TournamentScreen } from '../ui/tournamentScreen';
 import { IslandScreen } from '../ui/islandScreen';
-import { IslandView, STATIONS, stationInDirection, type StationId } from '../render/islandView';
+import { StreetView } from '../render/streetView';
+import type { StationId } from '../data/street';
 import { TourView } from '../render/tourView';
 import type { BladeChoice, RobotPaints } from '../ui/selectScreen';
 import { OnlinePanel } from '../ui/onlinePanel';
@@ -93,7 +94,7 @@ import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb,
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
 
 const TICK = 1 / TICK_RATE;
-/** island = taller-isla · menu = dificultad o Battle Royale (sobre la isla) · tour = islitas del torneo. */
+/** island = la calle del gran estadio · menu = dificultad o Battle Royale (sobre la calle) · tour = islitas del torneo. */
 type Screen = 'intro' | 'island' | 'menu' | 'tour' | 'garage' | 'select' | 'playing';
 type ModeId = ModeConfig['id'];
 
@@ -167,7 +168,6 @@ export class Game {
   /** La vitrina enseña la skin completa en vez de lo que ya tienes. */
   private shopFull = false;
   /** Hacia dónde mira la cámara que sigue al robot en el menú (celular). */
-  private readonly follow = { x: 0, z: 0 };
   /** Lo que la tienda dice sobre la última pelea, y la pieza que cae si se ganó. */
   private shopResult: { banner: string; piece: SkinPiece | null } | null = null;
   private daily: Daily = loadDaily(browserStorage());
@@ -270,7 +270,7 @@ export class Game {
   private shownMatch: MatchState | null = null;
   private views: RobotView[] = [];
   private screen: Screen = 'island';
-  private readonly island = new IslandView();
+  private readonly island = new StreetView();
   private readonly tourView = new TourView();
   private readonly islandUi: IslandScreen;
   /** Al llegar el robot a la estación, entrar (se pidió con clic o toque). */
@@ -301,7 +301,7 @@ export class Game {
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
-    this.scene.add(sun);
+    this.scene.add(sun, sun.target);
     this.arenaView = new ArenaView(this.arena);
     this.scene.add(this.arenaView.group);
     this.bigArenaView = new ArenaView(this.bigArena);
@@ -316,15 +316,16 @@ export class Game {
     this.island.group.visible = false;
     this.tourView.group.visible = false;
     this.scene.add(this.island.group, this.tourView.group);
-    this.island.onArrive = (i) => {
-      this.updateStationCard();
-      if (this.enterOnArrive) {
-        this.enterOnArrive = false;
-        this.enterStation(i);
-      }
+    this.island.onArrive = (id) => {
+      if (!this.enterOnArrive) return;
+      this.enterOnArrive = false;
+      if (this.screen === 'island' && !this.tutorial) this.enterStation(id);
     };
+    this.island.onPlace = () => this.updateStationCard();
     canvas.addEventListener('pointerdown', this.onCanvasDown);
+    canvas.addEventListener('pointermove', this.onCanvasMove);
     canvas.addEventListener('pointerup', this.onCanvasUp);
+    canvas.addEventListener('pointercancel', this.onCanvasCancel);
 
     this.input = new KeyboardInput(window, undefined, (code) => {
       if (code === 'KeyR' && this.screen === 'playing' && this.bout.phase === 'matchOver' && !this.prize.open && !this.panelOpen && !this.settingsPanel.isOpen) this.rematchAction();
@@ -438,21 +439,22 @@ export class Game {
     );
     this.islandUi = new IslandScreen(
       document,
-      ({ dx, dz }) => {
-        this.enterOnArrive = false;
-        this.island.goTo(stationInDirection(this.island.index, dx, dz));
-        this.updateStationCard();
-        this.sfx.ui();
-      },
       () => {
+        const id = this.island.station;
+        if (!id) return;
         if (this.island.moving) this.enterOnArrive = true;
-        else this.enterStation(this.island.index);
+        else this.enterStation(id);
+      },
+      (area) => {
+        this.enterOnArrive = false;
+        this.island.goToArea(area);
+        this.sfx.ui();
       },
       (mode) => {
         this.pendingMode = mode;
         this.sfx.ui();
       },
-      () => this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.onlinePanel.visible || this.challengePanel.visible,
+      () => this.screen !== 'island' || !!this.tutorial || this.settingsPanel.isOpen || this.menu.visible || this.royaleMenu.visible || this.onlinePanel.visible || this.challengePanel.visible,
     );
     this.select = new SelectScreen(
       document,
@@ -628,6 +630,7 @@ export class Game {
     this.music.setVolume(s.masterVolume, s.musicVolume);
     this.effects.amount = s.reducedMotion ? 0.5 : 1;
     this.island.calm = s.reducedMotion;
+    this.island.setQuality(s.quality);
     document.body.classList.toggle('calm', s.reducedMotion); // para las animaciones hechas con estilos
     return saved;
   }
@@ -1215,7 +1218,12 @@ export class Game {
 
   /** Texto de la tarjeta según la estación donde está el robot. */
   private updateStationCard(): void {
-    const st = STATIONS[this.island.index];
+    const id = this.island.station;
+    this.islandUi.setArea(this.island.area);
+    if (!id) {
+      this.islandUi.setStation(t('card.roam'), t(this.isTouch ? 'card.roamTouch' : 'card.roamKeys'), false);
+      return;
+    }
     const b = this.progress.beaten;
     const next = phaseOf(b);
     const desc: Record<StationId, string> = {
@@ -1230,14 +1238,13 @@ export class Game {
       garaje: t('card.workshop'),
       config: t('card.settings'),
     };
-    this.islandUi.setStation(stationName(st.id), desc[st.id], true);
+    this.islandUi.setStation(stationName(id), desc[id], true);
   }
 
   /** Entrar a la estación donde está el robot. */
-  private enterStation(index: number): void {
-    const st = STATIONS[index];
+  private enterStation(id: StationId): void {
     this.sfx.ui();
-    switch (st.id) {
+    switch (id) {
       case 'torneo':
         this.showTournament(this.pendingMode);
         break;
@@ -1266,27 +1273,57 @@ export class Game {
   }
 
   private readonly downAt = { x: 0, y: 0 };
+  /** Dedo o ratón que maneja al robot por la calle: a dónde se arrastró desde que se apoyó. */
+  private drag: { id: number; dx: number; dy: number; on: boolean } | null = null;
   private readonly onCanvasDown = (e: PointerEvent) => {
     this.downAt.x = e.clientX;
     this.downAt.y = e.clientY;
+    if (this.screen !== 'island' || this.drag) return;
+    this.drag = { id: e.pointerId, dx: 0, dy: 0, on: false };
+    this.canvas.setPointerCapture(e.pointerId);
+  };
+  private readonly onCanvasMove = (e: PointerEvent) => {
+    const { drag } = this;
+    if (drag?.id !== e.pointerId) return;
+    drag.dx = e.clientX - this.downAt.x;
+    drag.dy = e.clientY - this.downAt.y;
+    if (Math.hypot(drag.dx, drag.dy) > 16) drag.on = true;
+  };
+  private readonly onCanvasCancel = () => {
+    this.drag = null;
   };
 
-  /** Clic o toque en la escena: en el taller va a la estación; en el torneo elige la islita. */
+  /** Hacia dónde maneja el jugador en la calle: arrastrando o con las teclas. */
+  private streetDirection(): { dx: number; dz: number } | null {
+    if (this.screen !== 'island' || this.tutorial || this.settingsPanel.isOpen) return null;
+    const { drag } = this;
+    const dir = drag?.on ? { dx: drag.dx, dz: drag.dy } : this.islandUi.direction;
+    if (dir) this.enterOnArrive = false;
+    return dir;
+  }
+
+  /** Clic o toque en la escena: en la calle va a la opción, al cartel o a la casilla; en el torneo elige la islita. */
   private readonly onCanvasUp = (e: PointerEvent) => {
+    const dragged = this.drag?.id === e.pointerId && this.drag.on;
+    if (this.drag?.id === e.pointerId) this.drag = null;
+    if (dragged) return;
     if (Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) > 12) return;
     if (this.settingsPanel.isOpen) return;
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     if (this.screen === 'island') {
-      const i = this.island.hit(ndc, this.camera);
-      if (i === null) return;
-      if (i === this.island.index && !this.island.moving) {
-        this.enterStation(i);
+      const tap = this.island.hit(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, this.camera);
+      if (!tap) return;
+      if ('stop' in tap) {
+        this.enterOnArrive = false;
+        this.island.travel(tap.stop);
+      } else if (tap.station === this.island.station && !this.island.moving) {
+        this.enterStation(tap.station);
         return;
+      } else {
+        this.enterOnArrive = true;
+        this.island.goTo(tap.station);
       }
-      this.enterOnArrive = true;
-      this.island.goTo(i);
-      this.updateStationCard();
       this.sfx.ui();
     } else if (this.screen === 'menu' && this.challengePanel.visible) {
       if (this.refereeView.hitsMine(ndc, this.camera)) this.pickChallengeRobot(1);
@@ -1547,15 +1584,12 @@ export class Game {
       garage: () => this.showGarage(),
       island: () => this.showIsland(),
       goTo: (id) => {
-        this.island.goTo(STATIONS.findIndex((s) => s.id === id));
-        this.updateStationCard();
+        this.island.goTo(id);
         this.sfx.ui();
       },
       arriveAtWorkshop: () => {
-        const index = (id: StationId) => STATIONS.findIndex((s) => s.id === id);
-        this.island.snapTo(index('config'));
-        this.island.goTo(index('garaje'));
-        this.updateStationCard();
+        this.island.snapTo('config');
+        this.island.goTo('garaje');
       },
       stationSpot: (id) => this.island.spotOf(id, this.camera, this.canvas.clientWidth, this.canvas.clientHeight),
       tournament: () => {
@@ -1697,21 +1731,6 @@ export class Game {
       { build: fighterBuild(this.progress, id), paint: fighterPaint(this.progress, id) },
       challengeFor(this.panelDay).rivals.map((rival) => ({ build: stockBuild(rival, !!RIVALS.find((r) => r.id === rival)!.blades), paint: 'original' as const })),
     );
-  }
-
-  /** En celular la arena se ve de cerca y la cámara acompaña a tu robot. */
-  private followCamera(dt: number): void {
-    const [x, z] = this.island.robotAt;
-    const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
-    const k = Math.min(1, dt * 4);
-    this.follow.x += (clamp(x * 0.7, 2.4) - this.follow.x) * k;
-    this.follow.z += (clamp(z * 0.8 + 0.6, 3.4) - this.follow.z) * k;
-    const aspect = this.camera.aspect;
-    const dist = aspect >= 1.25 ? 17 : (17 * 1.25) / Math.max(0.5, aspect);
-    const tilt = THREE.MathUtils.degToRad(46);
-    this.camera.position.set(this.follow.x, Math.sin(tilt) * dist, this.follow.z + Math.cos(tilt) * dist);
-    this.camera.lookAt(this.follow.x, 0, this.follow.z);
-    this.camera.userData.zoom = undefined; // al salir del menú se vuelve a calcular
   }
 
   /** El botón del menú lleva el fuego y los días de racha. */
@@ -2246,10 +2265,9 @@ export class Game {
   private render(dt: number, animDt = this.paused ? 0 : dt): void {
     this.frame++;
     // El torneo se ve desde más lejos para que quepan las 5 islitas; el cambio es suave.
-    // En pantallas muy anchas (celular acostado) la isla se ve más de cerca para poder tocar las estaciones.
     const wide = this.camera.aspect >= 1.9;
     const bigRing = this.bout.baseArena.id === this.bigArena.id;
-    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : this.screen === 'island' || this.screen === 'menu' ? (wide ? 1.2 : 1.55) : bigRing ? (wide ? 1.1 : 1.24) : 1;
+    const zoomTarget = this.screen === 'tour' ? (wide ? 1.4 : 2.05) : bigRing ? (wide ? 1.1 : 1.24) : 1;
     this.camZoom += (zoomTarget - this.camZoom) * Math.min(1, dt * 6);
     if (Math.abs(zoomTarget - this.camZoom) < 0.002) this.camZoom = zoomTarget;
     resizeRenderer(this.renderer, this.camera, this.maxDpr, this.camZoom);
@@ -2317,10 +2335,9 @@ export class Game {
     this.effects.mesh.visible = inRing;
     this.hazardView.group.visible &&= inRing && !selecting && !inGarage;
     this.island.group.visible = inIsland;
-    if (inIsland && this.tutorial?.step === 'garaje') this.island.lookAtStation('garaje', this.camera);
-    else if (inIsland && this.isTouch) this.followCamera(dt);
     this.tourView.group.visible = inTour;
-    if (inIsland) this.island.update(animDt);
+    if (inIsland) this.island.update(animDt, this.streetDirection());
+    this.lightStreet(inIsland, dt);
     if (inTour) this.tourView.update(animDt);
     for (const v of this.views) v.root.visible = inRing && !selecting && !inGarage && !inIntro;
     this.garagePreview.root.visible = inGarage;
@@ -2340,6 +2357,28 @@ export class Game {
     document.body.dataset.screen = this.screen;
     this.renderer.render(this.scene, this.camera);
     this.publishDiagnostics();
+  }
+
+  private streetLit = false;
+  /** La calle es larga: la cámara, el sol, las sombras y la niebla siguen al robot. Al salir, todo vuelve a su lugar. */
+  private lightStreet(on: boolean, dt: number): void {
+    const { sun } = this;
+    if (on !== this.streetLit) {
+      this.streetLit = on;
+      const s = on ? 15 : 10;
+      Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, far: on ? 60 : 40 });
+      sun.shadow.camera.updateProjectionMatrix();
+      this.island.snapCamera();
+      if (!on) {
+        sun.position.set(-6, 12, 7);
+        sun.target.position.set(0, 0, 0);
+      }
+    }
+    if (!on) return;
+    this.island.applyCamera(this.camera, sun, dt, this.canvas.clientHeight < 500, this.tutorial?.step === 'garaje' ? 'garaje' : null);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = 60;
+    fog.far = 170;
   }
 
   /** Controles táctiles: visibles solo peleando (sin pausa) y el botón se llena con la carga. */
@@ -2402,6 +2441,7 @@ export class Game {
       tutorial: this.tutorial?.step ?? null,
       wait: this.wait && { game: this.wait.game, phase: this.wait.phase, round: this.wait.round, value: this.wait.value, floor: this.wait.warning.length },
       net: this.net && { state: this.net.net.state.s, side: this.net.start?.lado ?? null, steps: this.net.net.fight?.steps ?? 0, rtt: Math.round(this.net.net.rtt) },
+      street: { area: this.island.area, station: this.island.station, moving: this.island.moving },
       paused: this.userPaused,
       mode: b.mode.id,
       environment: this.env,
@@ -2516,6 +2556,12 @@ export class Game {
         }
         if (name === 'shop') {
           this.showShop();
+          return { state: name };
+        }
+        // Pone el robot en una opción de la calle: 'station:solo', 'station:torneo'...
+        if (name.startsWith('station:')) {
+          this.showIsland();
+          this.island.snapTo(name.slice(8) as StationId);
           return { state: name };
         }
         if (name === 'menu' || name === 'island') {
@@ -2643,7 +2689,9 @@ export class Game {
     this.unfit();
     this.islandUi.dispose();
     this.canvas.removeEventListener('pointerdown', this.onCanvasDown);
+    this.canvas.removeEventListener('pointermove', this.onCanvasMove);
     this.canvas.removeEventListener('pointerup', this.onCanvasUp);
+    this.canvas.removeEventListener('pointercancel', this.onCanvasCancel);
     this.select.dispose();
     this.music.dispose();
     this.sfx.dispose();

@@ -502,6 +502,16 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 .panel .seg button.on { background: var(--ink); color: #fff; }
 .rules-desc { margin: 0; max-width: 34ch; padding: 4px 8px; border-radius: 8px; background: rgba(255, 253, 247, 0.85); font-size: 13px; font-weight: 600; }
 
+/* Áreas de la calle del menú: arriba, al centro, entre el logo y los botones de la derecha. */
+.areas {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(16, 19, 26, 0.86);
+}
+#island-ui .areas button { min-height: 40px; padding: 4px 14px; border: 0; border-radius: 10px; background: transparent; color: #fff; box-shadow: none; font-size: 16px; font-weight: 900; white-space: nowrap; }
+#island-ui .areas button:hover { background: rgba(255, 255, 255, 0.14); }
+#island-ui .areas button[aria-current] { background: #ffd23f; color: var(--ink); }
+#station-enter[hidden] { display: none; }
+
 .station-card, .tour-card {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 14px; width: min(620px, calc(100% - 24px));
@@ -539,6 +549,8 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 @media (orientation: landscape) and (max-height: 500px) {
   #island-title { font-size: 28px; }
   .rules-desc { display: none; }
+  .areas { left: calc(50% + 8px); padding: 3px; gap: 2px; }
+  #island-ui .areas button { padding: 4px 9px; font-size: 14px; }
   #island-ui .rules button { padding: 5px 12px; font-size: 14px; }
   .station-card, .tour-card { bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px 14px; gap: 10px; width: min(560px, calc(100% - 16px)); }
   #station-name, #tour-name { font-size: 19px; }
@@ -1138,7 +1150,7 @@ body:not(.touch) .panel.help p.touch-only, body.touch .panel.help p.keys-only { 
 #tut-skip { min-height: 32px; padding: 4px 8px; border: 0; background: none; font-size: 14px; font-weight: 700; text-decoration: underline; opacity: 0.75; }
 .tut-actions button:focus-visible { outline: 3px solid var(--p0); outline-offset: 2px; }
 /* En las lecciones estorban el reloj, los avisos y los botones de otras cosas. */
-body[data-tutorial] :is(#controls-button, #help-button, #account-button, #challenge-open, .station-card, .island-hint, .rules-desc, #admin-button) { visibility: hidden; }
+body[data-tutorial] :is(.areas, #controls-button, #help-button, #account-button, #challenge-open, .station-card, .island-hint, .rules-desc, #admin-button) { visibility: hidden; }
 body[data-tutorial]:not([data-tutorial="round"]) :is(#round-info, #callout, #alert, .pips) { visibility: hidden; }
 body[data-tutorial="round"] :is(#round-info, #callout) { visibility: hidden; }
 body:not([data-screen="island"]) #tutorial-again { display: none; }

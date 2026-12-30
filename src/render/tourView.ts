@@ -3,7 +3,7 @@ import type { Country } from '../data/environments';
 import { RIVALS, type Phase } from '../data/tournament';
 import type { Progress } from '../save/progress';
 import { disposeObject3D } from './dispose';
-import { buildLand } from './islandView';
+import { buildLand } from './land';
 import { makeTag } from './label';
 import { stockBuild } from '../data/parts';
 import { buildLook } from './models';

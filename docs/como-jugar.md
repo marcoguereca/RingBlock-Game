@@ -26,28 +26,29 @@ controles.
 juega con el celular acostado. En iPhone: Safari → Compartir → Agregar a inicio, para jugar sin
 la barra del navegador.
 
-## El taller-isla (desde la versión 1.1)
+## El menú: la calle del gran estadio (desde la versión 1.16)
 
-Al abrir el juego estás en un estadio con tu robot y 6 estaciones:
+Al abrir el juego estás en una calle dentro del gran estadio. De izquierda a derecha: Taller, Estadio, Online,
+Festival y la estatua del Yokozuna. Tus opciones:
 
-| Estación | Qué hace |
+| Opción | Qué hace |
 |---|---|
 | **Torneo** | Abre el mapa del país (Japón o México); cada rival está en el lugar donde pelea |
-| **1 jugador** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
-| **2 jugadores** | Dos personas en el mismo teclado (solo en computadora) |
+| **Modo solitario** | Partida rápida contra la computadora: eliges Fácil, Normal o Difícil |
+| **Modo online** | Buscar rival, invitar a un amigo o, en computadora, dos en el mismo teclado (sin internet) |
 | **Battle Royale** | Todos contra todos, con 3 o 4 robots (el ring del centro) |
 | **Taller** | Armar cada robot con las piezas que ganes y pintarlo |
 | **Configuración** | Volumen, calidad y más |
 
-- **Moverte:** flechas o `WASD` (el robot rueda por el camino), o haz clic / toca una estación:
-  el robot va solo y entra al llegar.
+- **Moverte:** flechas o `WASD`; en celular, arrastra el dedo. También puedes tocar una opción, un cartel o
+  el botón de un área, y el robot va solo.
 - **Entrar:** `Enter`, `Espacio` o el botón **Entrar**.
 - **Reglas:** el interruptor **Arcade / Clásico** de arriba (o la tecla `M`) decide las reglas de la
   siguiente pelea (ver [reglas](reglas.md)).
 
 Después de elegir, eliges tu robot y tu pintura. Al terminar la pelea, **Menú** te regresa al estadio.
 
-En 1 y 2 jugadores puedes elegir a Brick, Speedy, Titan, cualquier rival que ya venciste o tus robots
+En Modo solitario y con dos en el mismo teclado puedes elegir a Brick, Speedy, Titan, cualquier rival que ya venciste o tus robots
 guardados. El botón **Cuchillas laterales** (`C` para tu tarjeta, `K` para la otra) las pone o las
 quita. Contra la computadora, las tuyas se abren al vencer a Ryu.
 
@@ -127,7 +128,7 @@ por donde no estás apuntando. Quetzal pelea en la **azotea con lluvia** (la lá
 resbalar de largo) y Jaguar en la **pirámide en la selva** (las losas color arena que tiemblan se
 hunden y dejan un hueco).
 
-En **Clásico** no hay peligros: solo cambia el paisaje. En **1 y 2 jugadores** el lugar sale al azar
+En **Clásico** no hay peligros: solo cambia el paisaje. En **Modo solitario** y con dos en el mismo teclado el lugar sale al azar
 entre los que ya abriste en el torneo (al principio, solo el mar).
 
 ## Panel de admin (para probar)
@@ -135,7 +136,7 @@ entre los que ya abriste en el torneo (al principio, solo el mar).
 Al programar (`npm run dev`) o agregando `?admin=1` a la dirección en tu computadora o con
 `npm run celular` (en la página publicada no sale) aparece un botón **Admin** abajo a
 la izquierda del taller. Sirve para desbloquear todo el torneo (y todas las pinturas), reiniciar el
-progreso, elegir el lugar de 1 y 2 jugadores y pelear de inmediato contra cualquier rival.
+progreso, elegir el lugar de esas peleas y pelear de inmediato contra cualquier rival.
 
 ## Dudas y quejas
 

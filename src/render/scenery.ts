@@ -31,7 +31,7 @@ type LookId = SceneryId | 'taller' | 'estadio' | 'patio';
 
 const LOOKS: Record<LookId, Look> = {
   // El menú de inicio: estadio al anochecer, con sus luces.
-  estadio: { sky: 0x252c4c, hemiSky: 0xeef2ff, hemiGround: 0x3a3358, hemi: 1.5, sun: 0xfff1dc, sunPower: 2.1, splash: [0xeaf1f2, 0x7fa3c4] },
+  estadio: { sky: 0x1c2340, hemiSky: 0xf0f3ff, hemiGround: 0x5a4a52, hemi: 1.6, sun: 0xfff3dc, sunPower: 2.2, splash: [0xeaf1f2, 0x7fa3c4] },
   // Los minijuegos de la espera: un patio de juegos de día. Se cae a una alberca de pelotas.
   patio: { sky: 0x9fdcf5, hemiSky: 0xf8fdff, hemiGround: 0x6f9a5a, hemi: 1.55, sun: 0xfff4d6, sunPower: 2.3, splash: [0xffd23f, 0xff5d8f] },
   taller: { sky: 0x4a4038, hemiSky: 0xfff0dc, hemiGround: 0x4a3b30, hemi: 1.25, sun: 0xffe3b8, sunPower: 1.6, splash: [0xeaf1f2, 0x7fa3c4] },

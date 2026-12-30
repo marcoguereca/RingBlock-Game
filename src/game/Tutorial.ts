@@ -1,5 +1,5 @@
 import { t, type TextKey } from '../i18n';
-import type { StationId } from '../render/islandView';
+import type { StationId } from '../data/street';
 import type { Arena, Intent, RobotStats } from '../rules/types';
 import type { BoutEvent } from '../rules/bout';
 import { createLesson, isOver, LESSONS, stepLesson, type Lesson, type LessonId } from '../rules/tutorial';
@@ -49,11 +49,11 @@ const STEPS: Step[] = [
   { scene: 'garage', id: 'part' },
   { scene: 'garage', id: 'slow' },
   ...fight(...BLADED),
-  // En el orden del camino, para que el robot no cruce el estadio.
+  // En el orden del camino, para que el robot no vaya y venga.
   { scene: 'island', id: 'solo' },
-  { scene: 'island', id: 'retos' },
-  { scene: 'island', id: 'dos' },
   { scene: 'island', id: 'royale' },
+  { scene: 'island', id: 'dos' },
+  { scene: 'island', id: 'retos' },
   { scene: 'island', id: 'referee' },
   { scene: 'island', id: 'rules' },
   { scene: 'tour', id: 'map' },

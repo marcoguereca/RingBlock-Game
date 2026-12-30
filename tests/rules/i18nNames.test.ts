@@ -9,7 +9,7 @@ import { DROPS, RIVAL_IDS, SLOTS } from '../../src/data/parts';
 import { ROBOT_ORDER } from '../../src/data/robots';
 import { SKIN_IDS } from '../../src/data/skins';
 import { PHASES } from '../../src/data/tournament';
-import { STATIONS } from '../../src/render/islandView';
+import { STATIONS } from '../../src/data/street';
 
 describe.each(['es', 'en'] as const)('nombres en %s', (lang) => {
   it('todo nombre existe', () => {

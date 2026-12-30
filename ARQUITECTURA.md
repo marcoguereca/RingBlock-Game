@@ -685,3 +685,9 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
     464 pruebas. Publicada y comprobada en la página: la repetición de una pelea en
     Cloudflare, la tabla y el borrado. Subida a itch.io, donde la tabla se ve.
     **Sin probar en un celular real ni mandar una marca desde itch.io.**
+- **1.16, menú del gran estadio (2026-12-29, sin publicar):** Marco eligió la maqueta 14 entre 17 (`propuestas/`).
+  La calle es un mapa de casillas (`src/data/street.ts`) con reglas puras de camino y manejo (`src/rules/street.ts`);
+  `render/streetView.ts` la dibuja y reemplaza a `islandView.ts` y `stadium.ts`. Se maneja libre; tocar una opción,
+  un cartel o un área lleva al robot en 1.6 s o menos. «1 jugador» y «2 jugadores» ahora son Modo solitario y Modo
+  online; los identificadores `solo` y `dos` no cambian. La luz, las sombras y la niebla siguen al robot y se
+  restauran al salir. Diseño y plan en `docs/superpowers/`.
