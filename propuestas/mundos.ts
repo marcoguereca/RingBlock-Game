@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BoxBatch } from '../src/render/boxBatch';
+import { expo, mundo, noche, villaLinea } from './lineas';
 import { paddock, villaTematica } from './mezclas';
 import { buildFlags } from '../src/render/flags';
 import { block, C, crowd, dohyo, duel, falling, floor, globe, glowMat, house, key, lantern, nobori, npc, pine, rand, sakura, tiledRoof, torii, type Cell, type World } from './kit';
@@ -332,4 +333,4 @@ function mesa(): World {
   };
 }
 
-export const WORLDS: (() => World)[] = [granDohyo, calle, montana, villa, mesa, paddock, villaTematica];
+export const WORLDS: (() => World)[] = [granDohyo, calle, montana, villa, mesa, paddock, villaTematica, villaLinea, expo, noche, mundo];

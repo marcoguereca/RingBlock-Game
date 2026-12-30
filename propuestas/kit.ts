@@ -183,7 +183,7 @@ export function board(text: string, w: number, opt: { sub?: string; way?: Way; b
   g.fillStyle = fg; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = bg; g.fillRect(12, 12, c.width - 24, c.height - 24);
   const side = way === 'izquierda' ? -1 : 1;
-  const room = way ? 470 : 600;
+  const room = way ? 425 : 600;
   const mid = way ? 320 - side * 75 : 320;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg;
   const fit = (t: string, font: string, size: number, y: number) => { do g.font = font.replace('#', String(size)); while (g.measureText(t).width > room && (size -= 4) > 20); g.fillText(t, mid, y); };

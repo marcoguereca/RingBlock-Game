@@ -9,7 +9,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const put = (g: THREE.Group, m: THREE.Object3D, x: number, y: number, z: number, rx = 0, ry = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0); g.add(m); return m; };
 
 /** Box de equipo: taller abierto al frente, con herramienta y llantas. */
-function pit(b: BoxBatch, glow: BoxBatch, x: number, z: number, w: number, color: number): void {
+export function pit(b: BoxBatch, glow: BoxBatch, x: number, z: number, w: number, color: number): void {
   const v = b.at(x, 0, z);
   v(w, 3, 0.2, 0, 1.5, -1.5, 0x3b4152); v(w, 0.04, 3, 0, 0.02, 0, 0x8b93a3);
   for (const s of [-1, 1]) v(0.24, 3, 3.1, s * w * 0.5, 1.5, 0, C.cream);
@@ -19,7 +19,7 @@ function pit(b: BoxBatch, glow: BoxBatch, x: number, z: number, w: number, color
   glow.add(w * 0.7, 0.07, 0.2, x, 2.94, z + 0.4, 0xfff4d0);
   tyres(b.at(x + w * 0.34, 0, z - 0.8, 0.2), 3, color);
 }
-function dish(v: ReturnType<BoxBatch['at']>): void {
+export function dish(v: ReturnType<BoxBatch['at']>): void {
   v(0.24, 1.5, 0.24, 0, 0.75, 0, C.steel); v(1.7, 1.2, 0.14, 0, 1.9, 0.1, C.cream, 0, 0, -0.5); v(1.2, 1.7, 0.13, 0, 1.9, 0.1, C.cream, 0, 0, -0.5); v(0.12, 0.12, 0.9, 0, 2.1, 0.55, C.red, 0, 0, -0.5);
 }
 
