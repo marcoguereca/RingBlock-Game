@@ -35,7 +35,7 @@ const INSIDE: Record<Id, [string, string][]> = {
 
 document.body.insertAdjacentHTML('afterbegin', `
 <canvas aria-label="Maqueta del menú"></canvas><img id="logo" src="${logo}" alt="Mini Rumble">
-<nav id="barra" aria-label="Propuestas"><a href="./index.html">Todas</a>${(n >= 7 ? [7, 8, 9, 10, 11] : [1, 2, 3, 4, 5, 6, 7]).map((i) => `<a href="./${i}.html" ${i === n ? 'aria-current="page"' : ''}>${i}</a>`).join('')}
+<nav id="barra" aria-label="Propuestas"><a href="./index.html">Todas</a>${(n >= 7 ? [8, 9, 10, 11, 12] : [1, 2, 3, 4, 5, 6, 7]).map((i) => `<a href="./${i}.html" ${i === n ? 'aria-current="page"' : ''}>${i}</a>`).join('')}
 <select id="nombres" aria-label="Nombres de los modos">${NAMES.map(([a, b], i) => `<option value="${i}">${a} / ${b}</option>`).join('')}</select></nav>
 <div id="zonas"></div>
 <div class="station-card" aria-live="polite"><div><h2 id="station-name"></h2><p id="station-desc"></p></div><button id="station-enter">Entrar</button></div>
