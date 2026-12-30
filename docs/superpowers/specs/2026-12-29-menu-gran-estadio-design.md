@@ -1,6 +1,6 @@
 # Menú nuevo: el gran estadio (versión 1.16)
 
-**Estado:** propuesta del 2026-12-29. Falta que Marco la apruebe. Nada de esto está en el juego todavía.
+**Estado:** aprobado por Marco el 2026-12-29. En construcción.
 
 ## Para qué
 
