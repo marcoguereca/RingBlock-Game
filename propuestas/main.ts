@@ -8,7 +8,7 @@ import { loadProgress } from '../src/save/progress';
 import { fighterBuild, fighterPaint } from '../src/save/roster';
 import { browserStorage } from '../src/save/settings';
 import logo from '../public/nombre.png';
-import { globe, key, type Id } from './kit';
+import { globe, key, signpost, type Id } from './kit';
 import { WORLDS } from './mundos';
 
 // Maqueta: un lugar por el que rueda tu robot, con las opciones del menú puestas de otra manera.
@@ -35,7 +35,7 @@ const INSIDE: Record<Id, [string, string][]> = {
 
 document.body.insertAdjacentHTML('afterbegin', `
 <canvas aria-label="Maqueta del menú"></canvas><img id="logo" src="${logo}" alt="Mini Rumble">
-<nav id="barra" aria-label="Propuestas"><a href="./index.html">Todas</a>${[1, 2, 3, 4, 5].map((i) => `<a href="./${i}.html" ${i === n ? 'aria-current="page"' : ''}>${i}</a>`).join('')}
+<nav id="barra" aria-label="Propuestas"><a href="./index.html">Todas</a>${[1, 2, 3, 4, 5, 6, 7].map((i) => `<a href="./${i}.html" ${i === n ? 'aria-current="page"' : ''}>${i}</a>`).join('')}
 <select id="nombres" aria-label="Nombres de los modos">${NAMES.map(([a, b], i) => `<option value="${i}">${a} / ${b}</option>`).join('')}</select></nav>
 <div id="zonas"></div>
 <div class="station-card" aria-live="polite"><div><h2 id="station-name"></h2><p id="station-desc"></p></div><button id="station-enter">Entrar</button></div>
@@ -43,6 +43,8 @@ document.body.insertAdjacentHTML('afterbegin', `
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const canvas = $<HTMLCanvasElement>('canvas');
 
+// Los carteles se pintan con las letras del juego: primero hay que tenerlas.
+await Promise.all([document.fonts.load('800 46px "Rumble Texto"'), document.fonts.load('italic 900 46px "Rumble Titular"')]).catch(() => {});
 const w = WORLDS[n - 1]();
 const renderer = createRenderer(canvas);
 const scene = new THREE.Scene();
@@ -63,6 +65,8 @@ const world = new THREE.Group();
 world.add(land.build(false));
 scene.add(world);
 const animate = w.build(world);
+
+for (const s of w.signs ?? []) scene.add(signpost(s));
 
 interface Spot { id: Id; at: [number, number]; y: number; tag: THREE.Vector3; pad: THREE.MeshStandardMaterial; icon?: THREE.Object3D; iconY: number; tags: THREE.Sprite[] }
 const spots: Spot[] = w.places.map((p) => {
@@ -172,6 +176,8 @@ canvas.addEventListener('pointerup', (e) => { if (drag?.id === e.pointerId && !d
 function tap(px: number, py: number): void {
   const p = new THREE.Vector3();
   const d = (x: number, y: number, z: number) => { p.set(x, y, z).project(camera); return p.z > 1 ? 1e9 : Math.hypot(((p.x + 1) / 2) * innerWidth - px, ((1 - p.y) / 2) * innerHeight - py); };
+  const sign = (w.signs ?? []).find((s) => d(s.at[0], s.at[1] + 1.2, s.at[2]) < Math.max(48, innerHeight * 0.09));
+  if (sign) { enterOnArrive = null; route = pathTo(...sign.to); return; }
   const hit = spots.map((s) => ({ s, d: Math.min(d(s.at[0], s.y, s.at[1]), d(s.tag.x, s.tag.y, s.tag.z), s.icon ? d(s.icon.position.x, s.iconY + 0.6, s.icon.position.z) : 1e9) })).sort((a, b) => a.d - b.d)[0];
   if (hit.d < Math.max(44, innerHeight * 0.08)) {
     if (hit.s === near) return enter();
@@ -272,5 +278,5 @@ function frame(now: number): void {
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-void document.fonts.load('800 46px "Rumble Texto"').finally(() => { paintTags(); card(); requestAnimationFrame(frame); });
-Object.assign(window, { maqueta: { pos, spots, pathTo, go: (id: Id) => { route = pathTo(...spots.find((s) => s.id === id)!.at); return route.length; }, near: () => near?.id, calls: () => renderer.info.render.calls } });
+paintTags(); card(); requestAnimationFrame(frame);
+Object.assign(window, { maqueta: { pos, spots, pathTo, go: (id: Id) => { route = pathTo(...spots.find((s) => s.id === id)!.at); return route.length; }, near: () => near?.id, calls: () => renderer.info.render.calls, screen: (x: number, y: number, z: number) => { const p = new THREE.Vector3(x, y, z).project(camera); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; } } });

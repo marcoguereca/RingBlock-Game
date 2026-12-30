@@ -46,6 +46,8 @@ button, select { font: 700 15px var(--texto); min-height: 40px; border-radius: 1
 .galeria p { margin: 6px 0 0; font-size: 17px; max-width: 60ch; }
 .galeria main { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
 .galeria main a { color: #fff; text-decoration: none; background: #1a2549; border: 3px solid var(--oro); border-radius: 16px; overflow: hidden; display: grid; align-content: start; }
+.galeria main a { position: relative; }
+.galeria main i { position: absolute; left: 10px; top: 10px; background: var(--oro); color: var(--ink); font: 800 15px var(--texto); padding: 3px 12px; border-radius: 9px; }
 .galeria main img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #2b3150; }
 .galeria main b { font: italic 900 22px/1.2 var(--titular); padding: 12px 14px 2px; color: var(--oro); }
 .galeria main span { padding: 0 14px 14px; font-size: 16px; }

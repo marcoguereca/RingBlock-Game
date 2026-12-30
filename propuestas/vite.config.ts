@@ -12,6 +12,6 @@ export default defineConfig({
     outDir: resolve(here, '../dist/propuestas'),
     emptyOutDir: true,
     chunkSizeWarningLimit: 900,
-    rollupOptions: { input: ['index', '1', '2', '3', '4', '5'].map((n) => resolve(here, `${n}.html`)) },
+    rollupOptions: { input: ['index', '1', '2', '3', '4', '5', '6', '7'].map((n) => resolve(here, `${n}.html`)) },
   },
 });
