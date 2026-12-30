@@ -11,7 +11,8 @@ export function homeUrl(page: Pick<Location, 'hostname' | 'origin'>): string {
   return LOCAL.test(page.hostname) ? `${page.origin}/` : PUBLIC_URL;
 }
 
-export const inviteLink = (code: string, home = PUBLIC_URL): string => `${home}?sala=${code}`;
+/** Lleva de dónde viene, como lo demás que se comparte. */
+export const inviteLink = (code: string, home = PUBLIC_URL): string => `${home}?sala=${code}` + '&de=compartir';
 
 /** El código que trae la dirección, o null si no hay uno válido. */
 export function inviteCode(search: string): string | null {

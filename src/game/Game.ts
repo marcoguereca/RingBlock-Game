@@ -7,7 +7,7 @@ import { TICK_RATE } from '../data/timing';
 import { KeyboardInput } from '../input/keyboard';
 import { TouchControls } from '../input/touch';
 import { goLandscape, isPortrait } from '../ui/landscape';
-import { oldCopy, PUBLIC_URL, shareResult, type ShareWays } from '../ui/share';
+import { oldCopy, PUBLIC_URL, SHARE_URL, shareResult, type ShareWays } from '../ui/share';
 import { keepFitted } from '../ui/fit';
 import { ArenaView, toWorld, WATER_Y } from '../render/arenaView';
 import { SeaView, WATER } from '../render/seaView';
@@ -67,7 +67,7 @@ import { OnlinePanel } from '../ui/onlinePanel';
 import { nickOf, OnlineView } from '../ui/onlineView';
 import { Online, type OnlineState } from '../net/online';
 import { boutHash } from '../net/fight';
-import { AWAY_MS, type Player } from '../net/protocol';
+import { AWAY_MS, type Player, type Start } from '../net/protocol';
 import { homeUrl, inviteCode, inviteLink } from '../net/invite';
 import { randomNickname, type Nickname } from '../i18n/nicknames';
 import { OnlineMode, type How } from './onlineMode';
@@ -87,8 +87,9 @@ import { bestFor, dayKey, grantShield, loadDaily, recordChallenge, saveDaily, st
 import type { Cue } from '../render/introTimeline';
 import { IntroView } from '../render/introView';
 import { IntroScreen } from '../ui/introScreen';
-import { browserStorage, languageReloadUrl, saveSettings, startSettings, type Settings } from '../save/settings';
+import { SETTINGS_KEY, browserStorage, languageReloadUrl, saveSettings, startSettings, storedUsage, type Settings } from '../save/settings';
 import { getLang, resolveLang, t } from '../i18n';
+import type { Metrics } from '../metrics/metrics';
 import { envName, envTip, levelName, paintName, partName, phaseName, rivalBlurb, slotName, stationName, winTitle } from '../i18n/names';
 
 // El director: junta intenciones, avanza las reglas a paso fijo y avisa al dibujo y al HUD.
@@ -144,6 +145,8 @@ export class Game {
   private how: How = { kind: 'buscar' };
   /** Modo en línea en curso: la sala de espera y después la pelea. */
   private net: OnlineMode | null = null;
+  /** La última pelea en línea cuyo final ya se contó. */
+  private countedDuel: Start | null = null;
   /** Colores del piso en la sala de espera: el mío y el de la computadora. */
   private waitColors: [number, number] = [0, 0];
   /** Robot que tenía el segundo lugar, para devolverlo al salir de la sala. */
@@ -225,8 +228,19 @@ export class Game {
   private records: RecordsPanel | null = null;
   /** Al salir del juego se sube lo pendiente; al volver se trae lo de otros aparatos. */
   private readonly onVisibility = () => {
-    if (document.visibilityState === 'hidden') this.syncCloud(true);
-    else void this.cloud?.start().then(() => this.account?.paint());
+    if (document.visibilityState === 'hidden') {
+      this.metrics.hidden();
+      this.syncCloud(true);
+    } else {
+      // Antes de volver a mandar: a una pestaña congelada el aviso de las otras le puede llegar tarde.
+      this.syncUsage();
+      this.metrics.visible();
+      void this.cloud?.start().then(() => this.account?.paint());
+    }
+  };
+  /** Otra pestaña cambió las opciones (sin clave: se borró todo el guardado). */
+  private readonly onStorage = (e: StorageEvent) => {
+    if (e.key === SETTINGS_KEY || e.key === null) this.syncUsage();
   };
   /** Al volver de otra aplicación (por ejemplo, de compartir el enlace) la conexión pudo cortarse. */
   private readonly onBack = () => {
@@ -289,7 +303,10 @@ export class Game {
   private readonly intro = new IntroView((kind) => this.introSound(kind));
   private introUi!: IntroScreen;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly metrics: Metrics,
+  ) {
     this.renderer = createRenderer(canvas);
     // Cielo y lejanía color papel, como un grabado antiguo: el mar se pierde en el papel.
     this.scene.background = new THREE.Color(0xefe4cc);
@@ -523,6 +540,7 @@ export class Game {
         }
       },
       () => this.testSound(),
+      this.metrics.available,
     );
     this.pauseMenu = new PauseMenu(
       document,
@@ -567,6 +585,7 @@ export class Game {
       this.sfx.ui();
     });
     window.addEventListener('keydown', this.onGlobalKey);
+    window.addEventListener('storage', this.onStorage);
     this.applySettings(this.settings, false);
     this.newBout('arcade');
     const code = inviteCode(window.location.search);
@@ -617,10 +636,26 @@ export class Game {
     this.canvas.focus();
   }
 
+  /** La casilla de datos de uso vale para todas las pestañas: aquí se pone como quedó guardada. */
+  private syncUsage(): void {
+    const usage = storedUsage(browserStorage(), this.settings.usage);
+    if (usage === this.settings.usage) return;
+    this.settings = { ...this.settings, usage };
+    this.settingsPanel.showUsage(usage);
+    this.metrics.setOn(usage);
+  }
+
   /** Devuelve false si había que guardar y el navegador no dejó. */
   private applySettings(s: Settings, save: boolean): boolean {
+    if (save && s.usage === this.settings.usage) {
+      // Cambió otra cosa: que guardar el volumen no vuelva a encender lo que se apagó en otra pestaña.
+      this.syncUsage();
+      s = { ...s, usage: this.settings.usage };
+    }
     this.settings = s;
     const saved = !save || saveSettings(browserStorage(), s);
+    // También al abrir: pudo apagarse en otra pestaña mientras esta cargaba.
+    this.metrics.setOn(s.usage);
     this.maxDpr = s.quality === 'alta' ? 2 : s.quality === 'media' ? 1.5 : 1;
     this.sun.castShadow = s.quality !== 'baja';
     this.arenaView.setReducedMotion(s.reducedMotion);
@@ -847,6 +882,8 @@ export class Game {
     this.setPicks([this.picks[0], cpu.robot], [this.paints[0], cpu.paint]);
     this.waitColors = [mine, floorColor(cpu.robot, cpu.paint)];
     this.startBout('arcade');
+    // Con pase se regresa a una pelea que ya se contó.
+    if (!('pase' in this.how)) this.metrics.track(`espera:${this.how.kind}`);
     // Un patio de juegos, para que no parezca que ya empezó la pelea.
     this.scenery.set('patio');
     this.effects.splashColors = this.scenery.splashColors;
@@ -918,6 +955,8 @@ export class Game {
     const net = this.net!;
     switch (state.s) {
       case 'encontrado':
+        // Con órdenes es una pelea a la que se vuelve después de recargar.
+        if (!state.inicio.ordenes[0]) this.metrics.track('pelea:empieza:enlinea');
         this.startDuel(state.inicio.jugadores, state.inicio.lugar);
         this.onlineView.found(state.inicio.jugadores, state.inicio.lado, (p) => robotPhoto(p.robot, p.pintura));
         this.sfx.matchWin();
@@ -935,6 +974,13 @@ export class Game {
           break;
         }
         if (state.s !== 'fin' && state.s !== 'adios') break;
+        if (state.s === 'fin' && this.countedDuel !== net.start) {
+          // El aviso se repite cuando alguien pide revancha.
+          this.countedDuel = net.start;
+          const how = state.ganador === -1 ? 'empate' : state.ganador === net.start!.lado ? 'gana' : 'pierde';
+          this.metrics.track(`pelea:termina:enlinea:${how}`);
+          this.metrics.fightOver();
+        }
         this.closePanels();
         this.showDuel();
         {
@@ -1010,6 +1056,7 @@ export class Game {
     const text = t('net.shareText');
     const url = inviteLink(state.codigo, homeUrl(window.location));
     void shareResult(text, this.shareWays(), url).then((result) => {
+      if (result === 'shared' || result === 'copied') this.metrics.track('invitacion');
       if (!this.wait) return;
       if (result === 'copied') this.onlineView.note(t('net.copied'));
       else if (result === 'manual') this.onlineView.note(url);
@@ -1404,6 +1451,10 @@ export class Game {
   /** Fin de la partida: en el torneo, una victoria avanza la escalera y puede dar una pintura. */
   private onMatchOver(): void {
     if (this.run) return; // el reto muestra su propio resultado
+    if (!this.tutorial) {
+      this.countFight('termina');
+      this.metrics.fightOver();
+    }
     const reward = document.getElementById('match-reward')!;
     const rematchBtn = document.getElementById('rematch-button')!;
     const menuBtn = document.getElementById('menu-button')!;
@@ -1451,9 +1502,24 @@ export class Game {
     rematchBtn.firstChild!.textContent = `${trip ? t('result.goTo', { phase: phaseName(phaseOf(this.tourIndex! + 1).id) }) : t(next ? 'result.nextRival' : 'result.rematchWord')} `;
   }
 
+  /** Le cuenta al medidor que empezó o terminó una pelea (los retos van aparte). */
+  private countFight(step: 'empieza' | 'termina'): void {
+    const won = this.bout.matchWinner === 0;
+    if (this.tourIndex !== null) {
+      this.metrics.progress(step === 'empieza' ? step : won ? 'gana' : 'pierde', 'torneo', RIVALS[this.tourIndex].id);
+      return;
+    }
+    const two = this.royale ? this.royale.people === 2 : this.opponent.kind === 'local';
+    const mode = this.royale ? 'royale' : two ? 'dos' : 'solo';
+    // Entre dos personas no hay un ganador «de casa».
+    this.metrics.track(step === 'empieza' ? `pelea:empieza:${mode}` : `pelea:termina:${mode}:${two ? 'fin' : won ? 'gana' : 'pierde'}`);
+  }
+
   private startBout(mode: ModeId): void {
     this.prize.close();
     this.newBout(mode);
+    // La sala de espera son minijuegos; la pelea se cuenta cuando llega el rival.
+    if (!this.online) this.countFight('empieza');
     this.screen = 'playing';
     this.menu.hide();
     this.select.hide();
@@ -1471,6 +1537,7 @@ export class Game {
     }
     this.prize.close();
     this.bout = rematch(this.bout, this.takeSeed());
+    this.countFight('empieza');
     this.makeBrain();
     this.screen = 'playing';
     this.menu.hide();
@@ -1560,6 +1627,7 @@ export class Game {
     const keep = this.progress.tutorial === 2 && !isHalfway(storage) ? this.progress.builds.brick : null;
     const { pendingMode } = this;
     const pick = this.picks[0];
+    this.metrics.track('tutorial:empieza');
     this.pendingMode = 'arcade';
     this.picks[0] = 'brick';
     const save = (p: Progress) => saveProgress(storage, (this.progress = p));
@@ -1597,7 +1665,9 @@ export class Game {
         this.tourIndex = null;
         this.showTournament('arcade');
       },
+      step: (id) => this.metrics.track(`tutorial:paso:${id}`),
       end: (skipped) => {
+        this.metrics.track(skipped ? 'tutorial:salta' : 'tutorial:termina');
         this.tutorial = null;
         setHalfway(storage, false);
         this.pendingMode = pendingMode;
@@ -1824,6 +1894,7 @@ export class Game {
 
   private startRun(run: Run, note: string, bout: (arena: typeof this.arena, player: ReturnType<typeof deriveStats>) => BoutState): void {
     const { c } = run;
+    this.metrics.progress('empieza', run.weekly ? 'semanal' : 'reto');
     this.challengePanel.hide();
     this.shopPanel.hide();
     this.prize.close();
@@ -1876,6 +1947,8 @@ export class Game {
   }
 
   private settleChallenge(): void {
+    this.metrics.progress(this.run!.verdict === 'won' ? 'gana' : 'pierde', this.run!.weekly ? 'semanal' : 'reto');
+    this.metrics.fightOver();
     if (this.run!.weekly) {
       this.settleWeekly();
       return;
@@ -2111,8 +2184,9 @@ export class Game {
       robot: t(this.daily.stock ? 'challenge.stock' : 'challenge.upgraded'),
     });
     void shareResult(text, this.shareWays()).then((result) => {
+      if (result === 'shared' || result === 'copied') this.metrics.track('compartir');
       if (result === 'copied') this.challengePanel.note(t('challenge.copied'));
-      else if (result === 'manual') this.challengePanel.note(`${text} ${PUBLIC_URL}`);
+      else if (result === 'manual') this.challengePanel.note(`${text} ${SHARE_URL}`);
     });
   }
 
@@ -2680,6 +2754,7 @@ export class Game {
     document.removeEventListener('visibilitychange', this.onBack);
     window.removeEventListener('pagehide', this.onPageHide);
     this.net?.leave();
+    window.removeEventListener('storage', this.onStorage);
     this.menu.dispose();
     this.royaleMenu.dispose();
     this.onlinePanel.dispose();

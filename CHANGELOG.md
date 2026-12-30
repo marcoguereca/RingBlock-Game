@@ -15,6 +15,17 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
   dentro de Modo online, en computadora.
 - El tutorial sigue la calle nueva y enseña a moverse y dónde cambiar el idioma.
 - La ayuda y el aviso de privacidad explican las peleas en línea.
+- Las métricas también cuentan las esperas, las peleas en línea y las invitaciones, sin decir contra quién.
+
+## [1.15.1] — sin publicar, sale junto con la 1.16
+
+- **Métricas con GameAnalytics:** cuántos juegan, de dónde llegan, dónde se van y si vuelven
+  ([guía](docs/metricas.md)). Sin las claves del servicio no se mide nada.
+- Casilla **«Mandar datos de uso»** en Configuración. Viene marcada; al quitarla deja de mandar en el momento,
+  en todas las pestañas abiertas del juego. En Europa y Reino Unido, o si el navegador pide no ser seguido, no se mide.
+- El aviso de privacidad explica qué se manda, a quién y cómo apagarlo.
+- El enlace que se comparte termina en `?de=compartir`, para saber cuántos llegan por recomendación.
+- Cerrar el menú de compartir ya no cuenta como compartido.
 
 ## [1.15.0] — sin publicar
 

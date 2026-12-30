@@ -58,7 +58,7 @@ describe('modo en línea', () => {
 describe('enlaces de invitación', () => {
   const code = 'ABCDEFGH23';
   it('ida y vuelta', () => {
-    expect(inviteLink(code)).toBe(`${PUBLIC_URL}?sala=${code}`);
+    expect(inviteLink(code)).toBe(`${PUBLIC_URL}?sala=${code}&de=compartir`);
     expect(inviteCode(new URL(inviteLink(code)).search)).toBe(code);
   });
   it.each(['', '?sala=', '?sala=ABCDEFGH2', '?sala=<script>12', '?sala=ABCDEFGH01', '?otra=ABCDEFGH23'])('rechaza %s', (search) => expect(inviteCode(search)).toBeNull());

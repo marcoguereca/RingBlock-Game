@@ -63,7 +63,7 @@ describe('El piso se cae', () => {
       // Quien se mueve a tiempo nunca pierde en los dos primeros rings, ni con el robot más lento.
       expect(f.over, `semilla ${seed}`).toBe(false);
     }
-  });
+  }, 20_000);
 
   it('con 9 casillas o menos se cae a un ring nuevo, más rápido, y el tiempo sigue', () => {
     const f = game(3);

@@ -76,6 +76,10 @@ rehacer lo que ya hay. Cada parte nueva enseña algo de minisumo en una o dos fr
 | 5. En vivo | 1.16 (construida, sin publicar) | Peleas entre personas (etapa 15 de `ARQUITECTURA.md`) | Dos teléfonos pelean entre sí |
 | 6. Portales | — | CrazyGames o Poki, con lo que pidan (aquí empieza lo del dinero) | El juego pasa su revisión |
 
+**Métricas antes de lo demás (aprobado el 2026-12-29):** la 1.15.1 mide cuántos juegan y dónde se van
+([Métricas](metricas.md)). Está construida y **sin publicar**; desde el 2026-12-29 va junto con las peleas en
+línea, en la 1.16.
+
 **Por ahora (decidido el 2026-12-24):** se hacen la fase 2 (lo que falta: itch.io y primer video), la 4
 (cuentas y récords) y la 5 (en vivo). El seguidor de línea (3) y los portales (6) quedan en espera.
 

@@ -213,6 +213,7 @@ RingBlock/
 │  ├─ audio/                ← efectos con Web Audio
 │  ├─ ui/                   ← menús, HUD y cruceta
 │  ├─ save/                 ← localStorage con versión
+│  ├─ metrics/              ← datos de uso (GameAnalytics)
 │  └─ data/                 ← piezas, robots, arenas, rivales y modos
 ├─ tests/
 │  ├─ rules/                ← pruebas de reglas (Vitest)
@@ -685,6 +686,16 @@ Cada etapa termina en algo **jugable o comprobable**. Las skills están en `.cla
     464 pruebas. Publicada y comprobada en la página: la repetición de una pelea en
     Cloudflare, la tabla y el borrado. Subida a itch.io, donde la tabla se ve.
     **Sin probar en un celular real ni mandar una marca desde itch.io.**
+- **1.15.1, métricas con GameAnalytics (2026-12-29), sin publicar:**
+  - `src/metrics/rules.ts`: reglas puras (de dónde llega, dónde juega, cuándo se permite medir).
+    `metrics.ts` decide si se manda, guarda en espera y nunca deja pasar un error al juego.
+    `gameAnalytics.ts` es lo único que conoce el paquete (5.1.0 fijo, porque usa piezas internas), que se
+    baja cuando el juego ya se puede usar.
+  - Claves en `VITE_GA_KEY` y `VITE_GA_SECRET`, fuera del repositorio; sin ellas no se mide. Guía en
+    `docs/metricas.md`, diseño en `docs/superpowers/specs/2026-12-29-metricas-design.md`.
+  - Pruebas de reglas en `tests/rules/` y de navegador con `npm run test:metricas`.
+  - **Falta para publicar:** decidir si se declara juego para niños, la respuesta de GameAnalytics, publicar antes la 1.15 y una
+    visita real desde Cloudflare y otra desde itch.io.
 - **1.16, menú del gran estadio (2026-12-29, sin publicar):** Marco eligió la maqueta 14 entre 17 (`propuestas/`).
   La calle es un mapa de casillas (`src/data/street.ts`) con reglas puras de camino y manejo (`src/rules/street.ts`);
   `render/streetView.ts` la dibuja y reemplaza a `islandView.ts` y `stadium.ts`. Se maneja libre; tocar una opción,

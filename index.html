@@ -135,7 +135,7 @@
             <label class="slider"><span data-i18n="settings.music">Música</span> <input id="set-music" type="range" min="0" max="100" step="5" /><output for="set-music"></output></label>
             <p class="note" data-i18n="settings.soundNote">La música y los efectos se fabrican con código dentro del juego.</p>
           </fieldset>
-          <fieldset>
+          <fieldset class="settings-image">
             <legend data-i18n="settings.image">Imagen</legend>
             <label class="select"><span data-i18n="settings.quality">Calidad gráfica</span>
               <select id="set-quality">
@@ -154,6 +154,11 @@
             <label class="check"><input id="set-motion" type="checkbox" /> <span data-i18n="settings.motion">Reducir movimiento</span> <small data-i18n="settings.motionHint">(mar quieto, menos parpadeo)</small></label>
             <label class="check"><input id="set-fps" type="checkbox" /> <span data-i18n="settings.fps">Mostrar cuadros por segundo</span></label>
             <button id="set-fullscreen" type="button" data-i18n="settings.fullscreen">Pantalla completa</button>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="settings.privacy">Privacidad</legend>
+            <label class="check"><input id="set-usage" type="checkbox" /> <span data-i18n="settings.usage">Mandar datos de uso</span> <small data-i18n="settings.usageHint">Nos ayuda a mejorar el juego. No lleva tu nombre.</small></label>
+            <a class="usage-privacy" href="privacidad.html" target="_blank" rel="noopener" data-i18n="account.privacy">Privacidad</a>
           </fieldset>
           <div class="actions">
             <button id="settings-sound" type="button" data-i18n="settings.testSound">Probar sonido</button>

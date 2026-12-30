@@ -236,6 +236,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .panel button.secondary { margin-top: 10px; }
 .panel.settings { width: min(480px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .panel.settings fieldset { border: 0; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #f3f6fa; display: grid; gap: 10px; }
+.panel.settings fieldset[hidden] { display: none; }
 .panel.settings legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-weight: 900; font-size: 15px; }
 .slider { display: grid; grid-template-columns: 9.5em 1fr 3ch; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .slider input { width: 100%; accent-color: var(--ink); }
@@ -246,6 +247,7 @@ body:not([data-screen="playing"]) #callout { display: none; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); }
 .check small { font-weight: 400; opacity: 0.7; }
+.usage-privacy { justify-self: start; font-size: 12px; }
 .note { margin: 0; font-size: 12px; opacity: 0.7; }
 .panel.settings .actions { justify-content: space-between; }
 .panel.settings fieldset button { justify-self: start; padding: 6px 14px; font-size: 14px; }
@@ -688,6 +690,8 @@ body.prize-open #match-over { visibility: hidden; }
   .panel.settings { width: min(720px, 100%); max-height: calc(100dvh - 16px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
   .panel.settings h2 { grid-column: 1 / -1; margin: 0; font-size: 20px; text-align: center; }
   .panel.settings fieldset { margin: 0; padding: 8px 10px; gap: 6px; align-content: start; }
+  /* Privacidad va bajo Sonido, en el hueco que deja Imagen: así la ventana no se encoge más. */
+  .panel.settings .settings-image { grid-column: 2; grid-row: 2 / span 2; }
   .panel.settings .actions { grid-column: 1 / -1; }
   .panel.settings .actions button { padding: 6px 16px; font-size: 14px; }
   .panel.settings .slider { grid-template-columns: 7.5em 1fr 3ch; gap: 6px; font-size: 13px; }

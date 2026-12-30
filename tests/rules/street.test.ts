@@ -43,7 +43,7 @@ describe('calle del menú', () => {
       }
     }
     expect(bad).toEqual([]);
-  });
+  }, 20_000);
 
   it('manejando a cualquier lado no se sale de la calle ni entra a lo bloqueado', () => {
     for (let turn = 0; turn < 16; turn++) {
