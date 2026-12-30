@@ -6,3 +6,6 @@ artifacts/
 .DS_Store
 .wrangler/
 .env*
+
+dist-pruebas/
+!.env.pruebas

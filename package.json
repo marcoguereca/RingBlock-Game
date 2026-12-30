@@ -13,6 +13,7 @@
     "verify:visual": "playwright test tests/e2e/visual.spec.ts",
     "inspect:canvas": "node scripts/inspect-threejs-canvas.mjs",
     "test:e2e": "playwright test",
+    "build:pruebas": "tsc --noEmit && vite build --mode pruebas --outDir dist-pruebas && node -e \"fs.writeFileSync('dist-pruebas/_headers', '/*\\n  X-Robots-Tag: noindex\\n')\"",
     "test:metricas": "playwright test -c playwright.metricas.config.ts"
   },
   "dependencies": {

@@ -1,7 +1,8 @@
 // Compartir la marca del reto. El juego también corre dentro de itch.io y en la página de pruebas:
 // desde donde sea, se manda la dirección publicada.
 
-export const PUBLIC_URL = 'https://mini-rumble.gema-studio.workers.dev/';
+// La página de pruebas (`npm run build:pruebas`) pone la suya: así no usa las cuentas, mensajes ni salas del juego publicado.
+export const PUBLIC_URL: string = import.meta.env.VITE_PUBLIC_URL || 'https://mini-rumble.gema-studio.workers.dev/';
 /** Lo que se comparte lleva de dónde viene, para saber cuántos llegan por recomendación. */
 export const SHARE_URL = PUBLIC_URL + '?de=compartir';
 
