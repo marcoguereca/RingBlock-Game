@@ -4,6 +4,15 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
+## [1.16.1] — 2026-12-31
+
+- **El torneo sube de dificultad de a poco:** Tanuki, Kitsune, Saru y Ryu pelean más suave la primera vez y
+  recuperan toda su fuerza en las revanchas. El reto del día y los récords no cambian.
+- El nombre del juego sale desde el inicio de la portada, no a los 3 segundos.
+- El logo del menú tiene fondo y el letrero «Gran final» ya no se encima con él ni con los botones de área.
+- En celular, las pinturas son casi del doble de grandes y van en una fila que se desliza. También crecieron
+  Arcade/Clásico, las cuchillas, «Listo» y los botones de arriba del torneo.
+
 ## [1.16.0] — 2026-12-30
 
 - **Modo online:** busca rival o invita a un amigo con un enlace. Cada quien pelea con el robot que armó, en

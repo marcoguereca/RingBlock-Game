@@ -1,4 +1,5 @@
 import { isSkinPaint, PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { showChosen } from './fit';
 import type { RobotId } from '../data/robots';
 import { isOriginal, stockBuild, withSides, type Build } from '../data/parts';
 import type { FighterId } from '../save/progress';
@@ -262,6 +263,7 @@ export class SelectScreen {
         i.style.setProperty('--m', hex(sw.main));
         i.style.setProperty('--a', hex(sw.accent));
       });
+      showChosen(card.querySelector<HTMLElement>('.paints')!);
       card.querySelector('.paint-name')!.textContent = rival || !original ? '' : t('paint.label', { paint: paintName(chosen) });
       const btn = card.querySelector<HTMLButtonElement>('.ready')!;
       card.classList.toggle('is-ready', this.ready[p]);

@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { createBrain, think, type AiKnobs } from '../../src/ai/brain';
 import { AI_LEVELS, type AiLevelId } from '../../src/data/ai';
 import { RING_CLASICO } from '../../src/data/arenas';
+import { ENVIRONMENTS } from '../../src/data/environments';
 import { MODES } from '../../src/data/modes';
 import { ROBOT_ORDER, ROBOTS, type RobotId } from '../../src/data/robots';
 import { buildParts, stockBuild } from '../../src/data/parts';
-import { RIVALS, type Rival } from '../../src/data/tournament';
+import { rivalKnobs, RIVALS, type Rival } from '../../src/data/tournament';
 import { parseArena } from '../../src/rules/arena';
 import { createBout, stepBout, type BoutState } from '../../src/rules/bout';
 import { boostStats, deriveStats } from '../../src/rules/stats';
@@ -118,6 +119,39 @@ describe('computadora', () => {
       if (res.bout.matchWinner === 1) wins++;
     }
     expect(wins).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe('dificultad del torneo', () => {
+  /** De cada 100 partidas, cuántas le gana alguien que apenas aprende, con los tres robots de inicio. */
+  function novice(r: Rival): number {
+    const hazard = ENVIRONMENTS[r.environment].hazard;
+    let won = 0;
+    const seeds = 30;
+    for (let s = 0; s < seeds; s++) {
+      for (const id of ROBOT_ORDER) {
+        const bout = createBout(arena, MODES.arcade, [deriveStats(ROBOTS[id].parts), rivalStats(r)], s * 7 + 1, hazard);
+        const me = createBrain(0, AI_LEVELS.facil.knobs, s * 31 + 5);
+        const foe = createBrain(1, rivalKnobs(r, 0), s * 31 + 6);
+        for (let n = 0; bout.phase !== 'matchOver' && n < MAX_TICKS; n++) stepBout(bout, [think(me, bout.match), think(foe, bout.match)]);
+        if (bout.matchWinner === 0) won++;
+      }
+    }
+    return Math.round((won / (seeds * ROBOT_ORDER.length)) * 100);
+  }
+
+  it('en Japón sube de a poco: ningún rival es un muro para quien empieza', () => {
+    const rates = RIVALS.filter((r) => r.country === 'japon').map(novice);
+    expect(rates[1], `Tanuki: ${rates}`).toBeGreaterThanOrEqual(60);
+    expect(rates[4], `Ryu: ${rates}`).toBeGreaterThanOrEqual(25);
+    for (let i = 1; i < rates.length; i++) {
+      expect(rates[i], `${rates}`).toBeLessThan(rates[i - 1]);
+      expect(rates[i - 1] - rates[i], `${rates}`).toBeLessThanOrEqual(35);
+    }
+  }, 20_000);
+
+  it('a la segunda victoria ya pelea con toda su fuerza', () => {
+    for (const r of RIVALS) expect(rivalKnobs(r, 2)).toEqual(rivalKnobs({ ...r, first: undefined }, 2));
   });
 });
 

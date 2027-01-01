@@ -19,18 +19,35 @@ export interface Rival {
   /** Pintura con la que pelea y que ganas al vencerlo. */
   paint: PaintId;
   knobs: AiKnobs;
+  /**
+   * Más suave la primera vez que se pelea en el torneo, para que la dificultad suba de a poco.
+   * Aparte de `knobs` a propósito: el reto del día y el servidor de récords repiten con `knobs`.
+   */
+  first?: Partial<AiKnobs>;
   /** Dónde se pelea contra este rival (y qué ambiente desbloquea para 1 y 2 jugadores). */
   environment: EnvironmentId;
   country: Country;
 }
 
+/** Con tantas victorias el rival ya pelea con toda su fuerza (`knobs`). */
+const FULL_AT = 2;
+
+/** De `first` a `knobs`, según cuántas veces lo has vencido. */
+function warmKnobs({ knobs, first }: Rival, wins: number): AiKnobs {
+  const out = { ...knobs };
+  const p = Math.min(1, wins / FULL_AT);
+  for (const [k, v] of Object.entries(first ?? {}) as [keyof AiKnobs, number][]) out[k] = v + ((knobs[k] ?? 0) - v) * p;
+  out.reactionTicks = Math.round(out.reactionTicks);
+  return out;
+}
+
 /**
- * El rival en su revancha: con cada victoria anterior reacciona antes, se equivoca menos y esquiva
+ * El rival en el torneo. La primera vez va más suave; en su revancha, con cada victoria anterior reacciona antes, se equivoca menos y esquiva
  * más. `wins` = cuántas veces lo has vencido.
  */
 export function rivalKnobs(rival: Rival, wins: number): AiKnobs {
-  if (wins <= 0) return rival.knobs;
-  const k = rival.knobs;
+  const k = warmKnobs(rival, Math.max(0, wins));
+  if (wins <= 0) return k;
   return {
     ...k,
     reactionTicks: Math.max(2, k.reactionTicks - wins),
@@ -80,6 +97,7 @@ export const RIVALS: readonly Rival[] = [
     name: 'Tanuki',
     paint: 'jade',
     knobs: { reactionTicks: 13, aggression: 0.25, mistakeRate: 0.09, edgeCaution: 0.85, dodge: 0.2, chargeFill: 0.4 },
+    first: { reactionTicks: 24, aggression: 0.2, mistakeRate: 0.12, dodge: 0.05 },
     environment: 'bambu',
     country: 'japon',
   },
@@ -88,6 +106,7 @@ export const RIVALS: readonly Rival[] = [
     name: 'Kitsune',
     paint: 'ceniza',
     knobs: { reactionTicks: 8, aggression: 0.9, mistakeRate: 0.05, edgeCaution: 0.6, dodge: 0.3, chargeFill: 0.3 },
+    first: { reactionTicks: 11, mistakeRate: 0.12, dodge: 0.26 },
     environment: 'azotea',
     country: 'japon',
   },
@@ -96,6 +115,7 @@ export const RIVALS: readonly Rival[] = [
     name: 'Saru',
     paint: 'grana',
     knobs: { reactionTicks: 8, aggression: 0.6, mistakeRate: 0.05, edgeCaution: 0.9, dodge: 0.4, chargeFill: 0.85 },
+    first: { reactionTicks: 13, mistakeRate: 0.12, dodge: 0.28 },
     environment: 'nevado',
     country: 'japon',
   },
@@ -105,6 +125,7 @@ export const RIVALS: readonly Rival[] = [
     name: 'Ryu',
     paint: 'oro',
     knobs: { reactionTicks: 6, aggression: 0.7, mistakeRate: 0.03, edgeCaution: 0.95, dodge: 0.6, chargeFill: 0.7 },
+    first: { reactionTicks: 12, mistakeRate: 0.05, dodge: 0.42 },
     environment: 'volcan',
     country: 'japon',
   },

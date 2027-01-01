@@ -12,6 +12,15 @@ export function fitZoom(width: number, height: number, roomWidth: number, roomHe
   return Math.max(MIN_ZOOM, Math.floor(zoom * 100) / 100);
 }
 
+/** En celular las pinturas van en una fila que se desliza: deja a la vista la elegida. */
+export function showChosen(row: HTMLElement): void {
+  const b = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (!b) return;
+  const a = b.getBoundingClientRect();
+  const r = row.getBoundingClientRect();
+  if (a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
+}
+
 /** Vigila los elementos de `selector` y los reajusta al abrirse, al cambiar o al girar la pantalla. */
 export function keepFitted(doc: Document, selector: string): () => void {
   const elements = [...doc.querySelectorAll<HTMLElement>(selector)];

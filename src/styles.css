@@ -340,7 +340,6 @@ body:not([data-screen="playing"]) #callout { display: none; }
   .pick.garage-card .options button { padding: 2px; }
   .garage-card .part-info { margin: 4px 0; }
   .pick.stats-card { top: 8px; bottom: auto; padding: 4px 10px; width: min(270px, 34vw); }
-  .pick.stats-card .paints button { width: 20px; height: 20px; min-width: 0; padding: 0; }
   .stats-card .bar { font-size: 11px; }
   .stats-card .bars { gap: 1px; margin-bottom: 4px; }
   .stats-card .paint-name { display: none; }
@@ -464,9 +463,13 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
 .pick.rival .chooser .prev, .pick.rival .chooser .next { visibility: hidden; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .pick .paints { margin: 2px 0 4px; gap: 3px; }
-  .pick .paints button { width: 24px; height: 24px; border-radius: 6px; }
-  .pick .paints button .sw { width: 18px; height: 18px; border-width: 1.5px; border-radius: 4px; }
+  /* Una fila que se desliza con el dedo: así cada pintura mide lo que pide un dedo. */
+  .pick .paints { margin: 2px 0 4px; gap: 2px; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .pick .paints::-webkit-scrollbar { display: none; }
+  .pick .paints button { flex: none; width: 44px; height: 44px; }
+  .pick .paints button .sw { width: 32px; height: 32px; }
+  .pick .blades { min-height: 40px; }
+  .pick .ready { min-height: 44px; }
   .pick .paint-name { margin-top: 0; }
 }
 
@@ -553,7 +556,7 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   .rules-desc { display: none; }
   .areas { left: calc(50% + 8px); padding: 3px; gap: 2px; }
   #island-ui .areas button { padding: 4px 9px; font-size: 14px; }
-  #island-ui .rules button { padding: 5px 12px; font-size: 14px; }
+  #island-ui .rules button { min-height: 40px; padding: 5px 12px; font-size: 14px; }
   .station-card, .tour-card { bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px 14px; gap: 10px; width: min(560px, calc(100% - 16px)); }
   #station-name, #tour-name { font-size: 19px; }
   #station-desc, #tour-desc { font-size: 12px; }
@@ -563,9 +566,9 @@ body.touch #pause-button { right: max(14px, env(safe-area-inset-right)); }
   .island-hint { display: none; }
   #tour-title { font-size: 17px; }
   #tournament button.back, .tour-progress, #tour-title { white-space: nowrap; }
-  #tournament button.back { padding: 4px 10px; font-size: 13px; }
+  #tournament button.back { min-height: 40px; padding: 4px 10px; font-size: 13px; }
   .tour-progress { font-size: 13px; padding: 2px 8px; }
-  #tournament .tour-phases button { padding: 2px 9px; font-size: 12px; }
+  #tournament .tour-phases button { min-height: 36px; padding: 2px 12px; font-size: 13px; }
   /* El rival va a un lado, no abajo, para no tapar el mapa (Game.ts corre la cámara a la izquierda). */
   .tour-card {
     left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; width: 234px; padding: 12px;
@@ -992,9 +995,7 @@ body:has(#shop:not([hidden])) #controls-button, body:has(#challenge:not([hidden]
   .pick.stats-card { top: 6px; left: max(8px, env(safe-area-inset-left)); padding: 3px 8px; width: min(228px, 32vw); }
   .stats-card .bar { grid-template-columns: 6.6em 1fr; gap: 6px; font-size: 10px; line-height: 1.25; }
   .stats-card .bar i { height: 6px; }
-  .pick.stats-card .paints { gap: 2px; margin: 2px 0 0; }
-  .pick.stats-card .paints button { width: 16px; height: 16px; border-radius: 4px; border-width: 1px; }
-  .pick.stats-card .paints button .sw { width: 12px; height: 12px; border-width: 1px; border-radius: 3px; }
+  .pick.stats-card .paints { flex-wrap: nowrap; margin: 2px 0 0; }
   .pick.garage-card { top: 6px; bottom: 6px; padding: 4px 8px; }
   .garage-card .chooser .name { font-size: 16px; }
   .pick.garage-card .chooser button { padding: 2px 10px; min-height: 0; }

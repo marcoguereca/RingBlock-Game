@@ -43,6 +43,7 @@ Así lo publicado sigue en línea, estable, mientras se construye la siguiente v
 - `v1.14.0`: récords del reto del día (2026-12-29).
 - `v1.16.0`: modo online, minijuegos de espera, menú del gran estadio y tutorial (2026-12-30). Incluye la 1.15.0 y la
   1.15.1, que no salieron solas. Las métricas van apagadas ([Métricas](metricas.md#antes-de-publicar)).
+- `v1.16.1`: torneo que sube de dificultad de a poco, portada con el nombre desde el inicio y botones más grandes en celular (2026-12-31).
 - En GitHub: pestaña **Releases → Draft a new release**, elegir la etiqueta, pegar las notas
   del CHANGELOG y publicar. GitHub agrega solo un `.zip` con el código de esa versión.
 

@@ -95,7 +95,7 @@ describe('agarre', () => {
 describe('revanchas', () => {
   it('cada victoria anterior hace al rival más difícil, sin salirse de los límites', () => {
     for (const r of RIVALS) {
-      expect(rivalKnobs(r, 0)).toEqual(r.knobs);
+      expect(rivalKnobs(r, 0)).toEqual({ ...r.knobs, ...r.first }); // la primera vez, más suave
       const k = rivalKnobs(r, 2);
       expect(k.reactionTicks).toBeLessThanOrEqual(r.knobs.reactionTicks);
       expect(k.mistakeRate).toBeLessThan(r.knobs.mistakeRate);
