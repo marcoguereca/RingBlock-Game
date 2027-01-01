@@ -4,7 +4,7 @@ Cada versión publicada lleva una etiqueta en git (`v1.0.0`, `v1.1.0`...) y su p
 [Releases](https://github.com/marcoguereca/RingBlock-Game/releases). El plan completo está en
 [ARQUITECTURA.md](ARQUITECTURA.md).
 
-## [1.16.1] — sin publicar
+## [1.16.1] — 2026-12-31
 
 - **El torneo sube de dificultad de a poco:** Tanuki, Kitsune, Saru y Ryu pelean más suave la primera vez y
   recuperan toda su fuerza en las revanchas. El reto del día y los récords no cambian.
