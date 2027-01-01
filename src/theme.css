@@ -58,7 +58,9 @@
 .panel h3 { color: var(--oro); }
 .panel.account h3 { color: #fff; }
 #island-title { line-height: 0; text-shadow: none; -webkit-text-stroke: 0; }
-#island-title img { display: block; width: clamp(190px, 25vw, 330px); height: auto; margin: 0 0 2px -6px; }
+/* Con fondo, como los botones de área: los letreros del estadio pasan por atrás y se encimaban. */
+#island-title { padding: 4px 8px; border-radius: 14px; background: rgba(16, 19, 26, 0.86); }
+#island-title img { display: block; width: clamp(160px, 20vw, 310px); height: auto; }
 
 /* --- Botones --- */
 button { line-height: 1.3; }

@@ -36,7 +36,7 @@ export class IntroScreen {
     this.el.hidden = true;
   }
 
-  /** El título entra cuando los robots ya están en el ring. */
+  /** El título entra enseguida: quien llega por primera vez sabe qué juego es antes de «Jugar». */
   revealTitle(): void {
     this.title.classList.add('on');
   }

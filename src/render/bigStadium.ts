@@ -62,13 +62,15 @@ function stands(g: THREE.Group, b: BoxBatch, r: () => number, steps: Step[]): TH
 function screens(g: THREE.Group, b: BoxBatch): void {
   for (const [x, y, w, id, bg] of [
     [1, 6, 9, 'bout', '#7a1f3a'],
-    [21, 7.6, 10, 'final', '#10142c'],
+    [21, 6.6, 7.6, 'final', '#10142c'],
     [41, 6.4, 8, 'live', '#3a2a7a'],
     [62, 6.4, 9, 'champ', '#6a4a10'],
   ] as const) {
-    const h = (w * 230) / 640;
+    // «Gran final» va sin subtítulo: cabe justo entre los botones de área y el techo del ring.
+    const sub = id === 'final' ? undefined : t(`stadium.${id}.sub`);
+    const h = (w * (sub ? 230 : 150)) / 640;
     b.add(w + 0.6, h + 0.6, 0.5, x, y, -17.4, C.ink);
-    put(g, board(t(`stadium.${id}`), w, { sub: t(`stadium.${id}.sub`), bg }), x, y, -17.1);
+    put(g, board(t(`stadium.${id}`), w, { sub, bg }), x, y, -17.1);
     for (const d of [-w / 3, w / 3]) b.add(0.12, 12, 0.12, x + d, y + 6 + h / 2, -17.4, C.steel);
   }
 }

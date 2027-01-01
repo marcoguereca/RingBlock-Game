@@ -1,4 +1,5 @@
 import { isSkinPaint, PAINT_ORDER, paintSwatch, type PaintId } from '../data/paints';
+import { showChosen } from './fit';
 import { isSkin } from '../data/skins';
 import { DROPS, isOriginal, PART_SOURCES, SIDE_SOURCES, SLOTS, STARTER, type RivalId, type SideSource, type Slot } from '../data/parts';
 import { ROBOTS, type RobotId } from '../data/robots';
@@ -300,6 +301,7 @@ export class WorkshopScreen {
       i.style.setProperty('--m', hex(sw.main));
       i.style.setProperty('--a', hex(sw.accent));
     });
+    showChosen(this.el('.paints'));
     this.el('.paint-name').textContent = paintable ? t('workshop.paintNote', { paint: paintName(chosen) }) : t('workshop.paintRivals');
 
     const count = partCount(progress);

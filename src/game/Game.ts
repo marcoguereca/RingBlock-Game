@@ -2398,7 +2398,7 @@ export class Game {
     if (inIntro) {
       this.intro.update(animDt);
       this.intro.applyCamera(this.camera, this.scene);
-      if (this.intro.elapsed > 2.6) this.introUi.revealTitle();
+      if (this.intro.elapsed > 0.3) this.introUi.revealTitle();
     }
     this.workshop.group.visible = inGarage;
     if (inGarage) this.workshop.applyCamera(this.camera);
